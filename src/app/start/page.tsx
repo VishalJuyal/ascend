@@ -1,18 +1,29 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { Profile } from "@/lib/profile";
 import { currentUser } from "@/lib/supabase/server";
-import { Onboarding } from "./onboarding";
+import { Onboarding, type Initial } from "./onboarding";
 
 export const metadata: Metadata = { title: "Build your plan" };
 
-export default async function StartPage() {
+export default async function StartPage({ searchParams }: PageProps<"/start">) {
+  const edit = (await searchParams).edit === "1";
   const { supabase, user } = await currentUser();
+  let initial: Initial | undefined;
   if (user) {
-    const { count } = await supabase.from("month_plans").select("id", { count: "exact", head: true });
-    if (count) redirect("/app");
+    const [{ data: p }, { count }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
+      supabase.from("month_plans").select("id", { count: "exact", head: true }),
+    ]);
+    if (count && !edit) redirect("/app");
+    if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies };
   }
   // Vercel's country header; metric everywhere else (many non-US browsers say en-US).
-  const us = (await headers()).get("x-vercel-ip-country") === "US";
-  return <Onboarding defaultUnits={us ? "us" : "metric"} />;
+  const us = !initial && (await headers()).get("x-vercel-ip-country") === "US";
+  const fullName: string | undefined = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
+  return (
+    <Onboarding defaultUnits={us ? "us" : "metric"} initial={initial} edit={edit && !!initial}
+      firstName={fullName?.split(" ")[0]} signedIn={!!user && !user.is_anonymous} />
+  );
 }

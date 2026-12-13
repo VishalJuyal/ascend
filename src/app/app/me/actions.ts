@@ -1,0 +1,23 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { currentUser } from "@/lib/supabase/server";
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const Details = z.object({
+  name: z.string().trim().max(60),
+  breakfast: hhmm, lunch: hhmm, snack: hhmm, dinner: hhmm,
+});
+
+export async function saveBasics(_: unknown, form: FormData) {
+  const parsed = Details.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: "Please check the name and meal times.", ok: false };
+  const { name, ...meal_times } = parsed.data;
+  const { supabase, user } = await currentUser();
+  if (!user) return { error: "You're signed out.", ok: false };
+  const { error } = await supabase.from("profiles").update({ name: name || null, meal_times }).eq("id", user.id);
+  if (error) return { error: "Couldn't save. Please try again.", ok: false };
+  revalidatePath("/app", "layout");
+  return { error: "", ok: true };
+}

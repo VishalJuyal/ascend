@@ -1,0 +1,108 @@
+import { GoogleLogo } from "@phosphor-icons/react/dist/ssr";
+import type { Metadata } from "next";
+import Image from "next/image";
+import { continueWithGoogle, signOut } from "@/app/auth/actions";
+import { ButtonLink } from "@/components/ui";
+import { appData } from "@/lib/app-data";
+import { targets } from "@/lib/numbers";
+import { PLANS } from "@/lib/plans";
+import { bodyOf } from "@/lib/profile";
+import { openPortal } from "../upgrade/actions";
+import { BasicsForm } from "./basics-form";
+import { DeleteButton } from "./delete-button";
+
+export const metadata: Metadata = { title: "Me" };
+
+const GOAL = { lose: "Lose fat", lean: "Get lean", gain: "Build muscle" };
+const DIET = { nonveg: "Eats everything", egg: "Vegetarian + eggs", veg: "Vegetarian", vegan: "Vegan" };
+
+export default async function MePage({ searchParams }: PageProps<"/app/me">) {
+  const { user, profile, access } = await appData();
+  const authError = (await searchParams).auth_error;
+  const meta = user.user_metadata ?? {};
+  const guest = user.is_anonymous;
+  const t = targets(bodyOf(profile), profile.goal);
+  const google = (fresh: boolean) => continueWithGoogle.bind(null, "/app/me", fresh);
+
+  return (
+    <div className="space-y-5">
+      <h1 className="text-[30px] leading-tight">Me</h1>
+
+      <section className="rounded-3xl border border-line p-5">
+        <div className="flex items-center gap-3">
+          {meta.avatar_url ? (
+            <Image src={meta.avatar_url} alt="" width={48} height={48} className="rounded-full" />
+          ) : (
+            <span className="grid size-12 place-items-center rounded-full bg-volt text-lg font-bold">
+              {(profile.name ?? "A").slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="font-semibold">{profile.name ?? (guest ? "Guest" : "You")}</p>
+            <p className="truncate text-sm text-ink-2">{guest ? "Not saved to an account yet" : user.email}</p>
+          </div>
+        </div>
+        {authError === "exists" ? (
+          <div className="mt-4 rounded-2xl bg-mist p-4 text-sm">
+            <p>That Google account already has an Ascend plan. Switch to it? The guest plan on this device will be left behind.</p>
+            <form action={google(true)} className="mt-3">
+              <button className="font-semibold underline">Switch to that account</button>
+            </form>
+          </div>
+        ) : authError ? (
+          <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>
+        ) : null}
+        {guest && (
+          <>
+            <p className="mt-4 text-sm text-ink-2">Save your plan so it&apos;s safe and opens on any device. Your name fills in from Google.</p>
+            <form action={google(false)} className="mt-3">
+              <button className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 font-semibold transition hover:border-ink active:scale-[0.97]">
+                <GoogleLogo size={18} weight="bold" /> Continue with Google
+              </button>
+            </form>
+          </>
+        )}
+      </section>
+
+      <section className="rounded-3xl bg-mist p-5">
+        <h2 className="text-lg">Your plan</h2>
+        <p className="mt-1 text-sm text-ink-2">
+          {access.paid ? `${PLANS[access.plan!].name}, active` : access.trialActive ? `Free trial, ${access.trialDaysLeft} ${access.trialDaysLeft === 1 ? "day" : "days"} left` : "Free trial ended"}
+        </p>
+        <div className="mt-4">
+          {access.paid ? (
+            <form action={openPortal}><button className="font-semibold underline">Manage billing</button></form>
+          ) : (
+            <ButtonLink href="/app/upgrade">See plans</ButtonLink>
+          )}
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-line p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-lg">Body and food</h2>
+          <ButtonLink href="/start?edit=1" variant="ghost">Edit</ButtonLink>
+        </div>
+        <p className="mt-2 text-[15px]">
+          {GOAL[profile.goal]} · {profile.age} · {Number(profile.height_cm)} cm · {Number(profile.weight_kg)} kg
+        </p>
+        <p className="text-[15px] text-ink-2">
+          {DIET[profile.diet]}{profile.allergies.length ? ` · no ${profile.allergies.join(", ").replaceAll("_", " ")}` : ""}
+        </p>
+        <p className="mt-3 text-sm text-ink-2 tnum">Daily target: {t.kcal.toLocaleString("en-US")} kcal · {t.protein} g protein</p>
+        <p className="mt-1 text-xs text-ink-3">Changing these rebuilds your plan so every dish still fits.</p>
+      </section>
+
+      <section className="rounded-3xl border border-line p-5">
+        <h2 className="mb-4 text-lg">Name and meal times</h2>
+        <BasicsForm name={profile.name ?? ""} times={profile.meal_times} />
+      </section>
+
+      <section className="space-y-3 px-1">
+        {!guest && <form action={signOut}><button className="text-sm font-semibold">Sign out</button></form>}
+        <DeleteButton />
+        <p className="text-xs text-ink-3">Ascend gives general wellness guidance, not medical advice. 18+ only.</p>
+      </section>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Barbell, Check, CircleNotch, Fire, Lightning } from "@phosphor-icons/react";
+import { ArrowLeft, Barbell, Check, CircleNotch, Fire, GoogleLogo, Lightning } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { CountUp } from "@/components/count-up";
@@ -8,6 +8,7 @@ import { Button, Mark } from "@/components/ui";
 import { FACTS } from "@/lib/facts";
 import { ALLERGIES, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
 import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, type Activity, type Goal, type Sex } from "@/lib/numbers";
+import { continueWithGoogle } from "@/app/auth/actions";
 import { startPlan } from "./actions";
 
 const GOALS = [
@@ -30,20 +31,26 @@ const BUILD_STEPS = ["Your numbers", "Breakfasts", "Lunches", "Snacks", "Dinners
 const num = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(",", ".")));
 const within = (n: number, lo: number, hi: number) => n >= lo && n <= hi;
 
-export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) {
+export type Initial = {
+  goal: Goal; sex: Sex; age: number; heightCm: number; weightKg: number; activity: Activity; diet: Diet; allergies: Allergy[];
+};
+
+type Props = { defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; firstName?: string; signedIn?: boolean };
+
+export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }: Props) {
   const [step, setStep] = useState<1 | 2>(1);
-  const [goal, setGoal] = useState<Goal | null>(null);
-  const [sex, setSex] = useState<Sex | null>(null);
+  const [goal, setGoal] = useState<Goal | null>(initial?.goal ?? null);
+  const [sex, setSex] = useState<Sex | null>(initial?.sex ?? null);
   const [units, setUnits] = useState(defaultUnits);
-  const [age, setAge] = useState("");
-  const [cm, setCm] = useState("");
+  const [age, setAge] = useState(initial ? String(initial.age) : "");
+  const [cm, setCm] = useState(initial ? String(initial.heightCm) : "");
   const [ft, setFt] = useState("");
   const [inch, setInch] = useState("");
-  const [kg, setKg] = useState("");
+  const [kg, setKg] = useState(initial ? String(initial.weightKg) : "");
   const [lb, setLb] = useState("");
-  const [activity, setActivity] = useState<Activity>("moderate");
-  const [diet, setDiet] = useState<Diet>("nonveg");
-  const [allergies, setAllergies] = useState<Allergy[]>([]);
+  const [activity, setActivity] = useState<Activity>(initial?.activity ?? "moderate");
+  const [diet, setDiet] = useState<Diet>(initial?.diet ?? "nonveg");
+  const [allergies, setAllergies] = useState<Allergy[]>(initial?.allergies ?? []);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -71,13 +78,13 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
     });
   }
 
-  if (pending) return <Building kcal={t?.kcal} protein={t?.protein} />;
+  if (pending) return <Building kcal={t?.kcal} protein={t?.protein} title={edit ? "Rebuilding your plan" : "Building your month of meals"} />;
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-4">
       <header className="flex items-center gap-3">
         {step === 1 ? (
-          <Link href="/" aria-label="Back to home" className="grid size-10 place-items-center rounded-full hover:bg-mist">
+          <Link href={edit ? "/app/me" : "/"} aria-label={edit ? "Back" : "Back to home"} className="grid size-10 place-items-center rounded-full hover:bg-mist">
             <Mark size={26} />
           </Link>
         ) : (
@@ -93,8 +100,17 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
 
       {step === 1 ? (
         <>
-          <h1 className="mt-8 text-[32px] leading-tight">What&apos;s your goal?</h1>
+          <h1 className="mt-8 text-[32px] leading-tight">
+            {edit ? "Update your details" : firstName ? `Hi ${firstName}, what's your goal?` : "What's your goal?"}
+          </h1>
           <p className="mt-2 text-ink-2">Every meal gets built around it.</p>
+          {!signedIn && !edit && (
+            <form action={continueWithGoogle.bind(null, "/app", true)} className="mt-3">
+              <button className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
+                Have an account? <GoogleLogo size={15} weight="bold" /> <span className="font-semibold underline">Continue with Google</span>
+              </button>
+            </form>
+          )}
 
           <fieldset className="mt-6 space-y-3">
             <legend className="sr-only">Goal</legend>
@@ -197,8 +213,8 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
 
           <Footer>
             {error && <p role="alert" className="mb-3 text-center text-sm text-alert">{error}</p>}
-            <Button size="lg" className="w-full" disabled={!t} onClick={submit}>Build my plan</Button>
-            <p className="mt-2 text-center text-xs text-ink-3">3 days free · no card · 18+</p>
+            <Button size="lg" className="w-full" disabled={!t} onClick={submit}>{edit ? "Save and rebuild my plan" : "Build my plan"}</Button>
+            <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : "3 days free · no card · 18+"}</p>
           </Footer>
         </>
       )}
@@ -206,7 +222,7 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
   );
 }
 
-function Building({ kcal, protein }: { kcal?: number; protein?: number }) {
+function Building({ kcal, protein, title }: { kcal?: number; protein?: number; title: string }) {
   const [i, setI] = useState(0);
   const [fact, setFact] = useState(0);
   useEffect(() => {
@@ -218,7 +234,7 @@ function Building({ kcal, protein }: { kcal?: number; protein?: number }) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10" aria-busy="true">
       <Mark size={40} />
-      <h1 className="mt-6 text-[32px] leading-tight">Building your month of meals</h1>
+      <h1 className="mt-6 text-[32px] leading-tight">{title}</h1>
       {kcal && <p className="mt-2 text-ink-2 tnum">{kcal.toLocaleString("en-US")} kcal · {protein} g protein a day</p>}
       <ol className="mt-8 space-y-3" aria-live="polite">
         {BUILD_STEPS.map((s, k) => (

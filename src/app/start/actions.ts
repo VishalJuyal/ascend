@@ -29,6 +29,8 @@ export async function startPlan(raw: unknown): Promise<{ error: string }> {
     .select()
     .single();
   if (error) return { error: "We couldn't save your details. Please try again." };
+  const googleName = user.user_metadata?.full_name ?? user.user_metadata?.name;
+  if (googleName && !profile.name) await supabase.from("profiles").update({ name: googleName }).eq("id", user.id);
 
   try {
     await createMonthPlan(supabase, profile as Profile, localDate(p.timezone));
