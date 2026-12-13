@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ButtonLink, Logo } from "@/components/ui";
 import { container, textLink } from "./section";
 
@@ -17,9 +18,9 @@ export function SiteHeader() {
           <ul className="flex items-center gap-7 text-[15px] font-medium text-ink-2">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className={textLink}>
+                <Link href={l.href} className={textLink}>
                   {l.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

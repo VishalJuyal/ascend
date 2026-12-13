@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ascend
 
-## Getting Started
+**Know exactly what to eat today.** Tell Ascend your goal and your body. In under a minute you get today's meals,
+with recipes that fit your calories and protein, a reminder an hour before each one, and real experts when you want
+a human.
 
-First, run the development server:
+- Live: _coming with the deploy_
+- Walkthrough video: _coming_
+
+## The note
+
+### Idea, who, why now
+
+**Who:** people who train, or want to lose fat, and don't know what to eat each day. Calorie apps make them log
+everything. Plan apps hand them a generic PDF. They want to be told: _today, eat this_, in their numbers, with food from
+a normal supermarket.
+
+**Why now:**
+
+- Fast AI models write a personal month of recipes for under 1 cent, so a real plan can cost $9.99 (₹299), not a
+  nutritionist's fee.
+- Pose detection now runs in the browser, so a squat form check is free and private: the video never leaves the phone.
+- Fitness is sold by creators. Their followers already trust them, and 8x has the creators.
+
+### The first minute
+
+1. Landing page, then **Build my plan**: 2 short screens (goal and body, then food and allergies). The calorie and
+   protein targets update as you type.
+2. About 8 seconds later: today's 4 meals with recipes, and a 30-day schedule. No sign-up, no card: the trial runs
+   on an anonymous account, and Google can save it later.
+3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal, in your time zone).
+4. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
+
+### Money
+
+| Plan | Global | India | Expert calls a month |
+|---|---|---|---|
+| Pro | $9.99/month or $59.99/year | ₹299 or ₹1,999 | 0 |
+| Coach | $59/month | ₹1,999 | 4 |
+| Coach Max | $139/month | ₹4,499 | 10 |
+
+- **Pro margin: about 87–89%** after Stripe fees and a generous $0.50 a month for AI and reminders.
+- **Experts are paid per completed 30-minute call:** New $6, Rising $9, Top $12, Doctor $15 (₹200 to ₹500). Top and
+  doctor calls use 2 credits, so the most we pay per credit is $9.
+- **Coach margin: 35% if every call is used, 59% at a more typical 60%.** Coach Max: 32% and 58%. Unused calls end
+  with the month.
+- Checkout is live in Stripe test mode: pay with card `4242 4242 4242 4242`, any future date, any CVC.
+
+### First 100 paying users
+
+1. **Creator videos on 8x.** "I let AI plan my meals for a week", with a referral link. Creators earn 20% of a
+   referred user's first month, and can join as experts to earn per call.
+2. **Experts bring their clients.** A dietitian with 50 clients moves them onto Coach: we handle booking, billing and
+   the daily plan, and they get paid per call.
+3. **India pricing from day one**, with the yearly plan as the default choice.
+4. **Gyms:** a "3 days free" QR code at the front desk, paid in referrals.
+
+## How it's built
+
+Next.js 16 (App Router) on Vercel, Supabase (Postgres with row-level security, anonymous and Google sign-in,
+pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 5.5), Web Push, MediaPipe.
+
+**The AI writes dishes; code owns every number and every safety rule:**
+
+- Calories (Mifflin-St Jeor), protein per kilo, and calorie floors are computed in `src/lib/numbers.ts`.
+- Every ingredient is checked against the user's allergies and diet in `src/lib/food-rules.ts`. A dish that fails is
+  replaced before anyone sees it.
+- The 30-day schedule never repeats a dish within 3 days (`src/lib/schedule.ts`). Swaps follow the same rule.
+- Reminders handle time zones and daylight saving (`src/lib/time.ts`). A database cron job calls the app every 5 minutes.
+- Expert tiers, ratings (a Bayesian average, so 3 five-star reviews can't beat a long record), slot times, credits and
+  payouts live in `src/lib/experts.ts`. Booking is one locked database function, so 2 taps can't double-book a slot.
+- Users can't give themselves a role, a longer trial or a subscription: column grants and row-level security stop it,
+  and only the Stripe webhook writes subscriptions.
+
+All of this has unit tests: `pnpm test`.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm exec supabase start          # needs Docker; applies the migrations
+cp .env.example .env.local        # then fill it in (local Supabase keys: pnpm exec supabase status -o env)
+pnpm exec next dev --port 3300
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For Stripe: `pnpm dlx tsx --env-file=.env.local scripts/stripe-setup.mts` creates the products and prices in test mode, and
+`stripe listen --forward-to localhost:3300/api/stripe/webhook` prints the webhook secret.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Not built yet
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Chat with experts (calls only for now), and the social feed.
+- Real expert payouts: earnings are recorded per call; paying out needs Stripe Connect (global) and RazorpayX (India).
+- A native app, for step counts and steadier reminders on iPhone.
