@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsClockwise, CaretDown, Check, Clock } from "@phosphor-icons/react";
+import { ArrowsClockwise, Barbell, CaretDown, CaretRight, Check, Clock } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CountUp } from "@/components/count-up";
@@ -8,6 +8,7 @@ import type { MonthPlan } from "@/lib/month";
 import { SLOTS, type Slot } from "@/lib/numbers";
 import { swapOption } from "@/lib/schedule";
 import { addDays, type MealTimes } from "@/lib/time";
+import { weekday, type Workout } from "@/lib/workouts";
 
 const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 
@@ -23,6 +24,8 @@ type Props = {
   eaten: Record<number, Slot[]>;
   trialLeft?: number | null; // days of free trial left; null when paid
   actions?: TodayActions; // missing on the sample page: everything stays local
+  workouts?: (Workout | null)[]; // the week, Monday first; missing on the sample page
+  workoutTime?: string;
 };
 
 const fmt = (date: string, o: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
@@ -31,7 +34,7 @@ const time12 = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions }: Props) {
+export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions, workouts, workoutTime }: Props) {
   const [day, setDay] = useState(Math.min(today, 29));
   const [schedule, setSchedule] = useState(plan.schedule);
   const [eaten, setEaten] = useState(initialEaten);
@@ -116,6 +119,8 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
         <Meter label="Protein" value={protein} target={plan.targets.protein} unit="g" className="mt-4" />
       </section>
 
+      {workouts && <WorkoutCard workout={workouts[weekday(date)]} day={weekday(date)} time={workoutTime} />}
+
       {error && <p role="alert" className="mt-4 text-sm text-alert">{error}</p>}
 
       <ol className="mt-5 space-y-3">
@@ -196,5 +201,26 @@ function Meter({ label, value, target, unit, className = "" }: { label: string; 
         <div className="h-full rounded-full bg-volt transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+function WorkoutCard({ workout, day, time }: { workout: Workout | null; day: number; time?: string }) {
+  if (!workout) {
+    return (
+      <p className="mt-3 flex items-center gap-3 rounded-3xl border border-line p-4 text-sm text-ink-2">
+        <Barbell size={22} className="shrink-0" /> Rest day from the gym. A walk and a good night&apos;s sleep help your muscles recover.
+      </p>
+    );
+  }
+  return (
+    <Link href={`/app/train?day=${day}`} className="mt-3 flex items-center gap-3 rounded-3xl bg-ink p-4 text-paper transition active:scale-[0.99]">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-volt text-ink"><Barbell size={22} weight="bold" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-paper/60 tnum">{time ? `${time12(time)} · ` : ""}Workout</span>
+        <span className="mt-0.5 block text-[17px] font-semibold leading-snug">{workout.title}: {workout.focus.toLowerCase()}</span>
+        <span className="mt-0.5 block text-sm text-paper/60 tnum">{workout.items.length} exercises · about {workout.minutes} min · videos inside</span>
+      </span>
+      <CaretRight size={18} className="shrink-0" />
+    </Link>
   );
 }

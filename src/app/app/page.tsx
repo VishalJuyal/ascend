@@ -7,6 +7,7 @@ import { Today } from "@/components/today";
 import { appData } from "@/lib/app-data";
 import { SLOTS } from "@/lib/numbers";
 import { trialStats } from "@/lib/progress";
+import { weekPlan } from "@/lib/workouts";
 import { swapMeal, toggleMeal } from "./actions";
 
 export default async function TodayPage({ searchParams }: PageProps<"/app">) {
@@ -37,6 +38,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
         </p>
       )}
       <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten}
+        workouts={weekPlan(profile.workout_days, profile.goal)} workoutTime={profile.workout_time}
         trialLeft={access.paid ? null : access.trialDaysLeft} actions={{ toggleMeal, swapMeal }} />
       <div className="mt-5"><Reminders /></div>
     </>

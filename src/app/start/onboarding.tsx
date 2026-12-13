@@ -8,6 +8,7 @@ import { Button, Mark } from "@/components/ui";
 import { FACTS } from "@/lib/facts";
 import { ALLERGIES, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
 import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, type Activity, type Goal, type Sex } from "@/lib/numbers";
+import { WORKOUT_DAYS } from "@/lib/workouts";
 import { continueWithGoogle } from "@/app/auth/actions";
 import { startPlan } from "./actions";
 
@@ -33,6 +34,7 @@ const within = (n: number, lo: number, hi: number) => n >= lo && n <= hi;
 
 export type Initial = {
   goal: Goal; sex: Sex; age: number; heightCm: number; weightKg: number; activity: Activity; diet: Diet; allergies: Allergy[];
+  workoutDays: number;
 };
 
 type Props = { defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; firstName?: string; signedIn?: boolean };
@@ -51,6 +53,7 @@ export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }:
   const [activity, setActivity] = useState<Activity>(initial?.activity ?? "moderate");
   const [diet, setDiet] = useState<Diet>(initial?.diet ?? "nonveg");
   const [allergies, setAllergies] = useState<Allergy[]>(initial?.allergies ?? []);
+  const [workoutDays, setWorkoutDays] = useState(initial?.workoutDays ?? 5);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -71,7 +74,7 @@ export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }:
     setError("");
     startTransition(async () => {
       const res = await startPlan({
-        goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies,
+        goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, workoutDays,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       if (res?.error) setError(res.error);
@@ -202,6 +205,10 @@ export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }:
 
           <div className="mt-7">
             <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
+          </div>
+          <div className="mt-7">
+            <Segmented legend="Gym workouts a week" name="workoutDays" value={String(workoutDays)} onChange={(v) => setWorkoutDays(Number(v))}
+              options={WORKOUT_DAYS.map((d) => ({ id: String(d), label: String(d) }))} />
           </div>
 
           {t && (

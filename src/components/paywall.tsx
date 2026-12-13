@@ -10,7 +10,7 @@ import { PLANS, price, type PlanKey } from "@/lib/plans";
 type Stats = { ticked: number; total: number; fullDays: number; proteinDays: number };
 type Currency = "usd" | "inr";
 
-const PRO_FEATURES = ["Your plan for every day of the month", "New dishes every month", "A nudge 1 hour before each meal", "AI squat checks"];
+const PRO_FEATURES = ["Your meal plan for every day of the month", "A gym plan with exercise videos", "New dishes every month", "A nudge before each meal and workout", "AI squat checks"];
 
 export function Paywall({ stats, currency, trialOver }: { stats?: Stats; currency: Currency; trialOver: boolean }) {
   const steady = stats && stats.ticked >= stats.total / 2;

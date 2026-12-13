@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, dueReminders, localDate, localMinutes, trial, validTimezone } from "./time";
+import { addDays, daysBetween, dueReminders, isDue, localDate, localMinutes, trial, validTimezone } from "./time";
 import { DEFAULT_MEAL_TIMES as T } from "./time";
 
 describe("time", () => {
@@ -17,6 +17,13 @@ describe("time", () => {
     expect(dueReminders(T, "America/New_York", new Date("2026-03-09T12:02:00Z"))).toEqual([]);
     // India: lunch at 13:00 -> reminder 12:00 IST = 06:30Z
     expect(dueReminders(T, "Asia/Kolkata", new Date("2026-12-13T06:35:00Z"))).toEqual(["lunch"]);
+  });
+
+  it("sends the workout reminder 30 minutes before", () => {
+    // 18:00 IST workout -> 17:30 IST = 12:00Z
+    expect(isDue("18:00", 30, "Asia/Kolkata", new Date("2026-12-13T12:03:00Z"))).toBe(true);
+    expect(isDue("18:00", 30, "Asia/Kolkata", new Date("2026-12-13T11:58:00Z"))).toBe(false);
+    expect(isDue("18:00", 30, "Asia/Kolkata", new Date("2026-12-13T12:11:00Z"))).toBe(false);
   });
 
   it("handles a reminder that wraps past midnight", () => {

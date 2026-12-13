@@ -25,6 +25,10 @@ export function access(trialStartedAt: string, sub: Sub, now = new Date()) {
   };
 }
 
+/** Gifted Coach access: FREE_ACCESS_EMAILS is a comma-separated list of Google account emails. */
+export const isFreeEmail = (email?: string) =>
+  !!email && (process.env.FREE_ACCESS_EMAILS ?? "").split(",").some((e) => e.trim().toLowerCase() === email.toLowerCase());
+
 export function price(key: PlanKey, currency: "usd" | "inr") {
   const p = PLANS[key];
   return currency === "inr" ? `₹${p.inr.toLocaleString("en-IN")}` : `$${p.usd}`;

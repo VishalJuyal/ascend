@@ -18,7 +18,7 @@ const GOAL = { lose: "Lose fat", lean: "Get lean", gain: "Build muscle" };
 const DIET = { nonveg: "Eats everything", egg: "Vegetarian + eggs", veg: "Vegetarian", vegan: "Vegan" };
 
 export default async function MePage({ searchParams }: PageProps<"/app/me">) {
-  const { user, profile, access } = await appData();
+  const { user, profile, access, sub } = await appData();
   const authError = (await searchParams).auth_error;
   const meta = user.user_metadata ?? {};
   const guest = user.is_anonymous;
@@ -72,7 +72,9 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
         </p>
         <div className="mt-4">
           {access.paid ? (
-            <form action={openPortal}><button className="font-semibold underline">Manage billing</button></form>
+            sub?.stripe_customer_id
+              ? <form action={openPortal}><button className="font-semibold underline">Manage billing</button></form>
+              : <p className="text-sm text-ink-2">It&apos;s a gift: nothing to pay.</p>
           ) : (
             <ButtonLink href="/app/upgrade">See plans</ButtonLink>
           )}
@@ -97,8 +99,8 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
       <Reminders />
 
       <section className="rounded-3xl border border-line p-5">
-        <h2 className="mb-4 text-lg">Name and meal times</h2>
-        <BasicsForm name={profile.name ?? ""} times={profile.meal_times} />
+        <h2 className="mb-4 text-lg">Name, meals and workouts</h2>
+        <BasicsForm name={profile.name ?? ""} times={profile.meal_times} workoutDays={profile.workout_days} workoutTime={profile.workout_time} />
       </section>
 
       <section className="space-y-3 px-1">

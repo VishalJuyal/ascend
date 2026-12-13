@@ -22,7 +22,7 @@ const PLANS: Plan[] = [
     name: "Free trial",
     blurb: "See if it fits your life.",
     cta: "Start free",
-    features: ["The full app for 3 days", "Daily plan, recipes and reminders", "AI squat check", "No card, so nothing to cancel"],
+    features: ["The full app for 3 days", "Meals, workouts and reminders", "AI squat check", "No card, so nothing to cancel"],
   },
   {
     name: "Pro",
@@ -30,7 +30,7 @@ const PLANS: Plan[] = [
     monthly: both("pro_monthly"),
     cta: "Choose Pro",
     featured: true,
-    features: ["Daily plan with recipes", "New dishes every month", "Reminders 1 hour before meals", "AI squat check", "Progress tracking"],
+    features: ["Daily meal plan with recipes", "Gym plan with exercise videos", "New dishes every month", "Reminders before meals and workouts", "AI squat check"],
   },
   {
     name: "Coach",

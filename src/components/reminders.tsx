@@ -63,11 +63,11 @@ export function Reminders() {
           {state === "blocked" ? <BellSlash size={22} /> : <BellRinging size={22} weight={state === "on" ? "fill" : "regular"} />}
         </span>
         <div className="flex-1">
-          <h2 className="text-base [font-stretch:100%]">{state === "on" ? "Reminders are on" : "Get a nudge before each meal"}</h2>
+          <h2 className="text-base [font-stretch:100%]">{state === "on" ? "Reminders are on" : "Get a nudge before meals and workouts"}</h2>
           <p className="mt-0.5 text-sm text-ink-2">
             {{
-              on: "One hour before each meal, with what to make.",
-              off: "One hour before each meal, so you can start prepping.",
+              on: "One hour before each meal, with what to make, and 30 minutes before each workout.",
+              off: "One hour before each meal, so you can start prepping, and 30 minutes before each workout.",
               blocked: "Notifications are blocked. Allow them for this site in your browser settings, then reload.",
               "ios-install": "On iPhone, tap Share, then Add to Home Screen, and open Ascend from there to turn on reminders.",
               unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",

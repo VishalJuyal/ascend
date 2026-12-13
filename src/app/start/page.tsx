@@ -17,7 +17,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
       supabase.from("month_plans").select("id", { count: "exact", head: true }),
     ]);
     if (count && !edit) redirect("/app");
-    if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies };
+    if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies, workoutDays: p.workout_days };
   }
   // Vercel's country header; metric everywhere else (many non-US browsers say en-US).
   const us = !initial && (await headers()).get("x-vercel-ip-country") === "US";

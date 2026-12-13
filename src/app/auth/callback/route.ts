@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/supabase/server";
+import { isFreeEmail } from "@/lib/plans";
+import { admin, db } from "@/lib/supabase/server";
 
 // Google sends people back here with a one-time code.
 export async function GET(req: Request) {
@@ -14,6 +15,11 @@ export async function GET(req: Request) {
       // Prefill the name from Google if we don't have one yet; it's editable in Me.
       const name = data.user.user_metadata?.full_name ?? data.user.user_metadata?.name;
       if (name) await supabase.from("profiles").update({ name }).eq("id", data.user.id).is("name", null);
+      // Gifts go by the email Google vouches for, not user.email, so nobody can claim someone else's.
+      const email = data.user.identities?.find((i) => i.provider === "google")?.identity_data?.email;
+      if (isFreeEmail(email)) {
+        await admin().from("subscriptions").upsert({ user_id: data.user.id, plan: "coach_monthly", status: "active", current_period_end: null, updated_at: new Date().toISOString() });
+      }
       return NextResponse.redirect(new URL(next, url.origin));
     }
   }

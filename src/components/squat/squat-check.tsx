@@ -1,0 +1,385 @@
+"use client";
+
+import type { PoseLandmarker } from "@mediapipe/tasks-vision";
+import { CircleNotch, Stop, X } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
+import { drawPose, fit, visibleBounds } from "./draw";
+import { Intro } from "./intro";
+import { loadPoseLandmarker } from "./pose";
+import { cameraProblem, Problem, type ProblemKind } from "./problem";
+import { Result } from "./result";
+
+const SET_MS = 30_000;
+const COUNTDOWN_MS = 3000;
+const SETTLE_MS = 700; // whole body in view this long before the countdown starts
+const VIDEO_MAX_MS = 60_000; // uploads: check the first minute
+const CAMERA: MediaStreamConstraints = {
+  audio: false,
+  video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
+};
+
+type Step =
+  | { kind: "opening" }
+  | { kind: "loading" }
+  | { kind: "frame"; framing: Framing }
+  | { kind: "countdown"; n: number }
+  | { kind: "live"; reps: number; cue: Cue | null; left: number };
+type Phase =
+  | { name: "intro" }
+  | { name: "camera"; step: Step }
+  | { name: "problem"; kind: ProblemKind }
+  | { name: "result"; result: SquatResult };
+type PoseRef = RefObject<Promise<PoseLandmarker> | null>;
+
+// One model per visit: "Try again" reuses it instead of downloading and compiling it again.
+const ensurePose = (ref: PoseRef) =>
+  (ref.current ??= loadPoseLandmarker().catch((e) => {
+    ref.current = null;
+    throw e;
+  }));
+
+export function SquatCheck({ inApp }: { inApp?: boolean }) {
+  const [phase, setPhase] = useState<Phase>({ name: "intro" });
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const ringRef = useRef<SVGCircleElement>(null);
+  const pose: PoseRef = useRef(null);
+  const stop = useRef<(() => void) | null>(null);
+  const [upload, setUpload] = useState<File | null>(null); // a video picked from the phone instead of the camera
+  const filming = phase.name === "camera";
+
+  function start() {
+    setUpload(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setPhase({ name: "problem", kind: window.isSecureContext ? "unsupported" : "insecure" });
+      return;
+    }
+    ensurePose(pose).catch(() => {}); // download while the permission prompt is up
+    setPhase({ name: "camera", step: { kind: "opening" } });
+  }
+
+  function startUpload(file: File) {
+    setUpload(file);
+    setPhase({ name: "camera", step: { kind: "loading" } });
+  }
+  const again = upload ? () => setPhase({ name: "intro" }) : start;
+
+  useEffect(
+    () => () => {
+      pose.current?.then((p) => p.close(), () => {});
+      pose.current = null;
+    },
+    [],
+  );
+
+  // One camera (or uploaded video) session per visit to the camera phase. Cleanup stops the camera, loop and wake lock.
+  useEffect(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!filming || !video || !canvas) return;
+    let alive = true;
+    let raf = 0;
+    let stream: MediaStream | null = null;
+    let lock: WakeLockSentinel | null = null;
+    let url = "";
+    let landmarker: PoseLandmarker | null = null;
+    let retried = false;
+    let mode: "frame" | "countdown" | "live" = "frame";
+    let okSince = 0; // whole body seen since
+    let lostSince = 0; // body lost during the countdown since
+    let t0 = 0; // countdown or set start
+    let lastFrame = -1;
+    let lastTs = 0;
+    let reps = 0;
+    let shown = "";
+    let analyzer = createSquatAnalyzer();
+
+    const show = (step: Step) => {
+      const key = JSON.stringify(step);
+      if (alive && key !== shown) {
+        shown = key;
+        setPhase({ name: "camera", step });
+      }
+    };
+    const leave = (next: Phase) => {
+      if (!alive) return;
+      alive = false;
+      setPhase(next);
+    };
+    const finish = () => leave({ name: "result", result: analyzer.result() });
+    stop.current = () => (mode === "live" ? finish() : leave({ name: "intro" }));
+
+    const loop = (now: number) => {
+      if (!alive || !landmarker) return;
+      raf = requestAnimationFrame(loop);
+      if (video.readyState < 2 || video.currentTime === lastFrame) return;
+      lastFrame = video.currentTime;
+      // MediaPipe needs rising timestamps. Uploads use the video's own clock, so tempo stays right if playback stutters.
+      const ts = (lastTs = Math.max(upload ? video.currentTime * 1000 : now, lastTs + 1));
+      let found;
+      try {
+        found = landmarker.detectForVideo(video, ts);
+      } catch {
+        return recover();
+      }
+      const frame = found.landmarks[0] ? { image: found.landmarks[0], world: found.worldLandmarks[0] } : null;
+      video.style.objectFit = fit(video, canvas.clientWidth, canvas.clientHeight).contain ? "contain" : "cover";
+      const bounds = visibleBounds(video, canvas);
+      let faults: LiveState["faults"] = { knees: false, torso: false };
+
+      if (mode === "frame") {
+        const fr = framing(frame, bounds);
+        if (fr !== "ok") okSince = 0;
+        else if (!okSince) okSince = ts;
+        if (okSince && ts - okSince >= SETTLE_MS) {
+          mode = "countdown";
+          t0 = ts;
+          lostSince = 0;
+          analyzer = createSquatAnalyzer(); // the countdown frames calibrate "standing"
+        } else show({ kind: "frame", framing: fr });
+      } else if (mode === "countdown") {
+        if (inView(framing(frame, bounds))) lostSince = 0;
+        else if (!lostSince) lostSince = ts;
+        if (lostSince && ts - lostSince > 600) {
+          mode = "frame"; // stepped out: start over
+          okSince = 0;
+        } else if (ts - t0 >= COUNTDOWN_MS) {
+          mode = "live";
+          t0 = ts;
+          analyzer.start(ts);
+        } else analyzer.push(frame, ts, bounds);
+      }
+      if (mode === "countdown") show({ kind: "countdown", n: Math.ceil((COUNTDOWN_MS - (ts - t0)) / 1000) });
+      if (mode === "live") {
+        const s = analyzer.push(frame, ts, bounds);
+        faults = s.faults;
+        if (s.reps > reps) navigator.vibrate?.(15);
+        reps = s.reps;
+        const elapsed = ts - t0;
+        const limit = upload ? Math.min((video.duration || Infinity) * 1000, VIDEO_MAX_MS) : SET_MS;
+        ringRef.current?.style.setProperty("stroke-dashoffset", String(Math.max(0, 1 - elapsed / limit)));
+        if (elapsed >= limit) return finish();
+        show({ kind: "live", reps, cue: s.cue, left: Math.ceil((limit - elapsed) / 1000) });
+      }
+      drawPose(canvas, video, frame?.image ?? null, faults);
+    };
+
+    // Some GPUs pass setup and then fail mid-run: rebuild once on the CPU.
+    const recover = () => {
+      cancelAnimationFrame(raf);
+      if (retried) return leave({ name: "problem", kind: "model" });
+      retried = true;
+      landmarker?.close();
+      landmarker = null;
+      pose.current = loadPoseLandmarker("CPU");
+      pose.current.then(
+        (p) => {
+          landmarker = p;
+          if (alive) raf = requestAnimationFrame(loop);
+        },
+        () => {
+          pose.current = null;
+          leave({ name: "problem", kind: "model" });
+        },
+      );
+    };
+
+    (async () => {
+      video.muted = true;
+      if (upload) {
+        url = URL.createObjectURL(upload); // played locally: the file never leaves the phone
+        video.src = url;
+        video.onended = finish;
+        video.onerror = () => leave({ name: "problem", kind: "video" });
+      } else {
+        let s: MediaStream;
+        try {
+          s = await navigator.mediaDevices.getUserMedia(CAMERA);
+        } catch (e) {
+          return leave({ name: "problem", kind: cameraProblem(e) });
+        }
+        if (!alive) return s.getTracks().forEach((t) => t.stop());
+        stream = s;
+        s.getVideoTracks()[0]?.addEventListener("ended", () => leave({ name: "problem", kind: "stopped" }));
+        video.srcObject = s;
+        await video.play().catch(() => {});
+      }
+      show({ kind: "loading" });
+      try {
+        landmarker = await ensurePose(pose);
+      } catch {
+        return leave({ name: "problem", kind: "model" });
+      }
+      if (!alive) return;
+      if (upload) {
+        // No framing or countdown: the analyzer waits until it sees standing, then counts.
+        mode = "live";
+        analyzer.start(0);
+        try {
+          await video.play();
+        } catch {
+          return leave({ name: "problem", kind: "video" });
+        }
+      } else show({ kind: "frame", framing: "none" });
+      // Nobody touches the phone for 30 s, so keep the screen from dimming or locking.
+      navigator.wakeLock?.request("screen").then(
+        (l) => {
+          lock = l;
+          if (!alive) l.release().catch(() => {});
+        },
+        () => {},
+      );
+      raf = requestAnimationFrame(loop);
+    })();
+
+    const onHide = () => document.hidden && stop.current?.();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stop.current?.();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      stream?.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
+      video.onended = video.onerror = null;
+      if (url) {
+        video.removeAttribute("src");
+        URL.revokeObjectURL(url);
+      }
+      lock?.release().catch(() => {});
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("keydown", onKey);
+      stop.current = null;
+    };
+  }, [filming, upload]);
+
+  if (phase.name === "intro") return <Intro onStart={start} onUpload={startUpload} />;
+  if (phase.name === "problem") return <Problem kind={phase.kind} onRetry={again} onBack={() => setPhase({ name: "intro" })} />;
+  if (phase.name === "result") return <Result result={phase.result} onAgain={again} inApp={inApp} />;
+
+  const { step } = phase;
+  const live = step.kind === "live";
+  return (
+    <section aria-label="Squat check" className="fixed inset-0 z-50 overflow-hidden bg-ink text-paper">
+      <div className={`absolute inset-0 ${upload ? "" : "-scale-x-100"}`}>
+        <video ref={videoRef} playsInline muted aria-hidden="true" className="size-full object-cover" />
+        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
+      </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink/70 to-transparent" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-ink/80 to-transparent" />
+
+      {(step.kind === "loading" || step.kind === "frame" || step.kind === "countdown") && (
+        <Guide ok={step.kind === "countdown" || (step.kind === "frame" && step.framing === "ok")} />
+      )}
+
+      <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6">
+        {live ? <RepRing reps={step.reps} left={step.left} ring={ringRef} /> : <span />}
+        <button
+          autoFocus
+          onClick={() => (stop.current ? stop.current() : setPhase({ name: "intro" }))}
+          aria-label={live ? "Stop and see results" : "Close camera"}
+          className="inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-ink/55 px-4 font-semibold backdrop-blur transition hover:bg-ink/75 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+        >
+          {live ? <Stop size={18} weight="fill" aria-hidden="true" /> : <X size={22} weight="bold" aria-hidden="true" />}
+          {live && "Stop"}
+        </button>
+      </div>
+
+      {step.kind === "opening" && (
+        <div role="status" className="absolute inset-0 grid place-content-center p-8 text-center">
+          <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
+          <p className="mt-4 text-xl font-bold">Opening your camera</p>
+          <p className="mt-1 text-paper/70">Allow camera access if your browser asks.</p>
+        </div>
+      )}
+
+      {step.kind === "countdown" && (
+        <div className="absolute inset-0 grid place-items-center">
+          <p aria-live="assertive" className="text-center [text-shadow:0_4px_30px_rgb(20_22_26/0.6)]">
+            <span className="block text-xl font-bold">Get ready</span>
+            <span key={step.n} className="block animate-pop text-[150px] font-extrabold leading-none tnum [font-stretch:112.5%] sm:text-[200px]">
+              {step.n}
+            </span>
+          </p>
+        </div>
+      )}
+
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-[max(2rem,env(safe-area-inset-bottom))] text-center sm:pb-10">
+        {step.kind === "loading" && <Loading />}
+        {step.kind === "frame" && (
+          <>
+            <p aria-live="polite" className={`rounded-full px-6 py-3 text-xl font-extrabold tracking-tight [font-stretch:112.5%] sm:text-2xl ${step.framing === "ok" ? "bg-volt text-ink" : "bg-paper text-ink"}`}>
+              {FRAMING_TIP[step.framing]}
+            </p>
+            <p className="mt-3 text-paper/80">Stand 2 to 3 m back, facing the phone. It starts on its own.</p>
+          </>
+        )}
+        {live && (
+          <div aria-live="polite" aria-atomic="true" className="flex min-h-16 items-end justify-center">
+            {step.cue && (
+              <p
+                key={step.cue.text}
+                className={`inline-flex animate-pop items-center gap-3 rounded-full px-6 py-3 text-2xl font-extrabold leading-tight tracking-tight shadow-lg [font-stretch:112.5%] sm:text-4xl ${step.cue.tone === "good" ? "bg-volt text-ink" : "bg-paper text-ink"}`}
+              >
+                {step.cue.tone === "fix" && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-alert" />}
+                {step.cue.text}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Corner brackets where the body should be; they turn volt once all of it is in view.
+function Guide({ ok }: { ok: boolean }) {
+  const corners = ["left-0 top-0 rounded-tl-3xl border-l-4 border-t-4", "right-0 top-0 rounded-tr-3xl border-r-4 border-t-4", "bottom-0 left-0 rounded-bl-3xl border-b-4 border-l-4", "bottom-0 right-0 rounded-br-3xl border-b-4 border-r-4"];
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 aspect-[1/2] h-[70%] max-w-[86%] -translate-x-1/2 -translate-y-1/2">
+      {corners.map((c) => (
+        <span key={c} className={`absolute size-11 transition-colors duration-300 ${c} ${ok ? "border-volt" : "border-paper/60"}`} />
+      ))}
+    </div>
+  );
+}
+
+function RepRing({ reps, left, ring }: { reps: number; left: number; ring: RefObject<SVGCircleElement | null> }) {
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative grid size-28 place-items-center sm:size-36">
+        <svg viewBox="0 0 100 100" aria-hidden="true" className="absolute inset-0 -rotate-90">
+          <circle cx="50" cy="50" r="45" fill="rgb(20 22 26 / 0.5)" stroke="rgb(255 255 255 / 0.18)" strokeWidth="6" />
+          {/* Filled by the camera loop as the 30 s run out */}
+          <circle ref={ring} cx="50" cy="50" r="45" fill="none" stroke="#c6f432" strokeWidth="6" pathLength={1} strokeDasharray="1" strokeDashoffset="1" />
+        </svg>
+        <p aria-live="polite" aria-atomic="true" className="relative">
+          <span key={reps} className="block animate-pop text-5xl font-extrabold leading-none tracking-tight tnum [font-stretch:112.5%] sm:text-6xl">
+            {reps}
+          </span>
+          <span className="mt-1 block text-[11px] font-semibold uppercase tracking-[0.16em] text-paper/70">{reps === 1 ? "rep" : "reps"}</span>
+        </p>
+      </div>
+      <p className="mt-2 text-sm font-semibold text-paper/80 tnum">
+        <span className="sr-only">Time left </span>0:{String(left).padStart(2, "0")}
+      </p>
+    </div>
+  );
+}
+
+function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(id);
+  }, []);
+  return (
+    <div role="status">
+      <p className="inline-flex items-center gap-3 rounded-full bg-ink/70 px-5 py-3 font-semibold backdrop-blur">
+        <CircleNotch size={20} aria-hidden="true" className="motion-safe:animate-spin" /> Getting the pose model ready
+      </p>
+      {slow && <p className="mt-3 text-sm text-paper/80">Still going. It&apos;s a one-time download of about 9 MB.</p>}
+    </div>
+  );
+}

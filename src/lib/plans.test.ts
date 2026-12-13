@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { access, price } from "./plans";
+import { describe, expect, it, vi } from "vitest";
+import { access, isFreeEmail, price } from "./plans";
 
 const start = "2026-12-13T10:00:00Z";
 const day = (n: number) => new Date(Date.parse(start) + n * 86_400_000);
@@ -21,6 +21,14 @@ describe("access", () => {
   it("cancelled or unknown plans don't unlock", () => {
     expect(access(start, { plan: "pro_monthly", status: "canceled", current_period_end: null }, day(10)).locked).toBe(true);
     expect(access(start, { plan: "free_forever", status: "active", current_period_end: null }, day(10)).locked).toBe(true);
+  });
+
+  it("gifts go only to listed emails", () => {
+    vi.stubEnv("FREE_ACCESS_EMAILS", "a@x.com, Friend@Y.com");
+    expect([isFreeEmail("a@x.com"), isFreeEmail("friend@y.com"), isFreeEmail("b@x.com"), isFreeEmail(undefined), isFreeEmail("")]).toEqual([true, true, false, false, false]);
+    vi.stubEnv("FREE_ACCESS_EMAILS", "");
+    expect(isFreeEmail("a@x.com")).toBe(false);
+    vi.unstubAllEnvs();
   });
 
   it("formats prices per currency", () => {

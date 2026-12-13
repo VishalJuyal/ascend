@@ -24,12 +24,15 @@ a normal supermarket.
 
 ### The first minute
 
-1. Landing page, then **Build my plan**: 2 short screens (goal and body, then food and allergies). The calorie and
-   protein targets update as you type.
-2. About 8 seconds later: today's 4 meals with recipes, and a 30-day schedule. No sign-up, no card: the trial runs
-   on an anonymous account, and Google can save it later.
-3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal, in your time zone).
-4. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
+1. Landing page, then **Build my plan**: 2 short screens (goal and body, then food, allergies and gym days a week).
+   The calorie and protein targets update as you type.
+2. About 8 seconds later: today's 4 meals with recipes, a 30-day schedule, and today's workout on the same screen. No
+   sign-up, no card: the trial runs on an anonymous account, and Google can save it later.
+3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal and 30 minutes
+   before each workout, in your time zone).
+4. **Train** has the week's gym plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise,
+   plus the squat check: film a set or upload a video, and pose detection scores it on the phone.
+5. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
 
 ### Money
 

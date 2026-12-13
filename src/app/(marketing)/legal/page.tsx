@@ -30,8 +30,8 @@ export default function Legal() {
 
         <Part id="privacy" title="Privacy">
           <li>
-            We keep what you give us to build your plan: goal, sex, age, height, weight, activity, diet, allergies, time zone
-            and meal times, plus the meals you tick off.
+            We keep what you give us to build your plan: goal, sex, age, height, weight, activity, diet, allergies, time zone,
+            meal times and workout days and time, plus the meals you tick off.
           </li>
           <li>If you link Google, we get your name, email and photo from Google. You can edit your name anytime.</li>
           <li>If you turn on reminders, we keep your browser&apos;s push address so we can send them.</li>
@@ -41,7 +41,11 @@ export default function Legal() {
             To write your dishes, we send your diet, allergies, goal and calorie and protein targets to an AI model through
             OpenRouter. Never your name or email.
           </li>
-          <li>The squat check runs on your phone. Your camera video never leaves it.</li>
+          <li>The squat check runs on your phone. Your camera video, or a video you upload, never leaves it.</li>
+          <li>
+            Exercise videos are on YouTube. Their thumbnails load from YouTube, and the player loads from youtube-nocookie.com only
+            when you tap play.
+          </li>
           <li>We only use the cookies that keep you signed in. No ads, no tracking cookies, and we never sell your data.</li>
           <li>Delete everything anytime from Me, then Delete my account. It&apos;s gone right away.</li>
           <li>Questions: {mail}.</li>

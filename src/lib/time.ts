@@ -37,11 +37,12 @@ export function trial(startedAt: string | Date, now = new Date()) {
   return { active: elapsed < TRIAL_MS, day: Math.min(3, Math.floor(elapsed / DAY_MS) + 1), endsAt: new Date(new Date(startedAt).getTime() + TRIAL_MS) };
 }
 
-// Meals whose 1-hour-before reminder falls in the last `windowMin` minutes (cron runs every 5).
-export function dueReminders(times: MealTimes, tz: string, now = new Date(), windowMin = 10): Slot[] {
-  const m = localMinutes(tz, now);
-  return (Object.keys(times) as Slot[]).filter((slot) => {
-    const at = (toMinutes(times[slot]) - 60 + 1440) % 1440;
-    return (m - at + 1440) % 1440 < windowMin;
-  });
+// True when `lead` minutes before `hhmm` fell in the last `windowMin` minutes (cron runs every 5).
+export function isDue(hhmm: string, lead: number, tz: string, now = new Date(), windowMin = 10) {
+  const at = (toMinutes(hhmm) - lead + 1440) % 1440;
+  return (localMinutes(tz, now) - at + 1440) % 1440 < windowMin;
 }
+
+// Meals whose 1-hour-before reminder is due.
+export const dueReminders = (times: MealTimes, tz: string, now = new Date(), windowMin = 10): Slot[] =>
+  (Object.keys(times) as Slot[]).filter((slot) => isDue(times[slot], 60, tz, now, windowMin));

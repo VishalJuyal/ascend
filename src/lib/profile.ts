@@ -13,6 +13,7 @@ export const ProfileInput = z.object({
   activity: z.enum(["low", "moderate", "high"]),
   diet: z.enum(DIETS),
   allergies: z.array(z.enum(ALLERGIES)).max(ALLERGIES.length),
+  workoutDays: z.number().int().min(3).max(7),
   timezone: z.string().refine(validTimezone),
 });
 export type ProfileInput = z.infer<typeof ProfileInput>;
@@ -30,6 +31,8 @@ export type Profile = {
   diet: Diet;
   allergies: Allergy[];
   meal_times: MealTimes;
+  workout_days: number;
+  workout_time: string; // "HH:MM"
   timezone: string;
   trial_started_at: string;
   role: "user" | "expert" | "admin";

@@ -3,7 +3,7 @@ import { isPlanKey } from "@/lib/plans";
 import { stripe } from "@/lib/stripe";
 import { admin } from "@/lib/supabase/server";
 
-// Stripe -> subscriptions table. The only writer of that table.
+// Stripe -> subscriptions table. The only other writer is the sign-in callback, for gifted Coach access.
 export async function POST(req: Request) {
   const s = stripe();
   let event: Stripe.Event;
