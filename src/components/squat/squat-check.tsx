@@ -2,10 +2,11 @@
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import type { WrappedCanvas } from "mediabunny";
-import { CircleNotch, Stop, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, CircleNotch, Play, Stop, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
 import { DoneMark } from "@/components/done-mark";
+import { Button } from "@/components/ui";
 import { drawPose, fit, visibleBounds } from "./draw";
 import { Intro } from "./intro";
 import { loadPoseLandmarker } from "./pose";
@@ -27,7 +28,7 @@ type Step =
   | { kind: "compressing"; pct: number; from: number; to?: number } // to: the new size, once done
   | { kind: "frame"; framing: Framing }
   | { kind: "countdown"; n: number }
-  | { kind: "live"; reps: number; cue: Cue | null; left: number };
+  | { kind: "live"; reps: number; cue: Cue | null; left: number; pct: number };
 type Phase =
   | { name: "intro" }
   | { name: "camera"; step: Step }
@@ -48,12 +49,21 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ringRef = useRef<SVGCircleElement>(null);
   const pose: PoseRef = useRef(null);
+  const clock = useRef(0); // the model's last timestamp: they must keep rising across runs, and a hidden upload runs ahead of real time
   const stop = useRef<(() => void) | null>(null);
   const [upload, setUpload] = useState<File | null>(null); // a video picked from the phone instead of the camera
+  const [hidden, setHidden] = useState(false); // an upload's full-screen view, hidden while it's checked in the background
+  const hiddenNow = useRef(false); // the same, for the effect's frame pump
+  const closeBtn = useRef<HTMLButtonElement>(null);
   const filming = phase.name === "camera";
+  const hide = (v: boolean) => {
+    hiddenNow.current = v;
+    setHidden(v);
+  };
 
   function start() {
     setUpload(null);
+    hide(false);
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase({ name: "problem", kind: window.isSecureContext ? "unsupported" : "insecure" });
       return;
@@ -64,7 +74,12 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
 
   function startUpload(file: File) {
     setUpload(file);
+    hide(false);
     setPhase({ name: "camera", step: { kind: "loading" } });
+  }
+  function cancel() {
+    hide(false);
+    setPhase({ name: "intro" });
   }
   const again = upload ? () => setPhase({ name: "intro" }) : start;
 
@@ -75,6 +90,9 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     },
     [],
   );
+  useEffect(() => {
+    if (!hidden) closeBtn.current?.focus(); // back from the page: focus goes to the full-screen view
+  }, [hidden]);
 
   // One camera (or uploaded video) session per visit to the camera phase. Cleanup stops the camera, loop and wake lock.
   useEffect(() => {
@@ -93,15 +111,14 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     let lostSince = 0; // body lost during the countdown since
     let t0 = 0; // countdown or set start
     let lastFrame = -1;
-    let lastTs = 0;
     let reps = 0;
     let shown = "";
     let analyzer = createSquatAnalyzer({ recorded: !!upload });
     const abort = new AbortController();
     let reader: Awaited<ReturnType<typeof openFrames>> = null; // an upload's decoded frames
     let current: WrappedCanvas | null = null; // the newest of them
-    // An upload's clock starts here: the model is reused by "Try again" and needs timestamps past the last run's.
-    const base = performance.now();
+    const started = performance.now();
+    const base = Math.max(started, clock.current + 1); // this run's timestamps start past the last run's
 
     const show = (step: Step) => {
       const key = JSON.stringify(step);
@@ -118,15 +135,15 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     const finish = () => leave({ name: "result", result: analyzer.result() });
     stop.current = () => (mode === "live" ? finish() : leave({ name: "intro" }));
 
-    const loop = (now: number) => {
-      if (!alive || !landmarker) return;
-      raf = requestAnimationFrame(loop);
-      // An upload's newest decoded frame, or the video element (the camera, and uploads this browser can't decode).
+    // Checks the newest frame: an upload's decoded one, or the video element's (the camera, and uploads this
+    // browser can't decode).
+    const check = (now: number) => {
       const at = reader ? current?.timestamp : video.readyState >= 2 ? video.currentTime : undefined;
-      if (at == null || at === lastFrame) return;
+      if (!landmarker || at == null || at === lastFrame) return;
       lastFrame = at;
-      // MediaPipe needs rising timestamps. Uploads use the video's own clock, so tempo stays right if playback stutters.
-      const ts = (lastTs = Math.max(upload ? base + at * 1000 : now, lastTs + 1));
+      // MediaPipe needs rising timestamps. Uploads use the video's own clock, so tempo stays right if playback stutters
+      // or runs ahead while hidden; the camera uses real time.
+      const ts = (clock.current = Math.max(base + (upload ? at * 1000 : now - started), clock.current + 1));
       const src = current ? { videoWidth: current.canvas.width, videoHeight: current.canvas.height } : video;
       let found;
       try {
@@ -136,7 +153,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       }
       const frame = found.landmarks[0] ? { image: found.landmarks[0], world: found.worldLandmarks[0] } : null;
       if (!current) video.style.objectFit = fit(video, canvas.clientWidth, canvas.clientHeight).contain ? "contain" : "cover";
-      const bounds = visibleBounds(src, canvas);
+      const bounds = upload ? undefined : visibleBounds(src, canvas); // a recording is checked whole, however it fits the screen
       let faults: LiveState["faults"] = { knees: false, torso: false };
 
       if (mode === "frame") {
@@ -171,22 +188,32 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
         const limit = upload ? (reader ? reader.end : Math.min(video.duration || Infinity, VIDEO_MAX_S)) * 1000 : SET_MS;
         ringRef.current?.style.setProperty("stroke-dashoffset", String(Math.max(0, 1 - elapsed / limit)));
         if (elapsed >= limit) return finish();
-        show({ kind: "live", reps, cue: s.cue, left: Math.ceil((limit - elapsed) / 1000) });
+        show({ kind: "live", reps, cue: s.cue, left: Math.ceil((limit - elapsed) / 1000), pct: Math.floor((elapsed / limit) * 100) });
       }
       drawPose(canvas, src, frame?.image ?? null, faults, current?.canvas);
     };
+    const loop = (now: number) => {
+      if (!alive || !landmarker) return;
+      raf = requestAnimationFrame(loop);
+      check(now);
+    };
 
-    // An upload's frames go out in real time, like playback. When decoding or the model falls behind, the loop
-    // skips to the newest frame.
+    // An upload's frames are checked one by one, none skipped. With its view up they go out in real time, like
+    // playback; hidden, one per screen refresh, which is faster.
     const play = async (frames: AsyncGenerator<WrappedCanvas>) => {
-      const start = performance.now();
+      const tick = () => new Promise<number>(requestAnimationFrame);
+      let zero = performance.now(); // when the video's 0 s was on screen
       try {
         for await (const f of frames) {
-          while (alive && performance.now() < start + f.timestamp * 1000) await new Promise(requestAnimationFrame);
+          const at = f.timestamp * 1000;
+          let now = await tick();
+          while (alive && !hiddenNow.current && now < zero + at) now = await tick();
           if (!alive) return;
+          // Hidden, or back from another app: go on from this frame instead of rushing to catch up.
+          if (hiddenNow.current || now > zero + at + 250) zero = now - at;
           current = f;
+          check(now);
         }
-        await new Promise(requestAnimationFrame); // let the loop read the last frame
         finish();
       } catch {
         leave({ name: "problem", kind: "video" });
@@ -204,7 +231,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       pose.current.then(
         (p) => {
           landmarker = p;
-          if (alive) raf = requestAnimationFrame(loop);
+          if (alive && !reader) raf = requestAnimationFrame(loop);
         },
         () => {
           pose.current = null;
@@ -274,11 +301,11 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
         },
         () => {},
       );
-      raf = requestAnimationFrame(loop);
+      if (!reader) raf = requestAnimationFrame(loop); // an upload's frames are checked by play()
     })();
 
-    const onHide = () => document.hidden && stop.current?.();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stop.current?.();
+    const onHide = () => document.hidden && !upload && stop.current?.(); // an upload just pauses while the phone is away
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeBtn.current?.click();
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("keydown", onKey);
     return () => {
@@ -300,100 +327,186 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     };
   }, [filming, upload]);
 
-  if (phase.name === "intro") return <Intro onStart={start} onUpload={startUpload} />;
   if (phase.name === "problem") return <Problem kind={phase.kind} onRetry={again} onBack={() => setPhase({ name: "intro" })} />;
-  if (phase.name === "result") return <Result result={phase.result} onAgain={again} inApp={inApp} />;
+  if (phase.name === "result" && !hidden) return <Result result={phase.result} onAgain={again} inApp={inApp} />;
 
-  const { step } = phase;
+  const step = phase.name === "camera" ? phase.step : null;
+  const intro = (!step || hidden) && (
+    <Intro
+      onStart={start}
+      onUpload={startUpload}
+      job={phase.name !== "intro" && <VideoCard step={step} result={phase.name === "result" ? phase.result : null} onShow={() => hide(false)} onCancel={cancel} />}
+    />
+  );
+  if (!step) return intro;
   const live = step.kind === "live";
+  const ring = live && <RepRing reps={step.reps} left={step.left} ring={ringRef} />;
   return (
-    <section aria-label="Squat check" className="fixed inset-0 z-50 overflow-hidden bg-ink text-paper">
-      <div className={`absolute inset-0 ${upload ? "" : "-scale-x-100"}`}>
-        <video ref={videoRef} playsInline muted aria-hidden="true" className="size-full object-cover" />
-        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
-      </div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink/70 to-transparent" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-ink/80 to-transparent" />
-
-      {(step.kind === "loading" || step.kind === "frame" || step.kind === "countdown") && (
-        <Guide ok={step.kind === "countdown" || (step.kind === "frame" && step.framing === "ok")} />
-      )}
-
-      <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6">
-        {live ? <RepRing reps={step.reps} left={step.left} ring={ringRef} /> : <span />}
-        <button
-          autoFocus
-          onClick={() => (stop.current ? stop.current() : setPhase({ name: "intro" }))}
-          aria-label={live ? "Stop and see results" : "Close camera"}
-          className="inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-ink/55 px-4 font-semibold backdrop-blur transition hover:bg-ink/75 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
-        >
-          {live ? <Stop size={18} weight="fill" aria-hidden="true" /> : <X size={22} weight="bold" aria-hidden="true" />}
-          {live && "Stop"}
-        </button>
-      </div>
-
-      {step.kind === "opening" && (
-        <div role="status" className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
-          <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
-          <p className="mt-4 text-xl font-bold">Opening your camera</p>
-          <p className="mt-1 text-paper/70">Allow camera access if your browser asks.</p>
+    <>
+      {intro}
+      <section aria-label="Squat check" className={`fixed inset-0 z-50 overflow-hidden bg-ink text-paper ${hidden ? "hidden" : ""}`}>
+        <div className={`absolute inset-0 ${upload ? "" : "-scale-x-100"}`}>
+          <video ref={videoRef} playsInline muted aria-hidden="true" className="size-full object-cover" />
+          <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
         </div>
-      )}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-ink/70 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-60 bg-gradient-to-t from-ink/80 to-transparent" />
 
-      {step.kind === "compressing" && (
-        <div className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
-          {step.to ? <DoneMark size={44} className="mx-auto" /> : <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />}
-          <div role="status">
-            <p className="mt-4 text-xl font-bold">{step.to ? "Video compressed" : "Compressing your video"}</p>
-            <p className="mt-2 whitespace-nowrap text-3xl font-extrabold tracking-tight tnum [font-stretch:112.5%]">
-              {formatMB(step.from)} → {step.to ? formatMB(step.to) : "10 MB"}
+        {!upload && (step.kind === "loading" || step.kind === "frame" || step.kind === "countdown") && (
+          <Guide ok={step.kind === "countdown" || (step.kind === "frame" && step.framing === "ok")} />
+        )}
+
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6">
+          {/* An upload's back and close buttons only hide this view: checking goes on, with a card on the page. */}
+          {upload ? (
+            <button onClick={() => hide(true)} aria-label="Back" className={ROUND}>
+              <ArrowLeft size={22} weight="bold" aria-hidden="true" />
+            </button>
+          ) : (
+            ring || <span />
+          )}
+          {upload && ring}
+          <button
+            ref={closeBtn}
+            autoFocus
+            onClick={upload ? () => hide(true) : () => (stop.current ? stop.current() : setPhase({ name: "intro" }))}
+            aria-label={upload ? "Hide video" : live ? "Stop and see results" : "Close camera"}
+            className={ROUND}
+          >
+            {live && !upload ? <Stop size={18} weight="fill" aria-hidden="true" /> : <X size={22} weight="bold" aria-hidden="true" />}
+            {live && !upload && "Stop"}
+          </button>
+        </div>
+
+        {step.kind === "opening" && (
+          <div role="status" className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
+            <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
+            <p className="mt-4 text-xl font-bold">Opening your camera</p>
+            <p className="mt-1 text-paper/70">Allow camera access if your browser asks.</p>
+          </div>
+        )}
+
+        {step.kind === "compressing" && (
+          <div className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
+            {step.to ? <DoneMark size={44} className="mx-auto" /> : <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />}
+            <div role="status">
+              <p className="mt-4 text-xl font-bold">{step.to ? "Video compressed" : "Compressing your video"}</p>
+              <p className="mt-2 whitespace-nowrap text-3xl font-extrabold tracking-tight tnum [font-stretch:112.5%]">
+                {formatMB(step.from)} → {step.to ? formatMB(step.to) : "10 MB"}
+              </p>
+            </div>
+            {!step.to && (
+              <div aria-hidden="true" className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-paper/20">
+                <div className="h-full rounded-full bg-volt" style={{ width: `${step.pct}%` }} />
+              </div>
+            )}
+            <p className="mt-3 text-paper/70 tnum">{step.to ? "Same picture, and it stays on your phone" : `${step.pct}% · it stays on your phone`}</p>
+          </div>
+        )}
+
+        {step.kind === "countdown" && (
+          <div className="absolute inset-0 grid place-items-center">
+            <p aria-live="assertive" className="text-center [text-shadow:0_4px_30px_rgb(20_22_26/0.6)]">
+              <span className="block text-xl font-bold">Get ready</span>
+              <span key={step.n} className="block animate-pop text-[150px] font-extrabold leading-none tnum [font-stretch:112.5%] sm:text-[200px]">
+                {step.n}
+              </span>
             </p>
           </div>
-          {!step.to && (
-            <div aria-hidden="true" className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-paper/20">
-              <div className="h-full rounded-full bg-volt" style={{ width: `${step.pct}%` }} />
+        )}
+
+        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-[max(2rem,env(safe-area-inset-bottom))] text-center sm:pb-10">
+          {step.kind === "loading" && <Loading />}
+          {step.kind === "frame" && (
+            <>
+              <p aria-live="polite" className={`rounded-full px-6 py-3 text-xl font-extrabold tracking-tight [font-stretch:112.5%] sm:text-2xl ${step.framing === "ok" ? "bg-volt text-ink" : "bg-paper text-ink"}`}>
+                {FRAMING_TIP[step.framing]}
+              </p>
+              <p className="mt-3 text-paper/80">Stand 2 to 3 m back, facing the phone. It starts on its own.</p>
+            </>
+          )}
+          {live && (
+            <div aria-live="polite" aria-atomic="true" className="flex min-h-16 items-end justify-center">
+              {step.cue && (
+                <p
+                  key={step.cue.text}
+                  className={`inline-flex animate-pop items-center gap-3 rounded-full px-6 py-3 text-2xl font-extrabold leading-tight tracking-tight shadow-lg [font-stretch:112.5%] sm:text-4xl ${step.cue.tone === "good" ? "bg-volt text-ink" : "bg-paper text-ink"}`}
+                >
+                  {step.cue.tone === "fix" && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-alert" />}
+                  {step.cue.text}
+                </p>
+              )}
             </div>
           )}
-          <p className="mt-3 text-paper/70 tnum">{step.to ? "Same picture, and it stays on your phone" : `${step.pct}% · it stays on your phone`}</p>
         </div>
-      )}
+      </section>
+    </>
+  );
+}
 
-      {step.kind === "countdown" && (
-        <div className="absolute inset-0 grid place-items-center">
-          <p aria-live="assertive" className="text-center [text-shadow:0_4px_30px_rgb(20_22_26/0.6)]">
-            <span className="block text-xl font-bold">Get ready</span>
-            <span key={step.n} className="block animate-pop text-[150px] font-extrabold leading-none tnum [font-stretch:112.5%] sm:text-[200px]">
-              {step.n}
-            </span>
-          </p>
+const ROUND =
+  "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-ink/55 px-4 font-semibold backdrop-blur transition hover:bg-ink/75 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
+
+// An upload being checked while its full-screen view is hidden, in place of the intro's buttons; then the way to its result.
+function VideoCard({ step, result, onShow, onCancel }: { step: Step | null; result: SquatResult | null; onShow: () => void; onCancel: () => void }) {
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Focus comes here from the hidden view's buttons; centred, so the app's tab bar can't cover the card.
+    card.current?.scrollIntoView({ block: "center" });
+    card.current?.focus({ preventScroll: true });
+  }, []);
+  const live = step?.kind === "live" ? step : null;
+  const squeeze = step?.kind === "compressing" ? step : null;
+  const pct = result ? null : (live ?? squeeze)?.pct;
+  const reps = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
+  const [title, detail] = result
+    ? ["Your squat check is ready", result.reps ? `${reps(result.reps)} · form score ${result.score}` : "No full reps this time"]
+    : live
+      ? ["Checking your squats", `${reps(live.reps)} so far`]
+      : squeeze
+        ? [squeeze.to ? "Video compressed" : "Compressing your video", `${formatMB(squeeze.from)} → ${squeeze.to ? formatMB(squeeze.to) : "10 MB"}`]
+        : ["Getting your video ready", "It stays on your phone"];
+  return (
+    <div ref={card} tabIndex={-1} className="mt-8 rounded-3xl border border-line p-5 outline-none">
+      <div className="flex items-center gap-4">
+        {result ? (
+          <DoneMark size={44} className="shrink-0" />
+        ) : (
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mist">
+            <CircleNotch size={22} aria-hidden="true" className="motion-safe:animate-spin" />
+          </span>
+        )}
+        <div role="status" className="min-w-0 flex-1">
+          <p className="font-bold">{title}</p>
+          <p className="text-sm text-ink-2 tnum">{detail}</p>
         </div>
-      )}
-
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-6 pb-[max(2rem,env(safe-area-inset-bottom))] text-center sm:pb-10">
-        {step.kind === "loading" && <Loading />}
-        {step.kind === "frame" && (
-          <>
-            <p aria-live="polite" className={`rounded-full px-6 py-3 text-xl font-extrabold tracking-tight [font-stretch:112.5%] sm:text-2xl ${step.framing === "ok" ? "bg-volt text-ink" : "bg-paper text-ink"}`}>
-              {FRAMING_TIP[step.framing]}
-            </p>
-            <p className="mt-3 text-paper/80">Stand 2 to 3 m back, facing the phone. It starts on its own.</p>
-          </>
-        )}
-        {live && (
-          <div aria-live="polite" aria-atomic="true" className="flex min-h-16 items-end justify-center">
-            {step.cue && (
-              <p
-                key={step.cue.text}
-                className={`inline-flex animate-pop items-center gap-3 rounded-full px-6 py-3 text-2xl font-extrabold leading-tight tracking-tight shadow-lg [font-stretch:112.5%] sm:text-4xl ${step.cue.tone === "good" ? "bg-volt text-ink" : "bg-paper text-ink"}`}
-              >
-                {step.cue.tone === "fix" && <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-alert" />}
-                {step.cue.text}
-              </p>
-            )}
-          </div>
-        )}
+        {pct != null && <p className="font-semibold tnum">{pct}%</p>}
       </div>
-    </section>
+      {pct != null && (
+        <div aria-hidden="true" className="mt-4 h-2 overflow-hidden rounded-full bg-mist">
+          <div className="h-full rounded-full bg-volt transition-[width]" style={{ width: `${pct}%` }} />
+        </div>
+      )}
+      {result ? (
+        <Button size="lg" className="mt-5 w-full" onClick={onShow}>
+          See results <ArrowRight size={18} weight="bold" aria-hidden="true" />
+        </Button>
+      ) : (
+        <>
+          <div className="mt-5 flex gap-3">
+            {live && (
+              <Button variant="ink" className="flex-1" onClick={onShow}>
+                <Play size={16} weight="fill" aria-hidden="true" /> Watch
+              </Button>
+            )}
+            <Button variant="ghost" className="flex-1" onClick={onCancel}>
+              <X size={16} weight="bold" aria-hidden="true" /> Cancel
+            </Button>
+          </div>
+          <p className="mt-3 text-center text-xs text-ink-3">Keep this page open till it&apos;s done.</p>
+        </>
+      )}
+    </div>
   );
 }
 

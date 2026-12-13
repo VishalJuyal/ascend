@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Logo } from "@/components/ui";
 import { MAX_VIDEO_BYTES } from "./upload";
 
-export function Intro({ onStart, onUpload }: { onStart: () => void; onUpload: (file: File) => void }) {
+// job: an upload being checked in the background, shown in place of the buttons.
+export function Intro({ onStart, onUpload, job }: { onStart: () => void; onUpload: (file: File) => void; job?: ReactNode }) {
   const picker = useRef<HTMLInputElement>(null);
   const [tooBig, setTooBig] = useState(false);
   return (
@@ -28,21 +29,25 @@ export function Intro({ onStart, onUpload }: { onStart: () => void; onUpload: (f
             <Item icon={PersonSimple}>Step 2 to 3 m back and face it straight on, head to feet in view.</Item>
             <Item icon={LockSimple}>Runs on your phone. Video never leaves it.</Item>
           </ul>
-          <Button size="lg" className="mt-8 w-full" onClick={onStart}>
-            <Camera size={20} weight="bold" aria-hidden="true" /> Start camera
-          </Button>
-          <Button size="lg" variant="ghost" className="mt-3 w-full" onClick={() => picker.current?.click()}>
-            <UploadSimple size={20} weight="bold" aria-hidden="true" /> Upload a video
-          </Button>
-          <input ref={picker} type="file" accept="video/*" hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = ""; // so picking the same file again still fires
-              if (!file) return;
-              setTooBig(file.size > MAX_VIDEO_BYTES);
-              if (file.size <= MAX_VIDEO_BYTES) onUpload(file);
-            }} />
-          {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to the part where you squat and try again.</p>}
+          {job || (
+            <>
+              <Button size="lg" className="mt-8 w-full" onClick={onStart}>
+                <Camera size={20} weight="bold" aria-hidden="true" /> Start camera
+              </Button>
+              <Button size="lg" variant="ghost" className="mt-3 w-full" onClick={() => picker.current?.click()}>
+                <UploadSimple size={20} weight="bold" aria-hidden="true" /> Upload a video
+              </Button>
+              <input ref={picker} type="file" accept="video/*" hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = ""; // so picking the same file again still fires
+                  if (!file) return;
+                  setTooBig(file.size > MAX_VIDEO_BYTES);
+                  if (file.size <= MAX_VIDEO_BYTES) onUpload(file);
+                }} />
+              {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to the part where you squat and try again.</p>}
+            </>
+          )}
         </div>
       </div>
     </div>
