@@ -128,7 +128,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
                   <p className="text-sm text-ink-3 tnum">{time12(mealTimes[slot])} · {SLOT_LABEL[slot]}</p>
                   <h2 className="mt-1 text-[19px] leading-snug [font-stretch:100%] tracking-tight">{meal.name}</h2>
                   <p className="mt-1.5 flex flex-wrap gap-x-3 text-sm text-ink-2 tnum">
-                    <span>{meal.kcal} kcal</span>
+                    <span>{meal.kcal.toLocaleString("en-US")} kcal</span>
                     <span>{meal.protein_g} g protein</span>
                     <span className="inline-flex items-center gap-1"><Clock size={14} />{meal.prep_min} min</span>
                   </p>

@@ -53,9 +53,9 @@ const GOAL_TEXT: Record<Goal, string> = {
 // Each slot gets its own style so parallel calls don't all return the same few dishes.
 const SLOT_TEXT: Record<Slot, string> = {
   breakfast: "breakfast (breakfast-style dishes: eggs, oats, yogurt bowls, toast, smoothies, pancakes)",
-  lunch: "lunch (a full plate: protein, a grain or potato, vegetables)",
+  lunch: "lunch (a full plate: protein, a grain or potato, vegetables; no egg dishes, breakfast covers eggs)",
   snack: "snack (no-cook or 5 minutes: fruit, yogurt, boiled eggs, hummus and vegetables, cottage cheese, a shake; never a full meal)",
-  dinner: "dinner (lighter than lunch: soups, stir-fries, grills, salads or sheet-pan dishes with plenty of vegetables)",
+  dinner: "dinner (lighter than lunch: soups, stir-fries, grills, salads or sheet-pan dishes with plenty of vegetables; no egg dishes)",
 };
 
 function prompt(slot: Slot, n: number, p: PlanInput, avoid: string[], rejected: string[]) {
@@ -109,7 +109,7 @@ export async function generateSlot(slot: Slot, p: PlanInput, ask = askJson): Pro
       else if (!dupe && ok.length < PER_SLOT && m.ingredients.length && m.steps.length) ok.push(tidy(m));
     }
   }
-  if (ok.length < MIN_SLOT) throw new Error(`Could not make enough safe ${slot} dishes`);
+  if (ok.length < MIN_SLOT) throw new Error(`Only ${ok.length} safe ${slot} dishes. Rejected: ${rejected.join("; ") || "none"}`);
   return ok;
 }
 
