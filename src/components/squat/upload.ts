@@ -1,10 +1,13 @@
-// Big uploads are re-encoded on the phone to about 10 MB before the pose model reads them: at most 720p and
-// 30 fps, no sound, and only the first minute (all the check reads). The model sees 256 px, so nothing it
-// needs is lost, and the video still never leaves the phone.
+import type { WrappedCanvas } from "mediabunny";
+
+// Uploaded videos, all on the phone: big ones are re-encoded to about 10 MB (at most 720p and 30 fps, no
+// sound, only the first minute, all the check reads), then their frames are decoded one by one for the pose
+// model. The model sees 256 px, so nothing it needs is lost, and the video never leaves the phone.
 const MB = 1_000_000; // phones and Finder count file sizes in decimal MB
 export const MAX_VIDEO_BYTES = 100 * MB;
 export const VIDEO_MAX_S = 60;
 const TARGET_BYTES = 10 * MB;
+const longSide = (w: number, h: number) => (w >= h ? { width: Math.min(w, 1280) } : { height: Math.min(h, 1280) });
 /** "51.8 MB", the way phones show a file's size. */
 export const formatMB = (bytes: number) => `${(bytes / MB).toFixed(1)} MB`;
 
@@ -23,7 +26,7 @@ export async function compressVideo(file: File, onProgress: (share: number) => v
       input,
       output,
       video: {
-        ...(w >= h ? { width: Math.min(w, 1280) } : { height: Math.min(h, 1280) }),
+        ...longSide(w, h),
         frameRate: 30,
         // 10% under the target leaves room for the container and bitrate overshoot; short clips stop at 4 Mbps.
         quality: new Quality({ bitrate: Math.round(Math.min(4_000_000, (TARGET_BYTES * 8 * 0.9) / end)) }),
@@ -43,4 +46,29 @@ export async function compressVideo(file: File, onProgress: (share: number) => v
   } finally {
     input.dispose();
   }
+}
+
+/**
+ * The video's frames over its first minute, decoded one at a time, upright and at most 1280 px. Uploads don't
+ * play in <video>: iPhones freeze a playing video on its first frame once MediaPipe reads it, while its clock
+ * runs on. Null when this browser can't decode the file.
+ */
+export async function openFrames(file: Blob): Promise<{ end: number; frames: AsyncGenerator<WrappedCanvas>; close: () => void } | null> {
+  if (typeof VideoDecoder === "undefined") return null;
+  const { BlobSource, CanvasSink, Input, MATROSKA, MP4, QTFF, WEBM } = await import("mediabunny");
+  const input = new Input({ formats: [MP4, QTFF, WEBM, MATROSKA], source: new BlobSource(file) });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (track && (await track.canDecode())) {
+      const [w, h, duration] = await Promise.all([track.getDisplayWidth(), track.getDisplayHeight(), input.computeDuration()]);
+      const end = Math.min(duration, VIDEO_MAX_S);
+      // The loop only ever reads the newest frame, so a small ring of canvases is enough.
+      const frames = new CanvasSink(track, { ...longSide(w, h), poolSize: 3 }).canvases(0, end);
+      return { end, frames, close: () => input.dispose() };
+    }
+  } catch {
+    // unreadable here: the caller plays it in <video> instead
+  }
+  input.dispose();
+  return null;
 }

@@ -8,10 +8,12 @@ const BONES: [number, number, "torso" | "arm" | "leg"][] = [
   [23, 25, "leg"], [25, 27, "leg"], [24, 26, "leg"], [26, 28, "leg"], [27, 31, "leg"], [28, 32, "leg"],
 ];
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+/** A <video>, or the size of a decoded frame from an upload. */
+type Sized = { videoWidth: number; videoHeight: number };
 
 // object-fit: cover fills the screen, but a camera shaped unlike the screen (a portrait webcam
 // on a laptop) would crop most of the body off, so that one is shown with contain.
-export function fit(video: HTMLVideoElement, w: number, h: number) {
+export function fit(video: Sized, w: number, h: number) {
   const [sx, sy] = [w / video.videoWidth, h / video.videoHeight];
   const contain = Math.min(sx, sy) / Math.max(sx, sy) < 0.6;
   const s = contain ? Math.min(sx, sy) : Math.max(sx, sy);
@@ -19,23 +21,26 @@ export function fit(video: HTMLVideoElement, w: number, h: number) {
 }
 
 /** The part of the video frame that is on screen, normalised like the landmarks. */
-export function visibleBounds(video: HTMLVideoElement, el: HTMLElement): Bounds | undefined {
+export function visibleBounds(video: Sized, el: HTMLElement): Bounds | undefined {
   if (!video.videoWidth || !el.clientWidth) return undefined;
   const { s, x, y } = fit(video, el.clientWidth, el.clientHeight);
   const [dx, dy] = [Math.max(0, -x / (video.videoWidth * s)), Math.max(0, -y / (video.videoHeight * s))];
   return { x0: dx, y0: dy, x1: 1 - dx, y1: 1 - dy };
 }
 
-/** Thin skeleton over the video: volt, with the faulty part in the warm accent. */
-export function drawPose(canvas: HTMLCanvasElement, video: HTMLVideoElement, lm: Point[] | null, faults: LiveState["faults"]) {
+/** Thin skeleton over the video: volt, with the faulty part in the warm accent. Uploads pass their frame as picture. */
+export function drawPose(canvas: HTMLCanvasElement, video: Sized, lm: Point[] | null, faults: LiveState["faults"], picture?: CanvasImageSource) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const [w, h] = [Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr)];
   if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.clearRect(0, 0, w, h);
-  if (!lm || !video.videoWidth) return;
+  if (!video.videoWidth) return;
   const { s, x, y } = fit(video, w, h);
+  ctx.shadowBlur = 0; // the bones' shadow from the last frame would blur the picture too
+  if (picture) ctx.drawImage(picture, x, y, video.videoWidth * s, video.videoHeight * s);
+  if (!lm) return;
   const at = (p: Point): [number, number] => [x + p.x * video.videoWidth * s, y + p.y * video.videoHeight * s];
   const ok = (i: number) => !!lm[i] && (lm[i].visibility ?? 1) >= 0.5;
 

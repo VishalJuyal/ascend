@@ -3,7 +3,7 @@
 import { Camera, DeviceMobile, LockSimple, PersonSimple, UploadSimple, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Logo } from "@/components/ui";
-import { MAX_VIDEO_BYTES } from "./compress";
+import { MAX_VIDEO_BYTES } from "./upload";
 
 export function Intro({ onStart, onUpload }: { onStart: () => void; onUpload: (file: File) => void }) {
   const picker = useRef<HTMLInputElement>(null);

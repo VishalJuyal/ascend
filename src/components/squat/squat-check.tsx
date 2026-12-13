@@ -1,16 +1,17 @@
 "use client";
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
+import type { WrappedCanvas } from "mediabunny";
 import { CircleNotch, Stop, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
 import { DoneMark } from "@/components/done-mark";
-import { compressVideo, formatMB, VIDEO_MAX_S } from "./compress";
 import { drawPose, fit, visibleBounds } from "./draw";
 import { Intro } from "./intro";
 import { loadPoseLandmarker } from "./pose";
 import { cameraProblem, Problem, type ProblemKind } from "./problem";
 import { Result } from "./result";
+import { compressVideo, formatMB, openFrames, VIDEO_MAX_S } from "./upload";
 
 const SET_MS = 30_000;
 const COUNTDOWN_MS = 3000;
@@ -97,6 +98,10 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     let shown = "";
     let analyzer = createSquatAnalyzer({ recorded: !!upload });
     const abort = new AbortController();
+    let reader: Awaited<ReturnType<typeof openFrames>> = null; // an upload's decoded frames
+    let current: WrappedCanvas | null = null; // the newest of them
+    // An upload's clock starts here: the model is reused by "Try again" and needs timestamps past the last run's.
+    const base = performance.now();
 
     const show = (step: Step) => {
       const key = JSON.stringify(step);
@@ -116,19 +121,22 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     const loop = (now: number) => {
       if (!alive || !landmarker) return;
       raf = requestAnimationFrame(loop);
-      if (video.readyState < 2 || video.currentTime === lastFrame) return;
-      lastFrame = video.currentTime;
+      // An upload's newest decoded frame, or the video element (the camera, and uploads this browser can't decode).
+      const at = reader ? current?.timestamp : video.readyState >= 2 ? video.currentTime : undefined;
+      if (at == null || at === lastFrame) return;
+      lastFrame = at;
       // MediaPipe needs rising timestamps. Uploads use the video's own clock, so tempo stays right if playback stutters.
-      const ts = (lastTs = Math.max(upload ? video.currentTime * 1000 : now, lastTs + 1));
+      const ts = (lastTs = Math.max(upload ? base + at * 1000 : now, lastTs + 1));
+      const src = current ? { videoWidth: current.canvas.width, videoHeight: current.canvas.height } : video;
       let found;
       try {
-        found = landmarker.detectForVideo(video, ts);
+        found = landmarker.detectForVideo(current?.canvas ?? video, ts);
       } catch {
         return recover();
       }
       const frame = found.landmarks[0] ? { image: found.landmarks[0], world: found.worldLandmarks[0] } : null;
-      video.style.objectFit = fit(video, canvas.clientWidth, canvas.clientHeight).contain ? "contain" : "cover";
-      const bounds = visibleBounds(video, canvas);
+      if (!current) video.style.objectFit = fit(video, canvas.clientWidth, canvas.clientHeight).contain ? "contain" : "cover";
+      const bounds = visibleBounds(src, canvas);
       let faults: LiveState["faults"] = { knees: false, torso: false };
 
       if (mode === "frame") {
@@ -160,12 +168,29 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
         if (s.reps > reps) navigator.vibrate?.(15);
         reps = s.reps;
         const elapsed = ts - t0;
-        const limit = upload ? Math.min((video.duration || Infinity) * 1000, VIDEO_MAX_S * 1000) : SET_MS;
+        const limit = upload ? (reader ? reader.end : Math.min(video.duration || Infinity, VIDEO_MAX_S)) * 1000 : SET_MS;
         ringRef.current?.style.setProperty("stroke-dashoffset", String(Math.max(0, 1 - elapsed / limit)));
         if (elapsed >= limit) return finish();
         show({ kind: "live", reps, cue: s.cue, left: Math.ceil((limit - elapsed) / 1000) });
       }
-      drawPose(canvas, video, frame?.image ?? null, faults);
+      drawPose(canvas, src, frame?.image ?? null, faults, current?.canvas);
+    };
+
+    // An upload's frames go out in real time, like playback. When decoding or the model falls behind, the loop
+    // skips to the newest frame.
+    const play = async (frames: AsyncGenerator<WrappedCanvas>) => {
+      const start = performance.now();
+      try {
+        for await (const f of frames) {
+          while (alive && performance.now() < start + f.timestamp * 1000) await new Promise(requestAnimationFrame);
+          if (!alive) return;
+          current = f;
+        }
+        await new Promise(requestAnimationFrame); // let the loop read the last frame
+        finish();
+      } catch {
+        leave({ name: "problem", kind: "video" });
+      }
     };
 
     // Some GPUs pass setup and then fail mid-run: rebuild once on the CPU.
@@ -199,10 +224,14 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
           await new Promise((r) => setTimeout(r, 1500)); // long enough to read the new size
           if (!alive) return;
         }
-        url = URL.createObjectURL(clip); // played locally: the file never leaves the phone
-        video.src = url;
-        video.onended = finish;
-        video.onerror = () => leave({ name: "problem", kind: "video" });
+        reader = (await openFrames(clip)) ?? (clip !== upload ? await openFrames(upload) : null);
+        if (!alive) return reader?.close();
+        if (!reader) {
+          url = URL.createObjectURL(clip); // played locally: the file never leaves the phone
+          video.src = url;
+          video.onended = finish;
+          video.onerror = () => leave({ name: "problem", kind: "video" });
+        }
       } else {
         let s: MediaStream;
         try {
@@ -226,11 +255,15 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       if (upload) {
         // No framing or countdown: the analyzer waits until it sees standing, then counts.
         mode = "live";
-        analyzer.start(0);
-        try {
-          await video.play();
-        } catch {
-          return leave({ name: "problem", kind: "video" });
+        t0 = base;
+        analyzer.start(base);
+        if (reader) void play(reader.frames);
+        else {
+          try {
+            await video.play();
+          } catch {
+            return leave({ name: "problem", kind: "video" });
+          }
         }
       } else show({ kind: "frame", framing: "none" });
       // Nobody touches the phone for 30 s, so keep the screen from dimming or locking.
@@ -251,6 +284,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     return () => {
       alive = false;
       abort.abort();
+      reader?.close();
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
       video.srcObject = null;
