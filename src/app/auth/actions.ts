@@ -1,17 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { site } from "@/lib/site";
 import { stripe } from "@/lib/stripe";
 import { admin, currentUser, db } from "@/lib/supabase/server";
 
-const site = () => process.env.NEXT_PUBLIC_SITE_URL!;
 const safe = (next: string) => (next.startsWith("/") && !next.startsWith("//") ? next : "/app");
 
 // Guests keep their plan: Google is linked to the same account. `fresh` switches to an existing Google account instead.
 export async function continueWithGoogle(next = "/app", fresh = false) {
   const supabase = await db();
   const { data: { user } } = await supabase.auth.getUser();
-  const options = { redirectTo: `${site()}/auth/callback?next=${encodeURIComponent(safe(next))}` };
+  const options = { redirectTo: `${await site()}/auth/callback?next=${encodeURIComponent(safe(next))}` };
   const { data, error } =
     user?.is_anonymous && !fresh
       ? await supabase.auth.linkIdentity({ provider: "google", options })

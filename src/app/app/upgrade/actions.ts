@@ -3,10 +3,9 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { access, isPlanKey, type Sub } from "@/lib/plans";
+import { site } from "@/lib/site";
 import { stripe } from "@/lib/stripe";
 import { currentUser } from "@/lib/supabase/server";
-
-const site = () => process.env.NEXT_PUBLIC_SITE_URL!;
 
 export async function startCheckout(plan: string) {
   if (!isPlanKey(plan)) throw new Error("Unknown plan");
@@ -32,8 +31,8 @@ export async function startCheckout(plan: string) {
     customer_email: sub?.stripe_customer_id ? undefined : user.email || undefined, // guests have "", which Stripe rejects
     subscription_data: { metadata: { user_id: user.id, plan } },
     allow_promotion_codes: true,
-    success_url: `${site()}/app?upgraded=1`,
-    cancel_url: `${site()}/app/upgrade`,
+    success_url: `${await site()}/app?upgraded=1`,
+    cancel_url: `${await site()}/app/upgrade`,
   });
   redirect(session.url!);
 }
@@ -43,6 +42,6 @@ export async function openPortal() {
   if (!user) redirect("/start");
   const { data: sub } = await supabase.from("subscriptions").select("stripe_customer_id").maybeSingle();
   if (!sub?.stripe_customer_id) redirect("/app/upgrade");
-  const session = await stripe().billingPortal.sessions.create({ customer: sub.stripe_customer_id, return_url: `${site()}/app/me` });
+  const session = await stripe().billingPortal.sessions.create({ customer: sub.stripe_customer_id, return_url: `${await site()}/app/me` });
   redirect(session.url);
 }
