@@ -1,7 +1,7 @@
 "use client";
 
-import { CalendarCheck } from "@phosphor-icons/react";
 import { useState } from "react";
+import { DoneMark } from "@/components/done-mark";
 import { Button, ButtonLink } from "@/components/ui";
 import { bookCall } from "../actions";
 
@@ -14,8 +14,8 @@ export function BookSlots({ expertId, slots, timezone, canBook }: { expertId: st
 
   if (state.booked && pick) {
     return (
-      <section className="rounded-3xl bg-volt/15 p-5 text-center" role="status">
-        <CalendarCheck size={32} className="mx-auto" />
+      <section className="animate-rise rounded-3xl bg-volt/15 p-5 text-center" role="status">
+        <DoneMark size={52} className="mx-auto" />
         <h2 className="mt-3 text-xl">Booked for {day(pick)}, {time(pick)}</h2>
         <p className="mt-1 text-sm text-ink-2">The video link is on the Experts tab. Bring one question you most want answered.</p>
         <ButtonLink href="/app/experts" variant="ink" className="mt-4">Done</ButtonLink>

@@ -2,19 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// Numbers roll to their new value so a change is felt, not just seen.
-export function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
+// Numbers roll to their new value so a change is felt, not just seen. With `from`, they also roll in on first show.
+export function CountUp({ value, decimals = 0, from }: { value: number; decimals?: number; from?: number }) {
+  const [shown, setShown] = useState(from ?? value);
+  const prev = useRef(from ?? value);
   useEffect(() => {
     const start = performance.now();
-    const a = from.current;
+    const a = prev.current;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / 500);
+      const k = still ? 1 : Math.min(1, (t - start) / 500);
       setShown(a + (value - a) * (1 - (1 - k) ** 3));
       if (k < 1) raf = requestAnimationFrame(tick);
-      else from.current = value;
+      else prev.current = value;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

@@ -13,7 +13,7 @@ export default async function UpgradePage() {
   const { access, plan, eaten, sub } = await appData();
   if (access.paid) {
     return (
-      <div>
+      <div className="stagger">
         <h1 className="text-[30px] leading-tight">You&apos;re on {PLANS[access.plan!].name}</h1>
         {sub?.stripe_customer_id ? (
           <>

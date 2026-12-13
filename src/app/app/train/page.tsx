@@ -12,11 +12,11 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
   const { profile, access } = await appData();
   if (access.locked) {
     return (
-      <>
+      <div className="stagger">
         <h1 className="text-[30px] leading-tight">Your 3 free days are up</h1>
         <p className="mt-2 text-ink-2">Workouts and squat checks, like your meal plan and reminders, come with Pro and Coach.</p>
         <ButtonLink href="/app/upgrade" size="lg" className="mt-6 w-full">See plans</ButtonLink>
-      </>
+      </div>
     );
   }
 
@@ -25,7 +25,7 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
   const week = weekPlan(profile.workout_days, profile.goal);
 
   return (
-    <>
+    <div className="stagger">
       <Week week={week} today={today} first={Number.isInteger(asked) && asked >= 0 && asked < 7 ? asked : today}
         muscles={musclesOf(week)} gymDays={profile.workout_days} />
 
@@ -37,6 +37,6 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
         </div>
         <ButtonLink href="/app/train/squat" variant="ink">Start</ButtonLink>
       </section>
-    </>
+    </div>
   );
 }

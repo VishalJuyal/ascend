@@ -32,7 +32,7 @@ export default async function ExpertsPage() {
   const listed = ((experts ?? []) as Expert[]).filter((e) => hasHours(e.availability) || e.id === coach).sort((a, b) => Number(b.id === coach) - Number(a.id === coach));
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <header>
         <h1 className="text-[30px] leading-tight">Experts</h1>
         <p className="mt-1 text-ink-2">Real, verified coaches, dietitians and doctors. 30-minute video calls.</p>

@@ -45,7 +45,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/app/leads"
   const url = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <header>
         <h1 className="text-[30px] leading-tight">Expert leads</h1>
         <p className="mt-1 text-ink-2">Call each applicant, check their ID and certificates, then approve or reject.</p>
@@ -111,7 +111,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/app/leads"
 
 function StaffSignIn() {
   return (
-    <div className="space-y-4 pt-6">
+    <div className="stagger space-y-4 pt-6">
       <h1 className="text-[30px] leading-tight">Expert leads</h1>
       <p className="text-ink-2">For the Ascend sales team. Sign in with the Google account we added for you.</p>
       <form action={continueWithGoogle.bind(null, "/app/leads", true)}>

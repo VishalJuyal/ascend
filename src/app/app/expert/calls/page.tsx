@@ -60,7 +60,7 @@ export default async function CallsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <header>
         <h1 className="text-[30px] leading-tight">Hi {expert.name.split(" ")[0]}</h1>
         <p className="mt-1 text-ink-2">{upcoming.length ? `${upcoming.length} ${upcoming.length === 1 ? "call" : "calls"} coming up.` : "No calls booked yet."}</p>

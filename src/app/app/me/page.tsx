@@ -26,7 +26,7 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
   const google = (fresh: boolean) => continueWithGoogle.bind(null, "/app/me", fresh);
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <h1 className="text-[30px] leading-tight">Me</h1>
 
       <section className="rounded-3xl border border-line p-5">

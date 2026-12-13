@@ -18,7 +18,7 @@ export default async function ExpertProfilePage() {
   const hours = Object.fromEntries(WEEK.map((d) => [d, slotsToRange(expert.availability[d])])) as Hours;
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <header className="flex items-start justify-between gap-3">
         <h1 className="text-[30px] leading-tight">Profile</h1>
         <ButtonLink href={`/experts/${expert.id}`} variant="ghost">See my page</ButtonLink>

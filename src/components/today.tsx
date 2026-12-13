@@ -2,7 +2,7 @@
 
 import { ArrowsClockwise, Barbell, CaretDown, CaretRight, Check, Clock } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CountUp } from "@/components/count-up";
 import type { MonthPlan } from "@/lib/month";
 import { SLOTS, type Slot } from "@/lib/numbers";
@@ -40,6 +40,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
   const [eaten, setEaten] = useState(initialEaten);
   const [swapping, setSwapping] = useState<Slot | null>(null);
   const [error, setError] = useState("");
+  const [burst, setBurst] = useState(0); // bumps when a day's last meal is ticked
   const strip = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -56,7 +57,10 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
     const on = !done.includes(slot);
     const before = eaten;
     setEaten({ ...eaten, [day]: on ? [...done, slot] : done.filter((s) => s !== slot) });
-    if (on) navigator.vibrate?.(12);
+    if (on && done.length === 3) {
+      setBurst((b) => b + 1);
+      navigator.vibrate?.([12, 60, 24]);
+    } else if (on) navigator.vibrate?.(12);
     try {
       await actions?.toggleMeal(plan.id, day, slot, on);
     } catch {
@@ -82,7 +86,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
   }
 
   return (
-    <div>
+    <div className="stagger">
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm text-ink-3">{fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p>
@@ -114,9 +118,10 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
         })}
       </div>
 
-      <section className="mt-5 rounded-3xl bg-mist p-5" aria-label="Eaten so far">
+      <section className="relative mt-5 rounded-3xl bg-mist p-5" aria-label="Eaten so far">
         <Meter label="Calories" value={kcal} target={plan.targets.kcal} unit="kcal" />
         <Meter label="Protein" value={protein} target={plan.targets.protein} unit="g" className="mt-4" />
+        {burst > 0 && <Burst key={burst} />}
       </section>
 
       {workouts && <WorkoutCard workout={workouts[weekday(date)]} day={weekday(date)} time={workoutTime} />}
@@ -124,10 +129,12 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
       {error && <p role="alert" className="mt-4 text-sm text-alert">{error}</p>}
 
       <ol className="mt-5 space-y-3">
-        {meals.map(({ slot, meal }) => {
+        {meals.map(({ slot, meal }, n) => {
           const ate = done.includes(slot);
           return (
-            <li key={slot} className={`rounded-3xl border p-4 transition ${ate ? "border-volt bg-volt/10" : "border-line"}`}>
+            // Keyed by day too, so picking another day deals its meals in fresh.
+            <li key={`${day}-${slot}`} style={{ animationDelay: `${n * 60}ms` }}
+              className={`animate-rise rounded-3xl border p-4 transition ${ate ? "border-volt bg-volt/10" : "border-line"}`}>
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-ink-3 tnum">{time12(mealTimes[slot])} · {SLOT_LABEL[slot]}</p>
@@ -198,9 +205,25 @@ function Meter({ label, value, target, unit, className = "" }: { label: string; 
       </div>
       <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-paper" role="progressbar" aria-label={label}
         aria-valuemin={0} aria-valuemax={target} aria-valuenow={value}>
-        <div className="h-full rounded-full bg-volt transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+        <div className="h-full animate-fill rounded-full bg-volt transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
       </div>
     </div>
+  );
+}
+
+// The day's last meal is ticked: dots burst out of the meters.
+function Burst() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+      {Array.from({ length: 16 }, (_, i) => {
+        const a = (i / 16) * 2 * Math.PI;
+        const r = i % 2 ? 120 : 85;
+        return (
+          <span key={i} className={`absolute left-1/2 top-1/2 size-2 animate-burst rounded-full ${i % 3 ? "bg-volt" : "bg-ink"}`}
+            style={{ "--x": `${Math.round(Math.cos(a) * r)}px`, "--y": `${Math.round(Math.sin(a) * r * 0.6)}px` } as CSSProperties} />
+        );
+      })}
+    </span>
   );
 }
 

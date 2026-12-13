@@ -36,7 +36,7 @@ export default async function GrowPage() {
   const next = t === "new" || t === "rising" ? NEXT[t] : null;
 
   return (
-    <div className="space-y-5">
+    <div className="stagger space-y-5">
       <header>
         <h1 className="text-[30px] leading-tight">Grow</h1>
         <p className="mt-1 text-ink-2">The more people you talk to, the more you earn. Everyone who joins through your page is your member.</p>
@@ -72,7 +72,7 @@ export default async function GrowPage() {
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-mist" role="progressbar" aria-label={`Calls toward ${PAYOUT[next.tier].label}`}
               aria-valuemin={0} aria-valuemax={next.calls} aria-valuenow={Math.min(expert.calls_done, next.calls)}>
-              <div className="h-full rounded-full bg-volt" style={{ width: `${Math.min(100, (expert.calls_done / next.calls) * 100)}%` }} />
+              <div className="h-full animate-fill rounded-full bg-volt" style={{ width: `${Math.min(100, (expert.calls_done / next.calls) * 100)}%` }} />
             </div>
             <p className="mt-2 text-sm tnum">{expert.calls_done} of {next.calls} calls · rating {rating(expert).toFixed(1)}, needs {next.rating}</p>
           </>

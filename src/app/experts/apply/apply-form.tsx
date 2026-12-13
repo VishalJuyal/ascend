@@ -3,6 +3,7 @@
 import { FileArrowUp, X } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
+import { DoneMark } from "@/components/done-mark";
 import { checkDocs, DOC_RULES, MAX_DOC_BYTES, typeOf, type DocKind } from "@/lib/expert-docs";
 import { startApplication, submitApplication } from "./actions";
 
@@ -77,8 +78,9 @@ export function ApplyForm({ name, email, again }: { name: string; email: string;
 
   if (sent) {
     return (
-      <div role="status" className="mt-8 rounded-3xl bg-volt/20 p-5">
-        <h2 className="text-xl">Application sent</h2>
+      <div role="status" className="mt-8 animate-rise rounded-3xl bg-volt/20 p-5">
+        <DoneMark size={44} />
+        <h2 className="mt-3 text-xl">Application sent</h2>
         <p className="mt-1 text-sm">Our team checks your documents and gets in touch within a few days. Your status stays on this page.</p>
       </div>
     );

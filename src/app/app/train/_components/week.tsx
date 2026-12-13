@@ -39,7 +39,7 @@ export function Week({ week, today, first, muscles, gymDays }: { week: (Workout 
       </div>
 
       {workout ? (
-        <section className="mt-6" aria-label={workout.title}>
+        <section key={day} className="mt-6 animate-rise" aria-label={workout.title}>
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-xl">{workout.title}</h2>
             <p className="text-sm text-ink-2 tnum">about {workout.minutes} min</p>
@@ -53,7 +53,7 @@ export function Week({ week, today, first, muscles, gymDays }: { week: (Workout 
           </ol>
         </section>
       ) : (
-        <section className="mt-6 rounded-3xl border border-line p-5">
+        <section key={day} className="mt-6 animate-rise rounded-3xl border border-line p-5">
           <h2 className="text-xl">Rest day</h2>
           <p className="mt-1 text-ink-2">Muscles grow while you rest. A walk, some stretching and a good night&apos;s sleep are enough today.</p>
         </section>

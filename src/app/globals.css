@@ -13,6 +13,7 @@
   --color-alert: #c2410c;
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   /* Loading animations: half Tailwind's speed (1s spin and 2s pulse felt rushed). */
   --animate-spin: spin 2s linear infinite;
   --animate-pulse: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -59,6 +60,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -71,3 +73,54 @@
 @utility animate-pop {
   animation: pop 0.35s var(--ease-spring);
 }
+
+/* Motion: calm, and only where it means something. Sections rise in, onboarding steps slide in from the side
+   they come from, progress fills, finished things draw a tick. "backwards" fill, so nothing keeps a transform
+   afterwards (a transform would trap fixed footers). Reduced motion turns all of it off (block above). */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes slide-next {
+  from { opacity: 0; transform: translateX(32px); }
+}
+@keyframes slide-back {
+  from { opacity: 0; transform: translateX(-32px); }
+}
+@keyframes fill {
+  from { width: 0; }
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes burst {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0.3); }
+}
+@utility animate-rise {
+  animation: rise 0.6s var(--ease-soft) backwards;
+}
+@utility animate-fill {
+  animation: fill 1s var(--ease-soft) backwards;
+}
+@utility animate-draw {
+  animation: draw 0.5s 0.2s var(--ease-soft) backwards;
+}
+@utility animate-burst {
+  animation: burst 0.9s var(--ease-soft) forwards;
+}
+/* A page's sections, one after another. */
+@utility stagger {
+  & > * { animation: rise 0.6s var(--ease-soft) backwards; }
+}
+/* An onboarding step; its fixed footer stays where it is. */
+@utility step-next {
+  & > :not(.fixed) { animation: slide-next 0.5s var(--ease-soft) backwards; }
+}
+@utility step-back {
+  & > :not(.fixed) { animation: slide-back 0.5s var(--ease-soft) backwards; }
+}
+:is(.stagger, .step-next, .step-back) > :nth-child(2) { animation-delay: 60ms; }
+:is(.stagger, .step-next, .step-back) > :nth-child(3) { animation-delay: 120ms; }
+:is(.stagger, .step-next, .step-back) > :nth-child(4) { animation-delay: 180ms; }
+:is(.stagger, .step-next, .step-back) > :nth-child(5) { animation-delay: 240ms; }
+:is(.stagger, .step-next, .step-back) > :nth-child(n + 6) { animation-delay: 300ms; }

@@ -2,13 +2,15 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 // The mark: three rising steps. Ascend = one step up every day.
-export function Mark({ size = 28 }: { size?: number }) {
+// busy: the steps light up one after another while something builds (the calm 3s pulse).
+export function Mark({ size = 28, busy = false }: { size?: number; busy?: boolean }) {
+  const step = (i: number) => (busy ? { className: "motion-safe:animate-pulse", style: { animationDelay: `${i * 0.5}s` } } : {});
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="9" fill="#C6F432" />
-      <rect x="7" y="18" width="5" height="7" rx="1.5" fill="#14161A" />
-      <rect x="13.5" y="13" width="5" height="12" rx="1.5" fill="#14161A" />
-      <rect x="20" y="7" width="5" height="18" rx="1.5" fill="#14161A" />
+      <rect x="7" y="18" width="5" height="7" rx="1.5" fill="#14161A" {...step(0)} />
+      <rect x="13.5" y="13" width="5" height="12" rx="1.5" fill="#14161A" {...step(1)} />
+      <rect x="20" y="7" width="5" height="18" rx="1.5" fill="#14161A" {...step(2)} />
     </svg>
   );
 }

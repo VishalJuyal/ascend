@@ -40,8 +40,9 @@ export function AppNav() {
   );
 }
 
-// On a slow network the tapped tab lights up and pulses until its page starts showing.
+// On a slow network the tapped tab lights up and pulses until its page starts showing. When it turns on, the
+// icon remounts (key) and pops once.
 function TabIcon({ Icon, on }: { Icon: IconType; on: boolean }) {
   const { pending } = useLinkStatus();
-  return <Icon size={24} weight={on || pending ? "fill" : "regular"} className={pending ? "text-ink motion-safe:animate-pulse" : undefined} />;
+  return <Icon key={String(on)} size={24} weight={on || pending ? "fill" : "regular"} className={pending ? "text-ink motion-safe:animate-pulse" : on ? "animate-pop" : undefined} />;
 }

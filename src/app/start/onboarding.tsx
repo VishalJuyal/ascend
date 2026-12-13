@@ -12,6 +12,7 @@ import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, type Activity, type Goal, 
 import { WORKOUT_DAYS } from "@/lib/workouts";
 import { continueWithGoogle } from "@/app/auth/actions";
 import { startPlan } from "./actions";
+import { whoosh } from "./whoosh";
 
 const GOALS = [
   { id: "lose", title: "Lose fat", line: "Drop fat, keep your muscle", Icon: Fire },
@@ -46,6 +47,7 @@ type Props = {
 // Step 0 is sign-up (Google fills the form), then 1 = goal and body, 2 = food. Editing skips sign-up.
 export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError, refId }: Props) {
   const [step, setStep] = useState<0 | 1 | 2>(edit ? 1 : 0);
+  const [back, setBack] = useState(false);
   const [fullName, setFullName] = useState(name ?? "");
   const firstName = fullName.trim().split(" ")[0];
   const shown = edit ? step : step + 1;
@@ -79,7 +81,15 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
   const t = body && goal ? targets(body, goal) : null;
   const b = body ? bmi(heightCm, weightKg) : null;
 
+  // Each step slides in from the side it comes from, with a whoosh.
+  function go(next: 0 | 1 | 2) {
+    setBack(next < step);
+    setStep(next);
+    whoosh(next > step);
+  }
+
   function submit() {
+    whoosh();
     setError("");
     startTransition(async () => {
       const res = await startPlan({
@@ -100,7 +110,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
             <Mark size={26} />
           </Link>
         ) : (
-          <button onClick={() => setStep(step === 2 ? 1 : 0)} aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-mist">
+          <button onClick={() => go(step === 2 ? 1 : 0)} aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-mist">
             <ArrowLeft size={22} />
           </button>
         )}
@@ -110,160 +120,162 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
         <span className="text-sm text-ink-3 tnum">{shown}/{total}</span>
       </header>
 
-      {step === 0 ? (
-        signedIn ? (
-          <>
-            <h1 className="mt-8 text-[32px] leading-tight">Your account</h1>
-            <p className="mt-2 text-ink-2">Google filled this in. Change anything you like.</p>
-            <div className="mt-6 flex items-center gap-3 rounded-2xl bg-mist p-4">
-              {photo && <Image src={photo} alt="" width={44} height={44} className="rounded-full" />}
-              <div className="min-w-0 text-sm">
-                <p className="text-ink-2">Signed in with Google</p>
-                <p className="truncate font-semibold">{email}</p>
+      <div key={step} className={back ? "step-back" : "step-next"}>
+        {step === 0 ? (
+          signedIn ? (
+            <>
+              <h1 className="mt-8 text-[32px] leading-tight">Your account</h1>
+              <p className="mt-2 text-ink-2">Google filled this in. Change anything you like.</p>
+              <div className="mt-6 flex items-center gap-3 rounded-2xl bg-mist p-4">
+                {photo && <Image src={photo} alt="" width={44} height={44} className="rounded-full" />}
+                <div className="min-w-0 text-sm">
+                  <p className="text-ink-2">Signed in with Google</p>
+                  <p className="truncate font-semibold">{email}</p>
+                </div>
               </div>
+              <label className="mt-5 block">
+                <span className="text-sm font-medium text-ink-2">Name</span>
+                <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={60}
+                  className="mt-1.5 block h-12 w-full rounded-xl border border-line bg-transparent px-3.5 text-lg outline-none transition focus:border-ink" />
+              </label>
+              <Footer>
+                <Button size="lg" className="w-full" onClick={() => go(1)}>Next: your goal</Button>
+              </Footer>
+            </>
+          ) : (
+            <>
+              <h1 className="mt-8 text-[32px] leading-tight">Create your account</h1>
+              <p className="mt-2 text-ink-2">Your plan stays saved and opens on any device.</p>
+              {authError && <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>}
+              <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)} className="mt-8">
+                <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
+              </form>
+              <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>
+              <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
+                <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+              </div>
+              <Button size="lg" variant="ghost" className="w-full" onClick={() => go(1)}>Try 3 days without an account</Button>
+              <p className="mt-2 text-center text-xs text-ink-3">No card. You can save it with Google later.</p>
+            </>
+          )
+        ) : step === 1 ? (
+          <>
+            <h1 className="mt-8 text-[32px] leading-tight">
+              {edit ? "Update your details" : firstName ? `Hi ${firstName}, what's your goal?` : "What's your goal?"}
+            </h1>
+            <p className="mt-2 text-ink-2">Every meal gets built around it.</p>
+
+            <fieldset className="mt-6 space-y-3">
+              <legend className="sr-only">Goal</legend>
+              {GOALS.map(({ id, title, line, Icon }) => (
+                <label key={id} className="group block cursor-pointer">
+                  <input type="radio" name="goal" checked={goal === id} onChange={() => setGoal(id)} className="sr-only" />
+                  <span className="flex items-center gap-4 rounded-2xl border-2 border-line p-4 transition group-has-checked:border-ink group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-2 group-has-focus-visible:outline-ink active:scale-[0.99]">
+                    <span className="grid size-11 place-items-center rounded-xl bg-mist transition group-has-checked:bg-volt">
+                      <Icon size={24} weight={goal === id ? "fill" : "regular"} />
+                    </span>
+                    <span className="flex-1">
+                      <span className="block font-semibold">{title}</span>
+                      <span className="block text-sm text-ink-2">{line}</span>
+                    </span>
+                    <span className="grid size-6 place-items-center rounded-full border-2 border-line transition group-has-checked:border-ink group-has-checked:bg-ink">
+                      <Check size={14} weight="bold" className="text-paper opacity-0 group-has-checked:opacity-100" />
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+
+            <h2 className="mt-10 text-xl">About you</h2>
+            <div className="mt-4 space-y-4">
+              <Segmented legend="Sex (for the calorie maths)" name="sex" value={sex} onChange={setSex}
+                options={[{ id: "male", label: "Male" }, { id: "female", label: "Female" }]} />
+              <div className="grid grid-cols-2 gap-3">
+                <NumField label="Age" unit="years" value={age} onChange={setAge} bad={age !== "" && !ok.age} hint="18 to 100" />
+                <Segmented legend="Units" name="units" value={units} onChange={setUnits}
+                  options={[{ id: "metric", label: "cm·kg" }, { id: "us", label: "ft·lb" }]} />
+              </div>
+              {units === "metric" ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <NumField label="Height" unit="cm" value={cm} onChange={setCm} bad={cm !== "" && !ok.height} hint="120 to 230 cm" />
+                  <NumField label="Weight" unit="kg" value={kg} onChange={setKg} bad={kg !== "" && !ok.weight} hint="35 to 250 kg" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-3">
+                  <NumField label="Height" unit="ft" value={ft} onChange={setFt} bad={ft !== "" && !ok.height} hint="4 to 7 ft" />
+                  <NumField label={<><span aria-hidden="true">&nbsp;</span><span className="sr-only">Height, inches</span></>} unit="in" value={inch} onChange={setInch} />
+                  <NumField label="Weight" unit="lb" value={lb} onChange={setLb} bad={lb !== "" && !ok.weight} hint="77 to 550 lb" />
+                </div>
+              )}
             </div>
-            <label className="mt-5 block">
-              <span className="text-sm font-medium text-ink-2">Name</span>
-              <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={60}
-                className="mt-1.5 block h-12 w-full rounded-xl border border-line bg-transparent px-3.5 text-lg outline-none transition focus:border-ink" />
-            </label>
+
+            {t && b && (
+              <section aria-live="polite" className="mt-6 rounded-3xl bg-ink p-5 text-paper">
+                <p className="text-sm text-paper/60">Your daily target</p>
+                <p className="mt-1 flex items-baseline gap-2">
+                  <span className="text-5xl font-extrabold tracking-tight text-volt tnum [font-stretch:112.5%]">
+                    <CountUp value={t.kcal} />
+                  </span>
+                  <span className="text-paper/80">kcal</span>
+                </p>
+                <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-paper/10 pt-4 text-sm">
+                  <Stat label="Protein" value={<><CountUp value={t.protein} /> g</>} />
+                  <Stat label="BMI" value={<CountUp value={b} decimals={1} />} sub={bmiBand(b)} />
+                  <Stat label="Maintenance" value={<CountUp value={t.maintain} />} sub="kcal" />
+                </dl>
+                {t.floored && <p className="mt-3 text-xs text-paper/60">We kept you at a safe minimum. Faster isn&apos;t better here.</p>}
+              </section>
+            )}
+
             <Footer>
-              <Button size="lg" className="w-full" onClick={() => setStep(1)}>Next: your goal</Button>
+              <Button size="lg" className="w-full" disabled={!t} onClick={() => go(2)}>
+                {t ? "Next: your food" : goal ? "Add your details" : "Pick a goal"}
+              </Button>
             </Footer>
           </>
         ) : (
           <>
-            <h1 className="mt-8 text-[32px] leading-tight">Create your account</h1>
-            <p className="mt-2 text-ink-2">Your plan stays saved and opens on any device.</p>
-            {authError && <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>}
-            <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)} className="mt-8">
-              <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
-            </form>
-            <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>
-            <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
-              <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+            <h1 className="mt-8 text-[32px] leading-tight">What do you eat?</h1>
+            <p className="mt-2 text-ink-2">So the plan is food you&apos;ll actually cook.</p>
+
+            <Group legend="Diet">
+              {DIETS.map((d) => (
+                <Chip key={d} type="radio" name="diet" checked={diet === d} onChange={() => setDiet(d)}>{DIET_LABEL[d]}</Chip>
+              ))}
+            </Group>
+
+            <Group legend="Allergies" note="Every dish is checked by code before you see it, not just by the AI.">
+              {ALLERGIES.map((a) => (
+                <Chip key={a} type="checkbox" name="allergies" checked={allergies.includes(a)}
+                  onChange={() => setAllergies((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}>
+                  {ALLERGY_LABEL[a]}
+                </Chip>
+              ))}
+            </Group>
+
+            <div className="mt-7">
+              <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
             </div>
-            <Button size="lg" variant="ghost" className="w-full" onClick={() => setStep(1)}>Try 3 days without an account</Button>
-            <p className="mt-2 text-center text-xs text-ink-3">No card. You can save it with Google later.</p>
-          </>
-        )
-      ) : step === 1 ? (
-        <>
-          <h1 className="mt-8 text-[32px] leading-tight">
-            {edit ? "Update your details" : firstName ? `Hi ${firstName}, what's your goal?` : "What's your goal?"}
-          </h1>
-          <p className="mt-2 text-ink-2">Every meal gets built around it.</p>
-
-          <fieldset className="mt-6 space-y-3">
-            <legend className="sr-only">Goal</legend>
-            {GOALS.map(({ id, title, line, Icon }) => (
-              <label key={id} className="group block cursor-pointer">
-                <input type="radio" name="goal" checked={goal === id} onChange={() => setGoal(id)} className="sr-only" />
-                <span className="flex items-center gap-4 rounded-2xl border-2 border-line p-4 transition group-has-checked:border-ink group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-2 group-has-focus-visible:outline-ink active:scale-[0.99]">
-                  <span className="grid size-11 place-items-center rounded-xl bg-mist transition group-has-checked:bg-volt">
-                    <Icon size={24} weight={goal === id ? "fill" : "regular"} />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-semibold">{title}</span>
-                    <span className="block text-sm text-ink-2">{line}</span>
-                  </span>
-                  <span className="grid size-6 place-items-center rounded-full border-2 border-line transition group-has-checked:border-ink group-has-checked:bg-ink">
-                    <Check size={14} weight="bold" className="text-paper opacity-0 group-has-checked:opacity-100" />
-                  </span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-
-          <h2 className="mt-10 text-xl">About you</h2>
-          <div className="mt-4 space-y-4">
-            <Segmented legend="Sex (for the calorie maths)" name="sex" value={sex} onChange={setSex}
-              options={[{ id: "male", label: "Male" }, { id: "female", label: "Female" }]} />
-            <div className="grid grid-cols-2 gap-3">
-              <NumField label="Age" unit="years" value={age} onChange={setAge} bad={age !== "" && !ok.age} hint="18 to 100" />
-              <Segmented legend="Units" name="units" value={units} onChange={setUnits}
-                options={[{ id: "metric", label: "cm·kg" }, { id: "us", label: "ft·lb" }]} />
+            <div className="mt-7">
+              <Segmented legend="Gym workouts a week" name="workoutDays" value={String(workoutDays)} onChange={(v) => setWorkoutDays(Number(v))}
+                options={WORKOUT_DAYS.map((d) => ({ id: String(d), label: String(d) }))} />
             </div>
-            {units === "metric" ? (
-              <div className="grid grid-cols-2 gap-3">
-                <NumField label="Height" unit="cm" value={cm} onChange={setCm} bad={cm !== "" && !ok.height} hint="120 to 230 cm" />
-                <NumField label="Weight" unit="kg" value={kg} onChange={setKg} bad={kg !== "" && !ok.weight} hint="35 to 250 kg" />
-              </div>
-            ) : (
-              <div className="grid grid-cols-3 gap-3">
-                <NumField label="Height" unit="ft" value={ft} onChange={setFt} bad={ft !== "" && !ok.height} hint="4 to 7 ft" />
-                <NumField label={<><span aria-hidden="true">&nbsp;</span><span className="sr-only">Height, inches</span></>} unit="in" value={inch} onChange={setInch} />
-                <NumField label="Weight" unit="lb" value={lb} onChange={setLb} bad={lb !== "" && !ok.weight} hint="77 to 550 lb" />
-              </div>
-            )}
-          </div>
 
-          {t && b && (
-            <section aria-live="polite" className="mt-6 rounded-3xl bg-ink p-5 text-paper">
-              <p className="text-sm text-paper/60">Your daily target</p>
-              <p className="mt-1 flex items-baseline gap-2">
-                <span className="text-5xl font-extrabold tracking-tight text-volt tnum [font-stretch:112.5%]">
-                  <CountUp value={t.kcal} />
-                </span>
-                <span className="text-paper/80">kcal</span>
+            {t && (
+              <p className="mt-6 rounded-2xl bg-mist px-4 py-3 text-sm text-ink-2">
+                Target: <strong className="text-ink tnum"><CountUp value={t.kcal} /> kcal</strong> and{" "}
+                <strong className="text-ink tnum"><CountUp value={t.protein} /> g protein</strong> a day.
               </p>
-              <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-paper/10 pt-4 text-sm">
-                <Stat label="Protein" value={<><CountUp value={t.protein} /> g</>} />
-                <Stat label="BMI" value={<CountUp value={b} decimals={1} />} sub={bmiBand(b)} />
-                <Stat label="Maintenance" value={<CountUp value={t.maintain} />} sub="kcal" />
-              </dl>
-              {t.floored && <p className="mt-3 text-xs text-paper/60">We kept you at a safe minimum. Faster isn&apos;t better here.</p>}
-            </section>
-          )}
+            )}
 
-          <Footer>
-            <Button size="lg" className="w-full" disabled={!t} onClick={() => setStep(2)}>
-              {t ? "Next: your food" : goal ? "Add your details" : "Pick a goal"}
-            </Button>
-          </Footer>
-        </>
-      ) : (
-        <>
-          <h1 className="mt-8 text-[32px] leading-tight">What do you eat?</h1>
-          <p className="mt-2 text-ink-2">So the plan is food you&apos;ll actually cook.</p>
-
-          <Group legend="Diet">
-            {DIETS.map((d) => (
-              <Chip key={d} type="radio" name="diet" checked={diet === d} onChange={() => setDiet(d)}>{DIET_LABEL[d]}</Chip>
-            ))}
-          </Group>
-
-          <Group legend="Allergies" note="Every dish is checked by code before you see it, not just by the AI.">
-            {ALLERGIES.map((a) => (
-              <Chip key={a} type="checkbox" name="allergies" checked={allergies.includes(a)}
-                onChange={() => setAllergies((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}>
-                {ALLERGY_LABEL[a]}
-              </Chip>
-            ))}
-          </Group>
-
-          <div className="mt-7">
-            <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
-          </div>
-          <div className="mt-7">
-            <Segmented legend="Gym workouts a week" name="workoutDays" value={String(workoutDays)} onChange={(v) => setWorkoutDays(Number(v))}
-              options={WORKOUT_DAYS.map((d) => ({ id: String(d), label: String(d) }))} />
-          </div>
-
-          {t && (
-            <p className="mt-6 rounded-2xl bg-mist px-4 py-3 text-sm text-ink-2">
-              Target: <strong className="text-ink tnum"><CountUp value={t.kcal} /> kcal</strong> and{" "}
-              <strong className="text-ink tnum"><CountUp value={t.protein} /> g protein</strong> a day.
-            </p>
-          )}
-
-          <Footer>
-            {error && <p role="alert" className="mb-3 text-center text-sm text-alert">{error}</p>}
-            <Button size="lg" className="w-full" disabled={!t} onClick={submit}>{edit ? "Save and rebuild my plan" : "Build my plan"}</Button>
-            <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : "3 days free · no card · 18+"}</p>
-          </Footer>
-        </>
-      )}
+            <Footer>
+              {error && <p role="alert" className="mb-3 text-center text-sm text-alert">{error}</p>}
+              <Button size="lg" className="w-full" disabled={!t} onClick={submit}>{edit ? "Save and rebuild my plan" : "Build my plan"}</Button>
+              <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : "3 days free · no card · 18+"}</p>
+            </Footer>
+          </>
+        )}
+      </div>
     </main>
   );
 }
@@ -278,23 +290,28 @@ function Building({ kcal, protein, title }: { kcal?: number; protein?: number; t
     return () => (clearInterval(a), clearInterval(f));
   }, []);
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10" aria-busy="true">
-      <Mark size={40} />
+    <main className="stagger mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10" aria-busy="true">
+      <Mark size={40} busy />
       <h1 className="mt-6 text-[32px] leading-tight">{title}</h1>
       {kcal && <p className="mt-2 text-ink-2 tnum">{kcal.toLocaleString("en-US")} kcal · {protein} g protein a day</p>}
-      <ol className="mt-8 space-y-3" aria-live="polite">
+      <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+        <div className="h-full rounded-full bg-volt transition-[width] duration-1000 ease-out" style={{ width: `${((i + 1) / BUILD_STEPS.length) * 100}%` }} />
+      </div>
+      <ol className="mt-6 space-y-3" aria-live="polite">
         {BUILD_STEPS.map((s, k) => (
           <li key={s} className={`flex items-center gap-3 transition ${k > i ? "text-ink-3" : ""}`}>
             <span className={`grid size-7 place-items-center rounded-full ${k < i ? "bg-volt" : "bg-mist"}`}>
-              {k < i ? <Check size={14} weight="bold" /> : k === i ? <CircleNotch size={16} className="animate-spin" /> : null}
+              {k < i ? <Check size={14} weight="bold" className="animate-pop" /> : k === i ? <CircleNotch size={16} className="animate-spin" /> : null}
             </span>
             {s}
           </li>
         ))}
       </ol>
       <figure className="mt-auto rounded-2xl bg-mist p-5">
-        <blockquote className="text-[15px] leading-relaxed">{FACTS[fact].text}</blockquote>
-        <figcaption className="mt-2 text-xs text-ink-3">{FACTS[fact].source}</figcaption>
+        <div key={fact} className="animate-rise">
+          <blockquote className="text-[15px] leading-relaxed">{FACTS[fact].text}</blockquote>
+          <figcaption className="mt-2 text-xs text-ink-3">{FACTS[fact].source}</figcaption>
+        </div>
       </figure>
     </main>
   );

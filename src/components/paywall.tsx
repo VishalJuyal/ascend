@@ -4,6 +4,7 @@ import { Check } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { startCheckout } from "@/app/app/upgrade/actions";
+import { CountUp } from "@/components/count-up";
 import { Button } from "@/components/ui";
 import { PLANS, price, type PlanKey } from "@/lib/plans";
 
@@ -16,16 +17,16 @@ export function Paywall({ stats, currency, trialOver }: { stats?: Stats; currenc
   const steady = stats && stats.ticked >= stats.total / 2;
 
   return (
-    <div>
+    <div className="stagger">
       <h1 className="text-[30px] leading-tight">
         {!trialOver ? "Pick your plan" : steady ? "You've been consistent. Keep it going." : "Your 3 free days are up."}
       </h1>
       {trialOver && stats && (
         <>
           <dl className="mt-5 grid grid-cols-3 gap-3 rounded-3xl bg-ink p-5 text-paper">
-            <Stat value={`${stats.ticked}/${stats.total}`} label="meals ticked" />
-            <Stat value={stats.proteinDays} label="protein days" />
-            <Stat value={stats.fullDays} label="perfect days" />
+            <Stat value={<><CountUp value={stats.ticked} from={0} />/{stats.total}</>} label="meals ticked" />
+            <Stat value={<CountUp value={stats.proteinDays} from={0} />} label="protein days" />
+            <Stat value={<CountUp value={stats.fullDays} from={0} />} label="perfect days" />
           </dl>
           <p className="mt-4 text-ink-2">
             Strength and fitness come from showing up most days, and {steady ? "you're doing that" : "every day counts"}. Your
