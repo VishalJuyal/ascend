@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { Today } from "@/components/today";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { MonthPlan } from "@/lib/month";
@@ -8,9 +7,11 @@ import { DEFAULT_MEAL_TIMES } from "@/lib/time";
 
 export const metadata: Metadata = { title: "A sample day", description: "See a real Ascend meal plan before you make your own." };
 
+// Static, rebuilt hourly so "today" stays today (dates are relative to the build).
+export const revalidate = 3600;
+
 // A real AI plan for a sample person, so anyone can look around before onboarding.
-export default async function SamplePage() {
-  await connection(); // dates are relative to today
+export default function SamplePage() {
   const plan = { ...sample, id: "sample", starts_on: new Date().toISOString().slice(0, 10) } as unknown as MonthPlan;
   return (
     <>

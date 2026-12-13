@@ -36,5 +36,5 @@ export async function startPlan(raw: unknown): Promise<{ error: string }> {
     console.error("plan generation failed", e);
     return { error: "Our meal planner is busy right now. Please try again in a moment." };
   }
-  redirect("/app");
+  redirect("/app/today");
 }

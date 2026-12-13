@@ -1,16 +1,16 @@
 import { headers } from "next/headers";
-import { NewMonth } from "@/components/new-month";
 import { Paywall } from "@/components/paywall";
-import { Refresh } from "@/components/refresh";
 import { Reminders } from "@/components/reminders";
 import { Today } from "@/components/today";
 import { appData } from "@/lib/app-data";
 import { SLOTS } from "@/lib/numbers";
 import { trialStats } from "@/lib/progress";
 import { weekPlan } from "@/lib/workouts";
+import { NewMonth } from "./_components/new-month";
+import { Refresh } from "./_components/refresh";
 import { swapMeal, toggleMeal } from "./actions";
 
-export default async function TodayPage({ searchParams }: PageProps<"/app">) {
+export default async function TodayPage({ searchParams }: PageProps<"/app/today">) {
   const { profile, plan, eaten, today, access } = await appData();
   const upgraded = (await searchParams).upgraded === "1";
 

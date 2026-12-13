@@ -1,11 +1,11 @@
 import { ArrowRight, Users } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExpertSummary, type Expert } from "@/components/expert-card";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { periodStart } from "@/lib/experts";
-import { RateCall } from "./rate-call";
+import { ExpertSummary, type Expert } from "./_components/expert-card";
+import { RateCall } from "./_components/rate-call";
 
 export const metadata: Metadata = { title: "Experts" };
 

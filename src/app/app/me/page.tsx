@@ -9,8 +9,8 @@ import { targets } from "@/lib/numbers";
 import { PLANS } from "@/lib/plans";
 import { bodyOf } from "@/lib/profile";
 import { openPortal } from "../upgrade/actions";
-import { BasicsForm } from "./basics-form";
-import { DeleteButton } from "./delete-button";
+import { BasicsForm } from "./_components/basics-form";
+import { DeleteButton } from "./_components/delete-button";
 
 export const metadata: Metadata = { title: "Me" };
 

@@ -2,7 +2,7 @@
 
 import { Star } from "@phosphor-icons/react";
 import { useState } from "react";
-import { rateCall } from "./actions";
+import { rateCall } from "../actions";
 
 export function RateCall({ id, name }: { id: string; name: string }) {
   const [done, setDone] = useState(false);

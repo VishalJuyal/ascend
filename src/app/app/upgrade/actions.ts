@@ -31,7 +31,7 @@ export async function startCheckout(plan: string) {
     customer_email: sub?.stripe_customer_id ? undefined : user.email || undefined, // guests have "", which Stripe rejects
     subscription_data: { metadata: { user_id: user.id, plan } },
     allow_promotion_codes: true,
-    success_url: `${await site()}/app?upgraded=1`,
+    success_url: `${await site()}/app/today?upgraded=1`,
     cancel_url: `${await site()}/app/upgrade`,
   });
   redirect(session.url!);

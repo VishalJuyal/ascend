@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims(); // checks the JWT locally (no Auth call) and refreshes it when expired
   return response;
 }
 

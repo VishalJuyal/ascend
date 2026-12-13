@@ -1,4 +1,4 @@
-import { nextMonth } from "@/app/app/month-actions";
+import { nextMonth } from "../month-actions";
 import { Button } from "@/components/ui";
 
 export function NewMonth({ dishes }: { dishes: string[] }) {

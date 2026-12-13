@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     if (plan && day >= 0 && day <= 29) {
       for (const slot of dueReminders(p.meal_times as MealTimes, p.timezone, now)) {
         const meal = plan.library[slot][plan.schedule[day][slot]];
-        await notify(slot, { title: `${LABEL[slot]} in 1 hour`, body: `${meal.name}. About ${meal.prep_min} min to make, so you can start prepping.`, url: "/app" });
+        await notify(slot, { title: `${LABEL[slot]} in 1 hour`, body: `${meal.name}. About ${meal.prep_min} min to make, so you can start prepping.`, url: "/app/today" });
       }
     }
 

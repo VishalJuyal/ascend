@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import type { Expert } from "@/components/expert-card";
 import { appData } from "@/lib/app-data";
 import { PAYOUT, rating, tier } from "@/lib/experts";
-import { CloseCall } from "./close-call";
+import type { Expert } from "../_components/expert-card";
+import { CloseCall } from "../_components/close-call";
 
 export const metadata: Metadata = { title: "Expert dashboard" };
 

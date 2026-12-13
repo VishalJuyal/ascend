@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui";
 import type { MealTimes } from "@/lib/time";
 import { WORKOUT_DAYS } from "@/lib/workouts";
-import { saveBasics } from "./actions";
+import { saveBasics } from "../actions";
 
 const SLOTS = [["breakfast", "Breakfast"], ["lunch", "Lunch"], ["snack", "Snack"], ["dinner", "Dinner"]] as const;
 

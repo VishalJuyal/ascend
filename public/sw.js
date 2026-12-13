@@ -7,7 +7,7 @@ self.addEventListener("push", (event) => {
       tag: data.tag,
       icon: "/icons/192.png",
       badge: "/icons/badge.png",
-      data: { url: data.url || "/app" },
+      data: { url: data.url || "/app/today" },
     }),
   );
 });

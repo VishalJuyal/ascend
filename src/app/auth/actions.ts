@@ -5,10 +5,10 @@ import { site } from "@/lib/site";
 import { stripe } from "@/lib/stripe";
 import { admin, currentUser, db } from "@/lib/supabase/server";
 
-const safe = (next: string) => (next.startsWith("/") && !next.startsWith("//") ? next : "/app");
+const safe = (next: string) => (next.startsWith("/") && !next.startsWith("//") ? next : "/app/today");
 
 // Guests keep their plan: Google is linked to the same account. `fresh` switches to an existing Google account instead.
-export async function continueWithGoogle(next = "/app", fresh = false) {
+export async function continueWithGoogle(next = "/app/today", fresh = false) {
   const supabase = await db();
   const { data: { user } } = await supabase.auth.getUser();
   const options = { redirectTo: `${await site()}/auth/callback?next=${encodeURIComponent(safe(next))}` };

@@ -19,7 +19,7 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
       supabase.from("month_plans").select("id", { count: "exact", head: true }),
     ]);
-    if (count && !edit) redirect("/app");
+    if (count && !edit) redirect("/app/today");
     if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies, workoutDays: p.workout_days };
     if (p?.name) name = p.name;
   }

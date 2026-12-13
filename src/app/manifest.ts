@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Ascend",
     short_name: "Ascend",
     description: "Know exactly what to eat today.",
-    start_url: "/app",
+    start_url: "/app/today",
     display: "standalone",
     background_color: "#ffffff",
     theme_color: "#ffffff",

@@ -29,7 +29,7 @@ export async function sendTestPush() {
   if (!user) throw new Error("Signed out");
   const { data: subs } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth");
   const results = await Promise.all(
-    (subs ?? []).map((s) => sendPush(s, { title: "Lunch in 1 hour", body: "This is how your reminders look. They come 1 hour before each meal.", url: "/app", tag: "test" })),
+    (subs ?? []).map((s) => sendPush(s, { title: "Lunch in 1 hour", body: "This is how your reminders look. They come 1 hour before each meal.", url: "/app/today", tag: "test" })),
   );
   return results.includes("sent");
 }

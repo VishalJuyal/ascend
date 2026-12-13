@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
@@ -24,8 +25,11 @@ export async function db() {
 export const admin = () =>
   createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 
-export async function currentUser() {
+// One Auth call per request however many components ask. getUser (not getClaims) so name and photo are fresh.
+export const currentUser = cache(async () => {
   const supabase = await db();
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
+  // Auth unreachable is not "signed out": throw so the page offers Try again instead of the sign-up page.
+  if (isAuthRetryableFetchError(error)) throw error;
   return { supabase, user: data.user };
-}
+});

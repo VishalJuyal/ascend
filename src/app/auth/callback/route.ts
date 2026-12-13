@@ -6,8 +6,8 @@ import { admin, db } from "@/lib/supabase/server";
 // Google sends people back here with a one-time code.
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const raw = url.searchParams.get("next") ?? "/app";
-  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/app";
+  const raw = url.searchParams.get("next") ?? "/app/today";
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/app/today";
   const code = url.searchParams.get("code");
   if (code) {
     const supabase = await db();

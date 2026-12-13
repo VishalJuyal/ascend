@@ -77,6 +77,15 @@ pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 
 
 All of this has unit tests: `pnpm test`.
 
+**Fast, and fine on a bad connection:**
+
+- Each tab is its own route (`/app/today`, `/app/train`, `/app/experts`, `/app/me`), with its pages, actions and
+  components in that folder. A skeleton (`loading.tsx`) shows the moment a tab is tapped.
+- Offline, a tapped tab waits on its skeleton under a "You're offline" bar and loads by itself when the connection is
+  back (Next's `useOffline`). A server error shows Try again, never the sign-up page.
+- One Auth check and one set of queries per page (React `cache()`), and the proxy checks the session without a network
+  call. Functions run in Mumbai, next to the database.
+
 ## Run it locally
 
 ```bash
