@@ -38,6 +38,15 @@ export type Profile = {
   role: "user" | "expert" | "admin";
 };
 
+// Linking Google to a guest leaves Google's name and photo on the identity only, so they get copied to user_metadata once.
+type GoogleUser = { identities?: { provider: string; identity_data?: Record<string, string> }[]; user_metadata?: Record<string, string> };
+export function googleMetaToCopy({ identities, user_metadata: meta = {} }: GoogleUser) {
+  const g = identities?.find((i) => i.provider === "google")?.identity_data;
+  const full_name = g?.full_name ?? g?.name;
+  if (!full_name || meta.full_name || meta.name) return null;
+  return { full_name, avatar_url: g?.avatar_url ?? g?.picture };
+}
+
 export const bodyOf = (p: Profile): Body => ({
   sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity,
 });

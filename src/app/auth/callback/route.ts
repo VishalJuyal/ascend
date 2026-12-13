@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isFreeEmail } from "@/lib/plans";
+import { googleMetaToCopy } from "@/lib/profile";
 import { admin, db } from "@/lib/supabase/server";
 
 // Google sends people back here with a one-time code.
@@ -12,8 +13,10 @@ export async function GET(req: Request) {
     const supabase = await db();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      const copy = googleMetaToCopy(data.user);
+      const meta = (copy && (await supabase.auth.updateUser({ data: copy })).data.user?.user_metadata) || data.user.user_metadata;
       // Prefill the name from Google if we don't have one yet; it's editable in Me.
-      const name = data.user.user_metadata?.full_name ?? data.user.user_metadata?.name;
+      const name = meta?.full_name ?? meta?.name;
       if (name) await supabase.from("profiles").update({ name }).eq("id", data.user.id).is("name", null);
       // Gifts go by the email Google vouches for, not user.email, so nobody can claim someone else's.
       const email = data.user.identities?.find((i) => i.provider === "google")?.identity_data?.email;
