@@ -1,0 +1,93 @@
+"use client";
+
+import { BellRinging, BellSlash } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { deletePush, savePush, sendTestPush } from "@/app/app/reminders";
+import { Button } from "@/components/ui";
+
+type State = "loading" | "unsupported" | "ios-install" | "blocked" | "off" | "on";
+
+const key = () => Uint8Array.from(atob(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+export function Reminders() {
+  const [state, setState] = useState<State>("loading");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    (async () => {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      const installed = matchMedia("(display-mode: standalone)").matches;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState(ios && !installed ? "ios-install" : "unsupported");
+      if (Notification.permission === "denied") return setState("blocked");
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      setState((await reg.pushManager.getSubscription()) ? "on" : "off");
+    })().catch(() => setState("unsupported"));
+  }, []);
+
+  async function turnOn() {
+    setBusy(true);
+    setNote("");
+    try {
+      if ((await Notification.requestPermission()) !== "granted") return setState("blocked");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key() });
+      await savePush(sub.toJSON());
+      setState("on");
+    } catch {
+      setNote("Couldn't turn reminders on. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function turnOff() {
+    setBusy(true);
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) await Promise.all([deletePush(sub.endpoint), sub.unsubscribe()]);
+    setState("off");
+    setBusy(false);
+  }
+
+  async function test() {
+    setBusy(true);
+    setNote((await sendTestPush()) ? "Sent. It should pop up in a few seconds." : "Couldn't reach this device. Try turning reminders off and on.");
+    setBusy(false);
+  }
+
+  if (state === "loading") return <div className="skeleton h-28" />;
+  return (
+    <section className="rounded-3xl border border-line p-5" aria-live="polite">
+      <div className="flex items-start gap-3">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${state === "on" ? "bg-volt" : "bg-mist"}`}>
+          {state === "blocked" ? <BellSlash size={22} /> : <BellRinging size={22} weight={state === "on" ? "fill" : "regular"} />}
+        </span>
+        <div className="flex-1">
+          <h2 className="text-base [font-stretch:100%]">{state === "on" ? "Reminders are on" : "Get a nudge before each meal"}</h2>
+          <p className="mt-0.5 text-sm text-ink-2">
+            {{
+              on: "One hour before each meal, with what to make.",
+              off: "One hour before each meal, so you can start prepping.",
+              blocked: "Notifications are blocked. Allow them for this site in your browser settings, then reload.",
+              "ios-install": "On iPhone, tap Share, then Add to Home Screen, and open Ascend from there to turn on reminders.",
+              unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
+            }[state]}
+          </p>
+        </div>
+      </div>
+      {(state === "off" || state === "on") && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          {state === "off" ? (
+            <Button onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : "Turn on reminders"}</Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={test} disabled={busy}>Send a test</Button>
+              <button onClick={turnOff} disabled={busy} className="text-sm text-ink-2 hover:text-ink">Turn off</button>
+            </>
+          )}
+        </div>
+      )}
+      {note && <p className="mt-3 text-sm text-ink-2">{note}</p>}
+    </section>
+  );
+}

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { Paywall } from "@/components/paywall";
 import { Refresh } from "@/components/refresh";
+import { Reminders } from "@/components/reminders";
 import { Today } from "@/components/today";
 import { appData } from "@/lib/app-data";
 import { trialStats } from "@/lib/progress";
@@ -34,6 +35,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       )}
       <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten}
         trialLeft={access.paid ? null : access.trialDaysLeft} actions={{ toggleMeal, swapMeal }} />
+      <div className="mt-5"><Reminders /></div>
     </>
   );
 }

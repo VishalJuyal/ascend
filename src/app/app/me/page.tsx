@@ -2,6 +2,7 @@ import { GoogleLogo } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { continueWithGoogle, signOut } from "@/app/auth/actions";
+import { Reminders } from "@/components/reminders";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { targets } from "@/lib/numbers";
@@ -92,6 +93,8 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
         <p className="mt-3 text-sm text-ink-2 tnum">Daily target: {t.kcal.toLocaleString("en-US")} kcal · {t.protein} g protein</p>
         <p className="mt-1 text-xs text-ink-3">Changing these rebuilds your plan so every dish still fits.</p>
       </section>
+
+      <Reminders />
 
       <section className="rounded-3xl border border-line p-5">
         <h2 className="mb-4 text-lg">Name and meal times</h2>
