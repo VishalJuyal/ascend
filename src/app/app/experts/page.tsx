@@ -38,8 +38,8 @@ export default async function ExpertsPage() {
       ) : (
         <div className="rounded-3xl bg-mist p-5">
           <h2 className="text-lg">Talk to a human when you want one</h2>
-          <p className="mt-1 text-sm text-ink-2">Calls come with Coach (4 a month) and Coach Max (10 a month). Allergies, plateaus, form: ask a real expert.</p>
-          <ButtonLink href="/app/upgrade" className="mt-4">See Coach plans</ButtonLink>
+          <p className="mt-1 text-sm text-ink-2">Calls come with Coach: 2 video calls a month. Allergies, plateaus, form: ask a real expert.</p>
+          <ButtonLink href="/app/upgrade" className="mt-4">See the Coach plan</ButtonLink>
         </div>
       )}
 

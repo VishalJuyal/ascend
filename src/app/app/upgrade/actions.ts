@@ -29,7 +29,7 @@ export async function startCheckout(plan: string) {
     currency: india ? "inr" : "usd",
     client_reference_id: user.id,
     customer: sub?.stripe_customer_id ?? undefined,
-    customer_email: sub?.stripe_customer_id ? undefined : (user.email ?? undefined),
+    customer_email: sub?.stripe_customer_id ? undefined : user.email || undefined, // guests have "", which Stripe rejects
     subscription_data: { metadata: { user_id: user.id, plan } },
     allow_promotion_codes: true,
     success_url: `${site()}/app?upgraded=1`,

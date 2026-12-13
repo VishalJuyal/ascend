@@ -13,8 +13,9 @@ describe("access", () => {
 
   it("a live subscription unlocks and sets call limits", () => {
     const coach = { plan: "coach_monthly", status: "active", current_period_end: null };
-    expect(access(start, coach, day(10))).toMatchObject({ locked: false, paid: true, plan: "coach_monthly", callsPerMonth: 4 });
-    expect(access(start, { ...coach, plan: "max_monthly", status: "past_due" }, day(10)).callsPerMonth).toBe(10);
+    expect(access(start, coach, day(10))).toMatchObject({ locked: false, paid: true, plan: "coach_monthly", callsPerMonth: 2 });
+    expect(access(start, { ...coach, status: "past_due" }, day(10)).callsPerMonth).toBe(2);
+    expect(access(start, { ...coach, plan: "pro_monthly" }, day(10)).callsPerMonth).toBe(0);
   });
 
   it("cancelled or unknown plans don't unlock", () => {
@@ -23,7 +24,7 @@ describe("access", () => {
   });
 
   it("formats prices per currency", () => {
-    expect(price("pro_yearly", "usd")).toBe("$59.99");
-    expect(price("max_monthly", "inr")).toBe("₹4,499");
+    expect(price("coach_monthly", "usd")).toBe("$29.99");
+    expect(price("coach_monthly", "inr")).toBe("₹999");
   });
 });

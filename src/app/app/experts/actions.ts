@@ -10,7 +10,7 @@ export async function bookCall(expertId: string, startsAt: string): Promise<{ er
   const input = z.object({ expertId: z.uuid(), startsAt: z.iso.datetime() }).safeParse({ expertId, startsAt });
   if (!input.success) return { error: "That slot doesn't look right." };
   const { user, sub, access } = await appData();
-  if (!access.callsPerMonth) return { error: "Calls come with the Coach plans." };
+  if (!access.callsPerMonth) return { error: "Calls come with the Coach plan." };
   if (Date.parse(startsAt) < Date.now() + 2 * 3600_000) return { error: "Pick a slot at least 2 hours from now." };
 
   const db = admin();

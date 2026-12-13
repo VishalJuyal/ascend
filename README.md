@@ -35,14 +35,13 @@ a normal supermarket.
 
 | Plan | Global | India | Expert calls a month |
 |---|---|---|---|
-| Pro | $9.99/month or $59.99/year | ₹299 or ₹1,999 | 0 |
-| Coach | $59/month | ₹1,999 | 4 |
-| Coach Max | $139/month | ₹4,499 | 10 |
+| Pro: the AI plan | $9.99/month | ₹299/month | 0 |
+| Coach: the AI plan plus a real coach | $29.99/month | ₹999/month | 2 |
 
-- **Pro margin: about 87–89%** after Stripe fees and a generous $0.50 a month for AI and reminders.
+- **Pro margin: about 89% (84% in India)** after Stripe fees and a generous $0.50 (₹40) a month for AI and reminders.
 - **Experts are paid per completed 30-minute call:** New $6, Rising $9, Top $12, Doctor $15 (₹200 to ₹500). Top and
   doctor calls use 2 credits, so the most we pay per credit is $9.
-- **Coach margin: 35% if every call is used, 59% at a more typical 60%.** Coach Max: 32% and 58%. Unused calls end
+- **Coach margin: 34% if both calls are used, 58% at a more typical 60%** (India: 33% and 57%). Unused calls end
   with the month.
 - Checkout is live in Stripe test mode: pay with card `4242 4242 4242 4242`, any future date, any CVC.
 
@@ -52,7 +51,7 @@ a normal supermarket.
    referred user's first month, and can join as experts to earn per call.
 2. **Experts bring their clients.** A dietitian with 50 clients moves them onto Coach: we handle booking, billing and
    the daily plan, and they get paid per call.
-3. **India pricing from day one**, with the yearly plan as the default choice.
+3. **India pricing from day one:** ₹299 a month for Pro, ₹999 for Coach.
 4. **Gyms:** a "3 days free" QR code at the front desk, paid in referrals.
 
 ## How it's built

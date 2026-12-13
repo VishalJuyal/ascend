@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "@phosphor-icons/react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { startCheckout } from "@/app/app/upgrade/actions";
 import { Button } from "@/components/ui";
@@ -13,11 +13,6 @@ type Currency = "usd" | "inr";
 const PRO_FEATURES = ["Your plan for every day of the month", "New dishes every month", "A nudge 1 hour before each meal", "AI squat checks"];
 
 export function Paywall({ stats, currency, trialOver }: { stats?: Stats; currency: Currency; trialOver: boolean }) {
-  const [yearly, setYearly] = useState(true);
-  const pro: PlanKey = yearly ? "pro_yearly" : "pro_monthly";
-  const amount = (k: PlanKey) => PLANS[k][currency];
-  const save = Math.round((1 - amount("pro_yearly") / (amount("pro_monthly") * 12)) * 100);
-  const perMonth = currency === "inr" ? `₹${Math.round(amount("pro_yearly") / 12)}` : `$${(amount("pro_yearly") / 12).toFixed(2)}`;
   const steady = stats && stats.ticked >= stats.total / 2;
 
   return (
@@ -40,25 +35,11 @@ export function Paywall({ stats, currency, trialOver }: { stats?: Stats; currenc
       )}
 
       <div className="mt-6 space-y-3">
-        <Card highlight title="Pro" price={price(pro, currency)} per={yearly ? "year" : "month"}
-          note={yearly ? `${perMonth} a month, billed yearly` : "Billed monthly"} features={PRO_FEATURES}
-          toggle={
-            <div className="grid grid-cols-2 gap-1 rounded-full bg-paper p-1 text-sm" role="group" aria-label="Billing period">
-              {[true, false].map((y) => (
-                <button key={String(y)} onClick={() => setYearly(y)} aria-pressed={yearly === y}
-                  className={`h-9 rounded-full transition ${yearly === y ? "bg-ink font-semibold text-paper" : "text-ink-2"}`}>
-                  {y ? `Yearly · save ${save}%` : "Monthly"}
-                </button>
-              ))}
-            </div>
-          }
-          action={<Checkout plan={pro} label="Continue with Pro" primary />} />
-        <Card title="Coach" price={price("coach_monthly", currency)} per="month" note="Everything in Pro, plus a human"
-          features={["4 video calls a month (30 min) with a verified coach, dietitian or doctor"]}
+        <Card highlight title="Pro" price={price("pro_monthly", currency)} note="Your AI meal plan" features={PRO_FEATURES}
+          action={<Checkout plan="pro_monthly" label="Continue with Pro" primary />} />
+        <Card title="Coach" price={price("coach_monthly", currency)} note="The AI plan, plus a real coach"
+          features={["Everything in Pro", `${PLANS.coach_monthly.calls} video calls a month (30 min) with a verified coach, dietitian or doctor`]}
           action={<Checkout plan="coach_monthly" label="Get Coach" />} />
-        <Card title="Coach Max" price={price("max_monthly", currency)} per="month" note="Everything in Pro, plus more time"
-          features={["10 video calls a month (30 min)", "Enough for a weekly check-in"]}
-          action={<Checkout plan="max_monthly" label="Get Coach Max" />} />
       </div>
 
       <p className="mt-5 rounded-2xl bg-mist px-4 py-3 text-xs leading-relaxed text-ink-2">
@@ -78,15 +59,14 @@ function Stat({ value, label }: { value: ReactNode; label: string }) {
   );
 }
 
-function Card(p: { title: string; price: string; per: string; note: string; features: string[]; action: ReactNode; toggle?: ReactNode; highlight?: boolean }) {
+function Card(p: { title: string; price: string; note: string; features: string[]; action: ReactNode; highlight?: boolean }) {
   return (
     <section className={`rounded-3xl p-5 ${p.highlight ? "bg-mist ring-2 ring-ink" : "border border-line"}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xl">{p.title}</h2>
-        <p className="tnum"><span className="text-2xl font-extrabold">{p.price}</span><span className="text-ink-2">/{p.per}</span></p>
+        <p className="tnum"><span className="text-2xl font-extrabold">{p.price}</span><span className="text-ink-2">/month</span></p>
       </div>
       <p className="mt-1 text-sm text-ink-2">{p.note}</p>
-      {p.toggle && <div className="mt-4">{p.toggle}</div>}
       <ul className="mt-4 space-y-2 text-[15px]">
         {p.features.map((f) => (
           <li key={f} className="flex gap-2.5"><Check size={18} weight="bold" className="mt-0.5 shrink-0" />{f}</li>

@@ -3,9 +3,7 @@ import { trial } from "./time";
 // One source of truth for prices: the Stripe setup script, checkout, the paywall and call limits all read this.
 export const PLANS = {
   pro_monthly: { name: "Pro", usd: 9.99, inr: 299, interval: "month", calls: 0 },
-  pro_yearly: { name: "Pro", usd: 59.99, inr: 1999, interval: "year", calls: 0 },
-  coach_monthly: { name: "Coach", usd: 59, inr: 1999, interval: "month", calls: 4 },
-  max_monthly: { name: "Coach Max", usd: 139, inr: 4499, interval: "month", calls: 10 },
+  coach_monthly: { name: "Coach", usd: 29.99, inr: 999, interval: "month", calls: 2 },
 } as const;
 export type PlanKey = keyof typeof PLANS;
 export const isPlanKey = (k: string): k is PlanKey => k in PLANS;

@@ -8,7 +8,7 @@ import { container, SectionHeading } from "./section";
 const FAQS = [
   {
     q: "Is Ascend free?",
-    a: `You get the full app free for 3 days, and we don’t ask for a card. After that, Pro is ${money("global", PLANS.pro_monthly.usd)} a month or ${money("global", PLANS.pro_yearly.usd)} a year.`,
+    a: `You get the full app free for 3 days, and we don’t ask for a card. After that, Pro (your AI meal plan) is ${money("global", PLANS.pro_monthly.usd)} a month, and Coach (Pro plus ${PLANS.coach_monthly.calls} expert calls a month) is ${money("global", PLANS.coach_monthly.usd)} a month.`,
   },
   {
     q: "How do you work out my calories and protein?",
@@ -32,7 +32,7 @@ const FAQS = [
   },
   {
     q: "Is there India pricing?",
-    a: `Yes. In India, Pro is ${money("india", PLANS.pro_monthly.inr)} a month or ${money("india", PLANS.pro_yearly.inr)} a year, Coach is ${money("india", PLANS.coach_monthly.inr)} a month and Coach Max is ${money("india", PLANS.max_monthly.inr)} a month. Switch the pricing above to India to see every plan.`,
+    a: `Yes. In India, Pro is ${money("india", PLANS.pro_monthly.inr)} a month and Coach is ${money("india", PLANS.coach_monthly.inr)} a month. Switch the pricing above to India to see both plans.`,
   },
 ];
 

@@ -20,7 +20,7 @@ export function Experts() {
       <div className={`${container} grid items-start gap-14 lg:grid-cols-2 lg:gap-20`}>
         <div>
           <SectionHeading dark id="experts-title" eyebrow="Become an expert" title="Coach on Ascend. Get paid for every call.">
-            Coaches, dietitians and doctors help members over chat and 30-minute video calls. You’re paid for each
+            Coaches, dietitians and doctors help members over 30-minute video calls. You’re paid for each
             completed call, and your rate goes up as you grow.
           </SectionHeading>
           <ul className={`mt-10 space-y-6 ${motion.reveal}`}>

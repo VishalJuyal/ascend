@@ -52,7 +52,7 @@ export function BookSlots({ expertId, slots, timezone, canBook }: { expertId: st
             {state.busy ? "Booking…" : pick ? `Book ${day(pick).split(",")[0]}, ${time(pick)}` : "Pick a time"}
           </Button>
         ) : (
-          <ButtonLink href="/app/upgrade" size="lg" className="w-full">Calls come with Coach plans</ButtonLink>
+          <ButtonLink href="/app/upgrade" size="lg" className="w-full">Calls come with the Coach plan</ButtonLink>
         )}
       </div>
     </section>

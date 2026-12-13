@@ -10,7 +10,6 @@ type Plan = {
   name: string;
   blurb: string;
   monthly?: Record<Region, number>; // no price means the free trial
-  yearly?: Record<Region, number>;
   cta: string;
   features: string[];
   featured?: boolean;
@@ -27,32 +26,24 @@ const PLANS: Plan[] = [
   },
   {
     name: "Pro",
-    blurb: "Your plan, every single day.",
+    blurb: "Your AI meal plan, every day.",
     monthly: both("pro_monthly"),
-    yearly: both("pro_yearly"),
     cta: "Choose Pro",
     featured: true,
     features: ["Daily plan with recipes", "New dishes every month", "Reminders 1 hour before meals", "AI squat check", "Progress tracking"],
   },
   {
     name: "Coach",
-    blurb: "Pro, plus a person in your corner.",
+    blurb: "The AI plan, plus a real coach.",
     monthly: both("coach_monthly"),
     cta: "Choose Coach",
-    features: ["Everything in Pro", "4 expert calls a month", "Verified coaches, dietitians and doctors"],
-  },
-  {
-    name: "Coach Max",
-    blurb: "Close support, week after week.",
-    monthly: both("max_monthly"),
-    cta: "Choose Coach Max",
-    features: ["Everything in Pro", "10 expert calls a month", "Enough for a weekly check-in"],
+    features: ["Everything in Pro", `${PRICES.coach_monthly.calls} expert calls a month`, "Verified coaches, dietitians and doctors"],
   },
 ];
 
 export function Pricing() {
   const grid = (region: Region) => (
-    <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="mt-8 grid gap-4 md:grid-cols-3">
       {PLANS.map((plan) => (
         <PlanCard key={plan.name} plan={plan} region={region} />
       ))}
@@ -77,13 +68,9 @@ export function Pricing() {
 }
 
 function PlanCard({ plan, region }: { plan: Plan; region: Region }) {
-  const { name, blurb, monthly, yearly, cta, features, featured } = plan;
+  const { name, blurb, monthly, cta, features, featured } = plan;
   const muted = featured ? "text-paper/70" : "text-ink-2";
-  let note = "No card needed";
-  if (monthly && yearly) {
-    const save = Math.round((1 - yearly[region] / (monthly[region] * 12)) * 100);
-    note = `or ${money(region, yearly[region])} a year, save ${save}%`;
-  } else if (monthly) note = "Billed monthly";
+  const note = monthly ? "Billed monthly" : "No card needed";
 
   // Six rows on a subgrid, so prices, buttons and lists line up across cards whatever the blurb length.
   return (

@@ -1,7 +1,6 @@
 import {
   ArrowsClockwiseIcon,
   BellSimpleIcon,
-  ChatCircleTextIcon,
   GlobeHemisphereWestIcon,
   ProhibitIcon,
   SealCheckIcon,
@@ -44,8 +43,8 @@ export function Features() {
           <Feature
             className="lg:col-span-2"
             title="Real experts, when you want one"
-            text="Verified coaches, dietitians and doctors. Send a message or book a 30-minute video call. Doctors give wellness advice, not prescriptions."
-            label="An expert card: Maya Brooks, registered dietitian, verified. Buttons to chat or book a 30-minute call."
+            text="Verified coaches, dietitians and doctors. Book a 30-minute video call. Doctors give wellness advice, not prescriptions."
+            label="An expert card: Maya Brooks, registered dietitian, verified. A button to book a 30-minute call."
             visual={<ExpertCard />}
           />
           <Feature
@@ -182,16 +181,10 @@ function ExpertCard() {
             <div className="text-[12px] text-ink-2">Registered dietitian · Verified</div>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] font-semibold">
-          <span className="flex items-center justify-center gap-1.5 rounded-full bg-mist py-2">
-            <ChatCircleTextIcon className="size-3.5" />
-            Chat
-          </span>
-          <span className="flex items-center justify-center gap-1.5 rounded-full bg-ink py-2 text-paper">
-            <VideoCameraIcon className="size-3.5" />
-            Book 30 min
-          </span>
-        </div>
+        <span className="mt-3 flex items-center justify-center gap-1.5 rounded-full bg-ink py-2 text-[12px] font-semibold text-paper">
+          <VideoCameraIcon className="size-3.5" />
+          Book 30 min
+        </span>
       </div>
       <div className={`mt-2.5 ${caption}`}>Next free slot: today, 6:30 pm</div>
     </div>

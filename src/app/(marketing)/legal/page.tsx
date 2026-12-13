@@ -51,7 +51,7 @@ export default function Legal() {
           <li>Ascend is for people 18 and older.</li>
           <li>The free trial lasts 3 days and needs no card. After it, your plan, reminders and squat checks need a paid plan.</li>
           <li>
-            Plans renew each month or year until you cancel. Cancel anytime from Me, and you keep access until the end of the
+            Plans renew each month until you cancel. Cancel anytime from Me, and you keep access until the end of the
             period you paid for.
           </li>
           <li>
