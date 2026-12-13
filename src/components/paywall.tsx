@@ -54,16 +54,16 @@ export function Paywall({ stats, currency, trialOver }: { stats?: Stats; currenc
           }
           action={<Checkout plan={pro} label="Continue with Pro" primary />} />
         <Card title="Coach" price={price("coach_monthly", currency)} per="month" note="Everything in Pro, plus a human"
-          features={["4 video calls a month (30 min) with a verified coach or dietitian", "30 chat messages a month"]}
+          features={["4 video calls a month (30 min) with a verified coach, dietitian or doctor"]}
           action={<Checkout plan="coach_monthly" label="Get Coach" />} />
         <Card title="Coach Max" price={price("max_monthly", currency)} per="month" note="Everything in Pro, plus more time"
-          features={["10 video calls a month (30 min)", "Chat with your expert, fair use"]}
+          features={["10 video calls a month (30 min)", "Enough for a weekly check-in"]}
           action={<Checkout plan="max_monthly" label="Get Coach Max" />} />
       </div>
 
       <p className="mt-5 rounded-2xl bg-mist px-4 py-3 text-xs leading-relaxed text-ink-2">
         Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC. Cancel anytime in two taps. Full refund
-        within 7 days (14 in the EU and UK). Unused calls end with the month; doctor calls count as two.
+        within 7 days (14 in the EU and UK). Unused calls end with the month; calls with Top-rated experts and doctors count as two.
       </p>
     </div>
   );
