@@ -16,8 +16,10 @@ import { DeleteButton } from "@/components/delete-button";
 export const metadata: Metadata = { title: "Me" };
 
 export default async function MePage({ searchParams }: PageProps<"/app/me">) {
-  const { user, profile, access, sub } = await appData();
-  const authError = (await searchParams).auth_error;
+  const { supabase, user, profile, access, sub } = await appData();
+  // Experts who also follow a plan switch to their expert app from here.
+  const [params, { data: expert }] = await Promise.all([searchParams, supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle()]);
+  const authError = params.auth_error;
   const meta = user.user_metadata ?? {};
   const guest = user.is_anonymous;
   const t = targets(bodyOf(profile), profile.goal);
@@ -102,6 +104,7 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
       </section>
 
       <section className="space-y-3 px-1">
+        {expert && <Link href="/app/expert/calls" className="block text-sm font-semibold">My expert app: calls, hours and earnings</Link>}
         {isSalesEmail(googleEmail(user)) && <Link href="/app/leads" prefetch={false} className="block text-sm font-semibold">Expert leads (sales team)</Link>}
         {!guest && <form action={signOut}><button className="text-sm font-semibold">Sign out</button></form>}
         <DeleteButton />

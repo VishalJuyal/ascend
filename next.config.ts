@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Tailwind v4 runs as a Turbopack loader
-  images: { remotePatterns: [{ hostname: "lh3.googleusercontent.com" }] }, // Google profile photos
+  // Google profile photos, and expert photos in this project's public bucket
+  images: { remotePatterns: [{ hostname: "lh3.googleusercontent.com" }, new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/expert-photos/**`)] },
   turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
   // Every tab has its own path; old links, installed apps and push taps still open /app.
   redirects: async () => [
