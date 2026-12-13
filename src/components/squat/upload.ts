@@ -62,7 +62,7 @@ export async function openFrames(file: Blob): Promise<{ end: number; frames: Asy
     if (track && (await track.canDecode())) {
       const [w, h, duration] = await Promise.all([track.getDisplayWidth(), track.getDisplayHeight(), input.computeDuration()]);
       const end = Math.min(duration, VIDEO_MAX_S);
-      // The loop only ever reads the newest frame, so a small ring of canvases is enough.
+      // Only the newest frame is ever held, so a small ring of canvases is enough.
       const frames = new CanvasSink(track, { ...longSide(w, h), poolSize: 3 }).canvases(0, end);
       return { end, frames, close: () => input.dispose() };
     }
