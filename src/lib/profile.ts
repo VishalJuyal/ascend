@@ -5,6 +5,7 @@ import { validTimezone, type MealTimes } from "./time";
 
 // What onboarding sends; checked again on the server.
 export const ProfileInput = z.object({
+  name: z.string().trim().max(60).nullish().transform((s) => s || null),
   goal: z.enum(["lose", "lean", "gain"]),
   sex: z.enum(["male", "female"]),
   age: z.number().int().min(18).max(100),

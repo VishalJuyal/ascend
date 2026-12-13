@@ -11,6 +11,8 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
   const edit = (await searchParams).edit === "1";
   const { supabase, user } = await currentUser();
   let initial: Initial | undefined;
+  // Google's name fills the form; a name they already saved wins.
+  let name: string | undefined = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
   if (user) {
     const [{ data: p }, { count }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
@@ -18,12 +20,12 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
     ]);
     if (count && !edit) redirect("/app");
     if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies, workoutDays: p.workout_days };
+    if (p?.name) name = p.name;
   }
   // Vercel's country header; metric everywhere else (many non-US browsers say en-US).
   const us = !initial && (await headers()).get("x-vercel-ip-country") === "US";
-  const fullName: string | undefined = user?.user_metadata?.full_name ?? user?.user_metadata?.name;
   return (
-    <Onboarding defaultUnits={us ? "us" : "metric"} initial={initial} edit={edit && !!initial}
-      firstName={fullName?.split(" ")[0]} signedIn={!!user && !user.is_anonymous} />
+    <Onboarding defaultUnits={us ? "us" : "metric"} initial={initial} edit={edit && !!initial} name={name}
+      signedIn={!!user && !user.is_anonymous} />
   );
 }

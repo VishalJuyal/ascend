@@ -37,10 +37,12 @@ export type Initial = {
   workoutDays: number;
 };
 
-type Props = { defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; firstName?: string; signedIn?: boolean };
+type Props = { defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; name?: string; signedIn?: boolean };
 
-export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }: Props) {
+export function Onboarding({ defaultUnits, initial, edit, name, signedIn }: Props) {
+  const firstName = name?.split(" ")[0];
   const [step, setStep] = useState<1 | 2>(1);
+  const [fullName, setFullName] = useState(name ?? "");
   const [goal, setGoal] = useState<Goal | null>(initial?.goal ?? null);
   const [sex, setSex] = useState<Sex | null>(initial?.sex ?? null);
   const [units, setUnits] = useState(defaultUnits);
@@ -74,7 +76,7 @@ export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }:
     setError("");
     startTransition(async () => {
       const res = await startPlan({
-        goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, workoutDays,
+        name: fullName, goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, workoutDays,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       if (res?.error) setError(res.error);
@@ -138,6 +140,12 @@ export function Onboarding({ defaultUnits, initial, edit, firstName, signedIn }:
 
           <h2 className="mt-10 text-xl">About you</h2>
           <div className="mt-4 space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-ink-2">Name</span>
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={60}
+                placeholder="Optional" className="mt-1.5 block h-12 w-full rounded-xl border border-line bg-transparent px-3.5 text-lg outline-none transition placeholder:text-ink-3 focus:border-ink" />
+              {signedIn && name && !edit && <span className="mt-1 block text-xs text-ink-3">From your Google account. Change it if you like.</span>}
+            </label>
             <Segmented legend="Sex (for the calorie maths)" name="sex" value={sex} onChange={setSex}
               options={[{ id: "male", label: "Male" }, { id: "female", label: "Female" }]} />
             <div className="grid grid-cols-2 gap-3">

@@ -23,14 +23,12 @@ export async function startPlan(raw: unknown): Promise<{ error: string }> {
   const { data: profile, error } = await supabase
     .from("profiles")
     .upsert({
-      id: user.id, sex: p.sex, age: p.age, height_cm: p.heightCm, weight_kg: p.weightKg, activity: p.activity,
+      id: user.id, name: p.name, sex: p.sex, age: p.age, height_cm: p.heightCm, weight_kg: p.weightKg, activity: p.activity,
       goal: p.goal, diet: p.diet, allergies: p.allergies, workout_days: p.workoutDays, timezone: p.timezone,
     })
     .select()
     .single();
   if (error) return { error: "We couldn't save your details. Please try again." };
-  const googleName = user.user_metadata?.full_name ?? user.user_metadata?.name;
-  if (googleName && !profile.name) await supabase.from("profiles").update({ name: googleName }).eq("id", user.id);
 
   try {
     await createMonthPlan(supabase, profile as Profile, localDate(p.timezone));

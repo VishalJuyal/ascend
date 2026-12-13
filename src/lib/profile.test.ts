@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { googleMetaToCopy } from "./profile";
+import { googleMetaToCopy, ProfileInput } from "./profile";
+
+describe("ProfileInput name", () => {
+  const base = { goal: "gain", sex: "male", age: 30, heightCm: 178, weightKg: 76, activity: "moderate", diet: "nonveg", allergies: [], workoutDays: 5, timezone: "Asia/Kolkata" };
+
+  it("keeps the name they typed, trimmed, and saves a blank one as no name", () => {
+    expect(ProfileInput.parse({ ...base, name: "  Asha Rao " }).name).toBe("Asha Rao");
+    expect(ProfileInput.parse({ ...base, name: "   " }).name).toBeNull();
+    expect(ProfileInput.parse(base).name).toBeNull();
+  });
+});
 
 const google = { provider: "google", identity_data: { full_name: "Asha Rao", avatar_url: "https://lh3.googleusercontent.com/a/x" } };
 
