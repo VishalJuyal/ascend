@@ -31,7 +31,7 @@ const COPY: Record<ProblemKind, { icon: Icon; title: string; body: string; steps
     body: "It's a one-time download of about 9 MB. Check your connection and try again.",
   },
   stopped: { icon: CameraSlash, title: "The camera stopped", body: "Another app may have taken it over. Try again." },
-  video: { icon: VideoCameraSlash, title: "We couldn't play that video", body: "Try another video from your phone's camera, filmed from the front with your whole body in view." },
+  video: { icon: VideoCameraSlash, title: "We couldn't play that video", body: "Try another video from your phone's camera with your whole body in view, from the front or the side." },
 };
 
 /** Maps a getUserMedia error to something we can explain. */

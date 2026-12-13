@@ -3,6 +3,7 @@
 // Camera: facing the phone straight on. From the front, depth is hip height against knee height
 // and knee caving is knee spacing against ankle spacing, both plain 2D. Torso lean points at the
 // camera, so it comes from MediaPipe's 3D world landmarks, measured against the user's own standing.
+// Side-on (common in uploaded videos) depth reads the same way from the near leg; only the knee check is lost.
 
 /** A landmark as MediaPipe gives it: x and y normalised to the image (y down), visibility 0 to 1. */
 export type Point = { x: number; y: number; z?: number; visibility?: number; presence?: number };
@@ -78,14 +79,22 @@ export function framing(frame: PoseFrame | null | undefined, b: Bounds = { x0: 0
   const ok = (i: number) => seen(lm[i]) && inX(lm[i]) && lm[i].y >= b.y0 && lm[i].y <= b.y1;
   if (keys.filter(ok).length < 4) return "none";
   if (keys.some((i) => seen(lm[i]) && !inX(lm[i]))) return "side";
-  if (![25, 26, 27, 28].every(ok)) return "feet";
-  if (![11, 12].every(ok)) return "head";
-  const w = frame.world;
-  // Side-on, the shoulder line points at the camera. MediaPipe's depth runs large: a 40° stance reads
-  // about 1.5, so only flag clearly side-on users.
-  if (w && seen(w[11]) && seen(w[12]) && Math.abs((w[11].z ?? 0) - (w[12].z ?? 0)) > 3 * Math.abs(w[11].x - w[12].x))
-    return "turn";
-  return "ok";
+  // Side-on, the far leg and shoulder hide behind the near ones, so one of each is enough.
+  const turned = sideOn(frame.world);
+  if ([[25, 27], [26, 28]].filter((leg) => leg.every(ok)).length < (turned ? 1 : 2)) return "feet";
+  if ([11, 12].filter(ok).length < (turned ? 1 : 2)) return "head";
+  return turned ? "turn" : "ok";
+}
+
+/**
+ * Turned more than about 50° from the camera: the shoulders look narrow against the torso. In world space
+ * (metres) they span about 0.7 of mid-shoulder to mid-hip front-on and under 0.4 side-on. Depth (z) is too
+ * noisy to tell: in a real side-on video it read only twice the shoulder width at the bottom of each rep.
+ */
+function sideOn(w?: Point[]): boolean {
+  if (!w || w.length < 25) return false;
+  const torso = Math.hypot((w[11].x + w[12].x - w[23].x - w[24].x) / 2, (w[11].y + w[12].y - w[23].y - w[24].y) / 2);
+  return Math.abs(w[11].x - w[12].x) < 0.45 * torso;
 }
 
 /** The whole body is on screen. Turned side-on still counts reps; only the knee check needs the front. */
@@ -137,8 +146,9 @@ function insertSorted(xs: number[], v: number) {
  * Feed it frames in order (null when no pose was found). Frames before start() only calibrate the
  * standing baselines (the countdown, while the user stands still). After it, counts reps with a
  * standing/bottom state machine, measures each rep and keeps one live cue at a time.
+ * recorded: an uploaded video, filmed from any side, so nobody is asked to face the phone.
  */
-export function createSquatAnalyzer() {
+export function createSquatAnalyzer({ recorded = false } = {}) {
   const ratios: number[] = []; // every thigh ratio, sorted: the 90th percentile is "standing"
   const spreads: number[] = []; // knee spreads while standing, sorted
   const upright: Vec = [0, 0, 0]; // sum of standing torso directions
@@ -183,7 +193,10 @@ export function createSquatAnalyzer() {
       angle += (Math.acos(clamp(ratio / base, -1, 1)) * DEG - angle) * k;
       spread = ease(spread, fr === "ok" ? kneeSpread(frame.image) : null);
       const dir = torso(frame.world);
-      lean = ease(lean, dir && upright.some(Boolean) ? angleBetween(dir, upright) : null);
+      const tilt = dir && upright.some(Boolean) ? angleBetween(dir, upright) : null;
+      // The limits are set front-on, where MediaPipe's depth reads lean low (a real 50° shows as about 28°).
+      // Side-on shows it true, so it's converted to that scale.
+      lean = ease(lean, tilt != null && fr === "turn" ? Math.atan(0.45 * Math.tan(Math.min(tilt, 89) / DEG)) * DEG : tilt);
       if (angle < STANDING) {
         if (spread != null) insertSorted(spreads, spread);
         if (dir) dir.forEach((c, i) => (upright[i] += c));
@@ -238,7 +251,7 @@ export function createSquatAnalyzer() {
           dip = 0;
         }
       }
-      if (counting && fr === "turn") say(FRAMING_TIP.turn, "fix", 1, t);
+      if (counting && fr === "turn" && !recorded) say(FRAMING_TIP.turn, "fix", 1, t);
     } else if (counting && !inView(fr) && t - lastGood > 400) say(FRAMING_TIP[fr], "fix", 3, t);
 
     if (cue && t - cue.at > CUE_TTL_MS) cue = null;

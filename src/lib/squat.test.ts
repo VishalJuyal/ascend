@@ -45,8 +45,8 @@ function squats(n: number, { peak = 100, repMs = 2000, restMs = 600, kneeIn = 0,
   return steps;
 }
 
-function run(steps: Step[]) {
-  const a = createSquatAnalyzer();
+function run(steps: Step[], opts?: Parameters<typeof createSquatAnalyzer>[0]) {
+  const a = createSquatAnalyzer(opts);
   a.start(0);
   const live: LiveState[] = steps.map(({ f, t }) => a.push(f, t));
   return { live, result: a.result(), cues: new Set(live.map((s) => s.cue?.text)) };
@@ -165,23 +165,41 @@ describe("framing", () => {
     expect(framing(body(), { x0: 0.43, y0: 0, x1: 1, y1: 1 })).toBe("side");
   });
 
-  // MediaPipe's world depth runs large: a real 40° stance measured shoulder depth/width around 1.5.
-  const turned = (f: PoseFrame, depthPerWidth: number) => {
-    f.world![11] = { x: -0.1, y: -0.5, z: -0.1 * depthPerWidth, visibility: 0.99 };
-    f.world![12] = { x: 0.1, y: -0.5, z: 0.1 * depthPerWidth, visibility: 0.99 };
-    return f;
+  // Turned deg° from the camera: world points rotate about the vertical and image points close in on the
+  // middle. hideFar: the far knee and ankle hide behind the near leg, as MediaPipe reports them side-on.
+  const turned = (f: PoseFrame, deg: number, hideFar = false): PoseFrame => {
+    const [c, s] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+    return {
+      world: f.world!.map((p) => ({ ...p, x: p.x * c - (p.z ?? 0) * s, z: p.x * s + (p.z ?? 0) * c })),
+      image: f.image.map((p, i) => ({ ...p, x: 0.5 + (p.x - 0.5) * c, visibility: hideFar && (i === 26 || i === 28) ? 0.3 : p.visibility })),
+    };
   };
+  const sideOn = (steps: Step[]) => steps.map((s) => ({ ...s, f: s.f && turned(s.f, 80, true) }));
 
   it("asks only a clearly side-on user to face the phone", () => {
-    expect(framing(turned(body(), 2))).toBe("ok");
-    expect(framing(turned(body(), 6))).toBe("turn");
+    expect(framing(turned(body(), 40))).toBe("ok");
+    expect(framing(turned(body(), 75))).toBe("turn");
+    expect(framing(turned(body(), 80, true))).toBe("turn"); // one whole leg is enough side-on
+    expect(framing(turned(body(), 0, true))).toBe("feet"); // but not facing the phone
   });
 
   it("keeps counting a side-on user but skips the knee check", () => {
-    const { result, cues } = run(squats(4).map((s) => ({ ...s, f: s.f && turned(s.f, 6) })));
+    const { result, cues } = run(sideOn(squats(4)));
     expect(result.reps).toBe(4);
     expect(result.knees.verdict).toBe("Couldn't tell");
     expect(cues.has("Face the phone")).toBe(true);
+  });
+
+  it("counts an uploaded side-on video without asking anyone to turn", () => {
+    const { result, cues } = run(sideOn(squats(4)), { recorded: true });
+    expect(result.reps).toBe(4);
+    expect(cues.has("Face the phone")).toBe(false);
+  });
+
+  // Side-on shows the true lean; the limits are set on the front view, which reads it low.
+  it("judges side-on lean on the front-on scale", () => {
+    expect(run(sideOn(squats(4, { lean: 50 }))).result.torso.verdict).toBe("Upright");
+    expect(run(sideOn(squats(4, { lean: 75 }))).result.torso.verdict).toBe("Leaning forward");
   });
 });
 

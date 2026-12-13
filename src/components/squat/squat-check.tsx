@@ -4,6 +4,7 @@ import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { CircleNotch, Stop, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
+import { compressVideo, VIDEO_MAX_S } from "./compress";
 import { drawPose, fit, visibleBounds } from "./draw";
 import { Intro } from "./intro";
 import { loadPoseLandmarker } from "./pose";
@@ -13,7 +14,6 @@ import { Result } from "./result";
 const SET_MS = 30_000;
 const COUNTDOWN_MS = 3000;
 const SETTLE_MS = 700; // whole body in view this long before the countdown starts
-const VIDEO_MAX_MS = 60_000; // uploads: check the first minute
 const CAMERA: MediaStreamConstraints = {
   audio: false,
   video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
@@ -22,6 +22,7 @@ const CAMERA: MediaStreamConstraints = {
 type Step =
   | { kind: "opening" }
   | { kind: "loading" }
+  | { kind: "compressing"; pct: number }
   | { kind: "frame"; framing: Framing }
   | { kind: "countdown"; n: number }
   | { kind: "live"; reps: number; cue: Cue | null; left: number };
@@ -93,7 +94,8 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     let lastTs = 0;
     let reps = 0;
     let shown = "";
-    let analyzer = createSquatAnalyzer();
+    let analyzer = createSquatAnalyzer({ recorded: !!upload });
+    const abort = new AbortController();
 
     const show = (step: Step) => {
       const key = JSON.stringify(step);
@@ -157,7 +159,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
         if (s.reps > reps) navigator.vibrate?.(15);
         reps = s.reps;
         const elapsed = ts - t0;
-        const limit = upload ? Math.min((video.duration || Infinity) * 1000, VIDEO_MAX_MS) : SET_MS;
+        const limit = upload ? Math.min((video.duration || Infinity) * 1000, VIDEO_MAX_S * 1000) : SET_MS;
         ringRef.current?.style.setProperty("stroke-dashoffset", String(Math.max(0, 1 - elapsed / limit)));
         if (elapsed >= limit) return finish();
         show({ kind: "live", reps, cue: s.cue, left: Math.ceil((limit - elapsed) / 1000) });
@@ -188,7 +190,10 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     (async () => {
       video.muted = true;
       if (upload) {
-        url = URL.createObjectURL(upload); // played locally: the file never leaves the phone
+        ensurePose(pose).catch(() => {}); // download the model while the video compresses
+        const clip = await compressVideo(upload, (p) => show({ kind: "compressing", pct: Math.round(p * 100) }), abort.signal);
+        if (!alive) return;
+        url = URL.createObjectURL(clip); // played locally: the file never leaves the phone
         video.src = url;
         video.onended = finish;
         video.onerror = () => leave({ name: "problem", kind: "video" });
@@ -239,6 +244,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     window.addEventListener("keydown", onKey);
     return () => {
       alive = false;
+      abort.abort();
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((t) => t.stop());
       video.srcObject = null;
@@ -287,10 +293,21 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       </div>
 
       {step.kind === "opening" && (
-        <div role="status" className="absolute inset-0 grid place-content-center p-8 text-center">
+        <div role="status" className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
           <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
           <p className="mt-4 text-xl font-bold">Opening your camera</p>
           <p className="mt-1 text-paper/70">Allow camera access if your browser asks.</p>
+        </div>
+      )}
+
+      {step.kind === "compressing" && (
+        <div className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
+          <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
+          <p role="status" className="mt-4 text-xl font-bold">Compressing your video</p>
+          <div aria-hidden="true" className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-paper/20">
+            <div className="h-full rounded-full bg-volt" style={{ width: `${step.pct}%` }} />
+          </div>
+          <p className="mt-3 text-paper/70 tnum">{step.pct}% · it stays on your phone</p>
         </div>
       )}
 

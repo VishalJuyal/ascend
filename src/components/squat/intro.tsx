@@ -1,11 +1,13 @@
 "use client";
 
 import { Camera, DeviceMobile, LockSimple, PersonSimple, UploadSimple, type Icon } from "@phosphor-icons/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Logo } from "@/components/ui";
+import { MAX_VIDEO_BYTES } from "./compress";
 
 export function Intro({ onStart, onUpload }: { onStart: () => void; onUpload: (file: File) => void }) {
   const picker = useRef<HTMLInputElement>(null);
+  const [tooBig, setTooBig] = useState(false);
   return (
     // Sized by its container, not the window, so it stays one column inside the app.
     <div className="@container flex flex-1 flex-col">
@@ -36,8 +38,11 @@ export function Intro({ onStart, onUpload }: { onStart: () => void; onUpload: (f
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = ""; // so picking the same file again still fires
-              if (file) onUpload(file);
+              if (!file) return;
+              setTooBig(file.size > MAX_VIDEO_BYTES);
+              if (file.size <= MAX_VIDEO_BYTES) onUpload(file);
             }} />
+          {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to the part where you squat and try again.</p>}
         </div>
       </div>
     </div>
