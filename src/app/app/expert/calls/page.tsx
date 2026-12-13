@@ -9,6 +9,7 @@ import { expertData } from "@/lib/app-data";
 import { callTime, hasHours, openSlots, PAYOUT, rating, tier } from "@/lib/experts";
 import { DIET_LABEL, GOAL_LABEL, type Profile } from "@/lib/profile";
 import { admin } from "@/lib/supabase/server";
+import { PlanSwitch } from "../_components/plan-switch";
 import { CloseCall } from "../_components/close-call";
 import { Stat } from "../_components/stat";
 
@@ -23,7 +24,7 @@ const about = (m: Member) =>
 const started = (iso: string) => Date.parse(iso) <= Date.now();
 
 export default async function CallsPage() {
-  const { supabase, expert } = await expertData();
+  const { supabase, expert, hasPlan } = await expertData();
   const [b, p] = await Promise.all([
     supabase.from("bookings").select("id, user_id, starts_at, meet_url, status").eq("expert_id", expert.id).in("status", ["booked", "expert_cancelled"]).order("starts_at"),
     supabase.from("payouts").select("amount_usd, amount_inr").eq("expert_id", expert.id).is("paid_at", null),
@@ -61,6 +62,7 @@ export default async function CallsPage() {
 
   return (
     <div className="stagger space-y-5">
+      {hasPlan && <PlanSwitch />}
       <header>
         <h1 className="text-[30px] leading-tight">Hi {expert.name.split(" ")[0]}</h1>
         <p className="mt-1 text-ink-2">{upcoming.length ? `${upcoming.length} ${upcoming.length === 1 ? "call" : "calls"} coming up.` : "No calls booked yet."}</p>

@@ -5,6 +5,7 @@ import { expertData } from "@/lib/app-data";
 import { hasHours, openSlots, PAYOUT, rating, tier } from "@/lib/experts";
 import { site } from "@/lib/site";
 import { admin } from "@/lib/supabase/server";
+import { PlanSwitch } from "../_components/plan-switch";
 import { ShareLink } from "../_components/share-link";
 import { Stat } from "../_components/stat";
 
@@ -20,7 +21,7 @@ const TIPS = [
 ];
 
 export default async function GrowPage() {
-  const { supabase, expert } = await expertData();
+  const { supabase, expert, hasPlan } = await expertData();
   const [taken, joined, referrals, origin] = await Promise.all([
     supabase.from("bookings").select("starts_at").eq("expert_id", expert.id).neq("status", "cancelled").gte("starts_at", new Date().toISOString()),
     // Profiles are private, so the server counts who signed up through this expert's page.
@@ -37,6 +38,7 @@ export default async function GrowPage() {
 
   return (
     <div className="stagger space-y-5">
+      {hasPlan && <PlanSwitch />}
       <header>
         <h1 className="text-[30px] leading-tight">Grow</h1>
         <p className="mt-1 text-ink-2">The more people you talk to, the more you earn. Everyone who joins through your page is your member.</p>

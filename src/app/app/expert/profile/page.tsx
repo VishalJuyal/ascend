@@ -6,12 +6,13 @@ import { ExpertSummary } from "@/components/expert-card";
 import { ButtonLink } from "@/components/ui";
 import { expertData } from "@/lib/app-data";
 import { slotsToRange, WEEK } from "@/lib/experts";
+import { PlanSwitch } from "../_components/plan-switch";
 import { ProfileForm, type Hours } from "../_components/profile-form";
 
 export const metadata: Metadata = { title: "Profile" };
 
 export default async function ExpertProfilePage() {
-  const { expert } = await expertData();
+  const { expert, hasPlan } = await expertData();
   // The saved zone stays selectable even if this runtime spells it differently (Asia/Kolkata vs Asia/Calcutta).
   const zones = Intl.supportedValuesOf("timeZone");
   if (!zones.includes(expert.timezone)) zones.unshift(expert.timezone);
@@ -19,6 +20,7 @@ export default async function ExpertProfilePage() {
 
   return (
     <div className="stagger space-y-5">
+      {hasPlan && <PlanSwitch />}
       <header className="flex items-start justify-between gap-3">
         <h1 className="text-[30px] leading-tight">Profile</h1>
         <ButtonLink href={`/experts/${expert.id}`} variant="ghost">See my page</ButtonLink>
@@ -34,7 +36,7 @@ export default async function ExpertProfilePage() {
       }} />
 
       <section className="space-y-3 px-1">
-        <Link href="/start" prefetch={false} className="block text-sm font-semibold">My own meal plan</Link>
+        {!hasPlan && <Link href="/start" prefetch={false} className="block text-sm font-semibold">Get my own meal plan</Link>}
         <form action={signOut}><button className="text-sm font-semibold">Sign out</button></form>
         <DeleteButton />
       </section>

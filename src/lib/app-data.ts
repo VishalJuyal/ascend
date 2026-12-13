@@ -47,13 +47,17 @@ export const appData = cache(async () => {
 });
 
 // An expert's own screens: their experts row, fetched once per request. Everyone else goes to the apply page.
+// hasPlan: they also follow a meal plan, so their expert tabs offer a way back to it.
 export const expertData = cache(async () => {
   const { supabase, user } = await currentUser();
   if (!user || user.is_anonymous) redirect("/experts/apply");
-  const { data: expert, error } = await supabase.from("experts").select("*").eq("user_id", user.id).maybeSingle<Expert>();
+  const [{ data: expert, error }, { count: plans }] = await Promise.all([
+    supabase.from("experts").select("*").eq("user_id", user.id).maybeSingle<Expert>(),
+    supabase.from("month_plans").select("id", { count: "exact", head: true }),
+  ]);
   failed(error);
   if (!expert) redirect("/experts/apply");
-  return { supabase, user, expert };
+  return { supabase, user, expert, hasPlan: !!plans };
 });
 
 // The sales team (SALES_EMAILS, by Google email), or null. Checked in the leads page and in every leads action.
