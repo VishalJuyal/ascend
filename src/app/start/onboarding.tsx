@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, Barbell, Check, CircleNotch, Fire, GoogleLogo, Lightning } from "@phosphor-icons/react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { CountUp } from "@/components/count-up";
@@ -37,12 +38,18 @@ export type Initial = {
   workoutDays: number;
 };
 
-type Props = { defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; name?: string; signedIn?: boolean };
+type Props = {
+  defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; signedIn?: boolean;
+  name?: string; email?: string; photo?: string; authError?: boolean;
+};
 
-export function Onboarding({ defaultUnits, initial, edit, name, signedIn }: Props) {
-  const firstName = name?.split(" ")[0];
-  const [step, setStep] = useState<1 | 2>(1);
+// Step 0 is sign-up (Google fills the form), then 1 = goal and body, 2 = food. Editing skips sign-up.
+export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError }: Props) {
+  const [step, setStep] = useState<0 | 1 | 2>(edit ? 1 : 0);
   const [fullName, setFullName] = useState(name ?? "");
+  const firstName = fullName.trim().split(" ")[0];
+  const shown = edit ? step : step + 1;
+  const total = edit ? 2 : 3;
   const [goal, setGoal] = useState<Goal | null>(initial?.goal ?? null);
   const [sex, setSex] = useState<Sex | null>(initial?.sex ?? null);
   const [units, setUnits] = useState(defaultUnits);
@@ -88,34 +95,64 @@ export function Onboarding({ defaultUnits, initial, edit, name, signedIn }: Prop
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-4">
       <header className="flex items-center gap-3">
-        {step === 1 ? (
+        {shown === 1 ? (
           <Link href={edit ? "/app/me" : "/"} aria-label={edit ? "Back" : "Back to home"} className="grid size-10 place-items-center rounded-full hover:bg-mist">
             <Mark size={26} />
           </Link>
         ) : (
-          <button onClick={() => setStep(1)} aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-mist">
+          <button onClick={() => setStep(step === 2 ? 1 : 0)} aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-mist">
             <ArrowLeft size={22} />
           </button>
         )}
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist" aria-hidden="true">
-          <div className="h-full rounded-full bg-volt transition-all duration-500" style={{ width: step === 1 ? "50%" : "100%" }} />
+          <div className="h-full rounded-full bg-volt transition-all duration-500" style={{ width: `${(shown / total) * 100}%` }} />
         </div>
-        <span className="text-sm text-ink-3 tnum">{step}/2</span>
+        <span className="text-sm text-ink-3 tnum">{shown}/{total}</span>
       </header>
 
-      {step === 1 ? (
+      {step === 0 ? (
+        signedIn ? (
+          <>
+            <h1 className="mt-8 text-[32px] leading-tight">Your account</h1>
+            <p className="mt-2 text-ink-2">Google filled this in. Change anything you like.</p>
+            <div className="mt-6 flex items-center gap-3 rounded-2xl bg-mist p-4">
+              {photo && <Image src={photo} alt="" width={44} height={44} className="rounded-full" />}
+              <div className="min-w-0 text-sm">
+                <p className="text-ink-2">Signed in with Google</p>
+                <p className="truncate font-semibold">{email}</p>
+              </div>
+            </div>
+            <label className="mt-5 block">
+              <span className="text-sm font-medium text-ink-2">Name</span>
+              <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={60}
+                className="mt-1.5 block h-12 w-full rounded-xl border border-line bg-transparent px-3.5 text-lg outline-none transition focus:border-ink" />
+            </label>
+            <Footer>
+              <Button size="lg" className="w-full" onClick={() => setStep(1)}>Next: your goal</Button>
+            </Footer>
+          </>
+        ) : (
+          <>
+            <h1 className="mt-8 text-[32px] leading-tight">Create your account</h1>
+            <p className="mt-2 text-ink-2">Your plan stays saved and opens on any device.</p>
+            {authError && <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>}
+            <form action={continueWithGoogle.bind(null, "/start", false)} className="mt-8">
+              <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
+            </form>
+            <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>
+            <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
+              <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+            </div>
+            <Button size="lg" variant="ghost" className="w-full" onClick={() => setStep(1)}>Try 3 days without an account</Button>
+            <p className="mt-2 text-center text-xs text-ink-3">No card. You can save it with Google later.</p>
+          </>
+        )
+      ) : step === 1 ? (
         <>
           <h1 className="mt-8 text-[32px] leading-tight">
             {edit ? "Update your details" : firstName ? `Hi ${firstName}, what's your goal?` : "What's your goal?"}
           </h1>
           <p className="mt-2 text-ink-2">Every meal gets built around it.</p>
-          {!signedIn && !edit && (
-            <form action={continueWithGoogle.bind(null, "/app", true)} className="mt-3">
-              <button className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
-                Have an account? <GoogleLogo size={15} weight="bold" /> <span className="font-semibold underline">Continue with Google</span>
-              </button>
-            </form>
-          )}
 
           <fieldset className="mt-6 space-y-3">
             <legend className="sr-only">Goal</legend>
@@ -140,12 +177,6 @@ export function Onboarding({ defaultUnits, initial, edit, name, signedIn }: Prop
 
           <h2 className="mt-10 text-xl">About you</h2>
           <div className="mt-4 space-y-4">
-            <label className="block">
-              <span className="text-sm font-medium text-ink-2">Name</span>
-              <input value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" maxLength={60}
-                placeholder="Optional" className="mt-1.5 block h-12 w-full rounded-xl border border-line bg-transparent px-3.5 text-lg outline-none transition placeholder:text-ink-3 focus:border-ink" />
-              {signedIn && name && !edit && <span className="mt-1 block text-xs text-ink-3">From your Google account. Change it if you like.</span>}
-            </label>
             <Segmented legend="Sex (for the calorie maths)" name="sex" value={sex} onChange={setSex}
               options={[{ id: "male", label: "Male" }, { id: "female", label: "Female" }]} />
             <div className="grid grid-cols-2 gap-3">

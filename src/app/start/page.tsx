@@ -8,7 +8,8 @@ import { Onboarding, type Initial } from "./onboarding";
 export const metadata: Metadata = { title: "Build your plan" };
 
 export default async function StartPage({ searchParams }: PageProps<"/start">) {
-  const edit = (await searchParams).edit === "1";
+  const params = await searchParams;
+  const edit = params.edit === "1";
   const { supabase, user } = await currentUser();
   let initial: Initial | undefined;
   // Google's name fills the form; a name they already saved wins.
@@ -24,8 +25,10 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
   }
   // Vercel's country header; metric everywhere else (many non-US browsers say en-US).
   const us = !initial && (await headers()).get("x-vercel-ip-country") === "US";
+  const signedIn = !!user && !user.is_anonymous;
   return (
     <Onboarding defaultUnits={us ? "us" : "metric"} initial={initial} edit={edit && !!initial} name={name}
-      signedIn={!!user && !user.is_anonymous} />
+      signedIn={signedIn} email={signedIn ? user.email : undefined} photo={user?.user_metadata?.avatar_url}
+      authError={!!params.auth_error} />
   );
 }
