@@ -1,0 +1,62 @@
+/* Motion only for people who have not asked to reduce it. Everything is fully visible without it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Rise in while scrolling into view. Browsers without scroll timelines just show the content.
+     Ancestors of .reveal must not use overflow: hidden (it becomes the timeline); use overflow: clip. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation-name: rise;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+
+  /* Hero story: breakfast gets ticked, the day's bars fill, then the lunch reminder lands. */
+  .tick {
+    animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
+  }
+  .tick > svg {
+    animation: draw 0.35s ease-out 0.7s both;
+  }
+  .fill {
+    transform-origin: left;
+    animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+  }
+  .notify {
+    animation: drop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.5s both;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes grow {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -1rem;
+    scale: 0.96;
+  }
+}
