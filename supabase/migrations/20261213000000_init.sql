@@ -10,7 +10,6 @@ create table public.profiles (
   activity text not null default 'moderate' check (activity in ('low', 'moderate', 'high')),
   goal text not null check (goal in ('lose', 'lean', 'gain')),
   diet text not null check (diet in ('nonveg', 'egg', 'veg', 'vegan')),
-  cuisine text not null,
   allergies text[] not null default '{}',
   meal_times jsonb not null default '{"breakfast":"08:00","lunch":"13:00","snack":"17:00","dinner":"20:00"}',
   timezone text not null default 'UTC',
@@ -84,9 +83,9 @@ create policy "read own subscription" on public.subscriptions for select to auth
 
 -- Users can't give themselves a role or a longer trial.
 revoke insert, update on public.profiles from anon, authenticated;
-grant insert (id, name, sex, age, height_cm, weight_kg, activity, goal, diet, cuisine, allergies, meal_times, timezone)
+grant insert (id, name, sex, age, height_cm, weight_kg, activity, goal, diet, allergies, meal_times, timezone)
   on public.profiles to authenticated;
-grant update (name, sex, age, height_cm, weight_kg, activity, goal, diet, cuisine, allergies, meal_times, timezone)
+grant update (name, sex, age, height_cm, weight_kg, activity, goal, diet, allergies, meal_times, timezone)
   on public.profiles to authenticated;
 -- Subscriptions are written by the Stripe webhook only.
 revoke insert, update, delete on public.subscriptions from anon, authenticated;

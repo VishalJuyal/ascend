@@ -26,7 +26,7 @@ export async function createMonthPlan(
   const library =
     opts.library ??
     (await generateLibrary({
-      goal: profile.goal, diet: profile.diet, allergies: profile.allergies, cuisine: profile.cuisine,
+      goal: profile.goal, diet: profile.diet, allergies: profile.allergies,
       kcal: t.kcal, protein: t.protein, avoid: opts.avoid,
     }));
   const schedule = buildSchedule(counts(library), 30, Math.floor(Math.random() * 2 ** 31));

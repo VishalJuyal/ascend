@@ -8,7 +8,6 @@ import { Button, Mark } from "@/components/ui";
 import { FACTS } from "@/lib/facts";
 import { ALLERGIES, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
 import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, type Activity, type Goal, type Sex } from "@/lib/numbers";
-import { CUISINES, cuisineFromTimezone, type Cuisine } from "@/lib/profile";
 import { startPlan } from "./actions";
 
 const GOALS = [
@@ -20,10 +19,6 @@ const DIET_LABEL: Record<Diet, string> = { nonveg: "Everything", egg: "Veg + egg
 const ALLERGY_LABEL: Record<Allergy, string> = {
   peanut: "Peanuts", tree_nut: "Tree nuts", dairy: "Dairy", egg: "Eggs", gluten: "Gluten", soy: "Soy", fish: "Fish",
   shellfish: "Shellfish", sesame: "Sesame",
-};
-const CUISINE_LABEL: Record<Cuisine, string> = {
-  indian: "Indian", mediterranean: "Mediterranean", american: "American", east_asian: "East Asian", latin: "Latin",
-  middle_eastern: "Middle Eastern", mixed: "Mix it up",
 };
 const ACTIVITY = [
   { id: "low", label: "Mostly sitting" },
@@ -49,12 +44,8 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
   const [activity, setActivity] = useState<Activity>("moderate");
   const [diet, setDiet] = useState<Diet>("nonveg");
   const [allergies, setAllergies] = useState<Allergy[]>([]);
-  const [cuisine, setCuisine] = useState<Cuisine>("mixed");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-
-  // Step 2 isn't on screen yet, so picking a local cuisine after mount causes no flicker.
-  useEffect(() => setCuisine(cuisineFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone)), []);
 
   const ageN = num(age);
   const heightCm = units === "metric" ? num(cm) : cmFromFtIn(num(ft), num(inch || "0"));
@@ -73,7 +64,7 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
     setError("");
     startTransition(async () => {
       const res = await startPlan({
-        goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, cuisine,
+        goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
       if (res?.error) setError(res.error);
@@ -190,12 +181,6 @@ export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) 
                 onChange={() => setAllergies((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}>
                 {ALLERGY_LABEL[a]}
               </Chip>
-            ))}
-          </Group>
-
-          <Group legend="Food you like">
-            {(Object.keys(CUISINES) as Cuisine[]).map((c) => (
-              <Chip key={c} type="radio" name="cuisine" checked={cuisine === c} onChange={() => setCuisine(c)}>{CUISINE_LABEL[c]}</Chip>
             ))}
           </Group>
 

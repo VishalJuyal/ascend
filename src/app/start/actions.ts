@@ -24,7 +24,7 @@ export async function startPlan(raw: unknown): Promise<{ error: string }> {
     .from("profiles")
     .upsert({
       id: user.id, sex: p.sex, age: p.age, height_cm: p.heightCm, weight_kg: p.weightKg, activity: p.activity,
-      goal: p.goal, diet: p.diet, cuisine: p.cuisine, allergies: p.allergies, timezone: p.timezone,
+      goal: p.goal, diet: p.diet, allergies: p.allergies, timezone: p.timezone,
     })
     .select()
     .single();

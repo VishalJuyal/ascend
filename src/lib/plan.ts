@@ -2,7 +2,6 @@ import { z } from "zod";
 import { askJson } from "./ai";
 import { problems, type Allergy, type Diet } from "./food-rules";
 import { SLOTS, slotTargets, type Goal, type Slot } from "./numbers";
-import { CUISINES, type Cuisine } from "./profile";
 
 export const MealSchema = z.object({
   name: z.string(),
@@ -21,7 +20,6 @@ export type PlanInput = {
   goal: Goal;
   diet: Diet;
   allergies: Allergy[];
-  cuisine: Cuisine;
   kcal: number;
   protein: number;
   avoid?: string[]; // last month's dishes
@@ -39,13 +37,13 @@ const DIET_TEXT: Record<Diet, string> = {
 const ALLERGY_TEXT: Record<Allergy, string> = {
   peanut: "peanuts (incl. peanut oil, groundnut)",
   tree_nut: "tree nuts (almonds, cashews, walnuts, pistachios, etc.)",
-  dairy: "dairy (milk, paneer, cheese, curd, yogurt, ghee, butter, cream, whey)",
+  dairy: "dairy (milk, cheese, yogurt, butter, cream, whey, ghee)",
   egg: "eggs (incl. mayonnaise)",
-  gluten: "gluten (wheat, atta, maida, suji, rava, barley, rye, regular oats, bread, pasta, soy sauce)",
-  soy: "soy (tofu, soya chunks, soy sauce, edamame, tempeh)",
+  gluten: "gluten (wheat, barley, rye, regular oats, bread, pasta, couscous, soy sauce)",
+  soy: "soy (tofu, soy milk, soy sauce, edamame, tempeh)",
   fish: "fish",
   shellfish: "shellfish (prawns, shrimp, crab, squid)",
-  sesame: "sesame (til, tahini, hummus)",
+  sesame: "sesame (tahini, hummus, sesame oil)",
 };
 const GOAL_TEXT: Record<Goal, string> = {
   lose: "lose fat while keeping muscle: filling, high protein, lots of vegetables",
@@ -54,10 +52,10 @@ const GOAL_TEXT: Record<Goal, string> = {
 };
 // Each slot gets its own style so parallel calls don't all return the same few dishes.
 const SLOT_TEXT: Record<Slot, string> = {
-  breakfast: "breakfast (breakfast-style dishes only; no rice or curries)",
-  lunch: "lunch (a full plate: protein, a grain or bread, vegetables)",
-  snack: "snack (no-cook or 5 minutes: fruit, curd or yogurt, sprouts, roasted chana, boiled eggs, shakes; no omelettes, bhurji or full meals)",
-  dinner: "dinner (lighter than lunch: soups, stir-fries, grills, salads or light curries with plenty of vegetables)",
+  breakfast: "breakfast (breakfast-style dishes: eggs, oats, yogurt bowls, toast, smoothies, pancakes)",
+  lunch: "lunch (a full plate: protein, a grain or potato, vegetables)",
+  snack: "snack (no-cook or 5 minutes: fruit, yogurt, boiled eggs, hummus and vegetables, cottage cheese, a shake; never a full meal)",
+  dinner: "dinner (lighter than lunch: soups, stir-fries, grills, salads or sheet-pan dishes with plenty of vegetables)",
 };
 
 function prompt(slot: Slot, n: number, p: PlanInput, avoid: string[], rejected: string[]) {
@@ -65,7 +63,7 @@ function prompt(slot: Slot, n: number, p: PlanInput, avoid: string[], rejected: 
   return [
     `Create ${n} different ${SLOT_TEXT[slot]} recipes for one person.`,
     `- Diet: ${DIET_TEXT[p.diet]}.`,
-    `- Cuisine: ${CUISINES[p.cuisine]}.`,
+    "- Universal everyday dishes anyone can cook from a normal supermarket anywhere in the world. No dishes tied to one regional cuisine (no roti, dal, dosa, kimchi stew and the like).",
     p.allergies.length ? `- Allergies, never use: ${p.allergies.map((a) => ALLERGY_TEXT[a]).join("; ")}.` : "",
     `- Each one about ${t.kcal} kcal with at least ${t.protein} g protein. Goal: ${GOAL_TEXT[p.goal]}.`,
     "- Everyday grocery ingredients with metric quantities (g, ml, tbsp, pieces). 3 to 6 short steps. Realistic prep minutes.",
@@ -73,7 +71,7 @@ function prompt(slot: Slot, n: number, p: PlanInput, avoid: string[], rejected: 
     `- Make them clearly different from each other${avoid.length ? ` and from: ${avoid.join("; ")}` : ""}.`,
     rejected.length ? `- These broke the rules above, do not repeat them: ${rejected.join("; ")}.` : "",
     "- Vary the main protein: no single protein source in more than 2 of them.",
-    "- Use the dish's common name, like 'Rajma chawal' or 'Masala omelette' (max 5 words, no stacked adjectives).",
+    "- Use the dish's common name, like 'Greek yogurt bowl' or 'Lentil soup', in sentence case (max 5 words, no stacked adjectives).",
   ]
     .filter(Boolean)
     .join("\n");

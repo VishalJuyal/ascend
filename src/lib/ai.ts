@@ -5,7 +5,8 @@ const MODELS = ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5"];
 
 // One structured-JSON call. The schema is both the response format and the validator.
 export async function askJson<T>(prompt: string, schema: z.ZodType<T>, name: string): Promise<T> {
-  const { $schema: _drop, ...jsonSchema } = z.toJSONSchema(schema) as Record<string, unknown>;
+  const jsonSchema = z.toJSONSchema(schema) as Record<string, unknown>;
+  delete jsonSchema.$schema; // some providers reject the meta key
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {

@@ -5,7 +5,7 @@ const dish = (name: string, ...items: string[]): Meal => ({
   name, kcal: 450, protein_g: 30, carbs_g: 45, fat_g: 16, prep_min: 15,
   ingredients: items.map((item) => ({ item, qty: "100 g" })), steps: ["Cook."],
 });
-const input: PlanInput = { goal: "lose", diet: "veg", allergies: ["peanut"], cuisine: "indian", kcal: 2000, protein: 150 };
+const input: PlanInput = { goal: "lose", diet: "veg", allergies: ["peanut"], kcal: 2000, protein: 150 };
 
 describe("plan generation", () => {
   it("drops unsafe dishes and asks again with the reasons", async () => {
