@@ -1,35 +1,39 @@
-import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { Paywall } from "@/components/paywall";
+import { Refresh } from "@/components/refresh";
 import { Today } from "@/components/today";
-import type { MonthPlan } from "@/lib/month";
-import type { Slot } from "@/lib/numbers";
-import type { Profile } from "@/lib/profile";
-import { currentUser } from "@/lib/supabase/server";
-import { addDays, daysBetween, localDate, trial } from "@/lib/time";
+import { appData } from "@/lib/app-data";
+import { trialStats } from "@/lib/progress";
 import { swapMeal, toggleMeal } from "./actions";
 
-export default async function TodayPage() {
-  const { supabase, user } = await currentUser();
-  if (!user) redirect("/start");
-  const [{ data: profile }, { data: plan }, { data: sub }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
-    supabase.from("month_plans").select("*").order("starts_on", { ascending: false }).limit(1).maybeSingle<MonthPlan>(),
-    supabase.from("subscriptions").select("status").maybeSingle<{ status: string }>(),
-  ]);
-  if (!profile || !plan) redirect("/start");
+export default async function TodayPage({ searchParams }: PageProps<"/app">) {
+  const { profile, plan, eaten, today, access } = await appData();
+  const upgraded = (await searchParams).upgraded === "1";
 
-  const today = daysBetween(plan.starts_on, localDate(profile.timezone));
-  const { data: logs } = await supabase
-    .from("meal_logs")
-    .select("day, slot")
-    .gte("day", plan.starts_on)
-    .lte("day", addDays(plan.starts_on, 29));
-  const eaten: Record<number, Slot[]> = {};
-  for (const l of logs ?? []) (eaten[daysBetween(plan.starts_on, l.day)] ??= []).push(l.slot as Slot);
-
-  const paid = sub?.status === "active" || sub?.status === "trialing";
-  const t = trial(profile.trial_started_at);
+  const waiting = upgraded && !access.paid && (
+    <p role="status" className="mb-5 rounded-2xl bg-mist px-4 py-3 text-sm">
+      Confirming your payment… <Refresh />
+    </p>
+  );
+  if (access.locked) {
+    const currency = (await headers()).get("x-vercel-ip-country") === "IN" ? "inr" : "usd";
+    return (
+      <>
+        {waiting}
+        <Paywall currency={currency} trialOver stats={trialStats(plan, eaten)} />
+      </>
+    );
+  }
   return (
-    <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten}
-      trialLeft={paid ? null : t.active ? 4 - t.day : 0} actions={{ toggleMeal, swapMeal }} />
+    <>
+      {waiting}
+      {upgraded && access.paid && (
+        <p role="status" className="mb-5 rounded-2xl bg-volt px-4 py-3 text-sm font-medium">
+          You&apos;re in. Your plan, reminders and squat checks are unlocked.
+        </p>
+      )}
+      <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten}
+        trialLeft={access.paid ? null : access.trialDaysLeft} actions={{ toggleMeal, swapMeal }} />
+    </>
   );
 }

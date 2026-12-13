@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowsClockwise, CaretDown, Check, Clock } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CountUp } from "@/components/count-up";
 import type { MonthPlan } from "@/lib/month";
@@ -87,9 +88,9 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
           </h1>
         </div>
         {trialLeft != null && (
-          <span className="mt-1 rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-2">
+          <Link href="/app/upgrade" className="mt-1 rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-line">
             Free trial · {trialLeft} {trialLeft === 1 ? "day" : "days"} left
-          </span>
+          </Link>
         )}
       </header>
 

@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { access, price } from "./plans";
+
+const start = "2026-12-13T10:00:00Z";
+const day = (n: number) => new Date(Date.parse(start) + n * 86_400_000);
+
+describe("access", () => {
+  it("free for 3 days, then locked", () => {
+    expect(access(start, null, day(0))).toMatchObject({ locked: false, trialActive: true, trialDaysLeft: 3 });
+    expect(access(start, null, day(2.5))).toMatchObject({ locked: false, trialDaysLeft: 1 });
+    expect(access(start, null, day(3))).toMatchObject({ locked: true, trialDaysLeft: 0 });
+  });
+
+  it("a live subscription unlocks and sets call limits", () => {
+    const coach = { plan: "coach_monthly", status: "active", current_period_end: null };
+    expect(access(start, coach, day(10))).toMatchObject({ locked: false, paid: true, plan: "coach_monthly", callsPerMonth: 4 });
+    expect(access(start, { ...coach, plan: "max_monthly", status: "past_due" }, day(10)).callsPerMonth).toBe(10);
+  });
+
+  it("cancelled or unknown plans don't unlock", () => {
+    expect(access(start, { plan: "pro_monthly", status: "canceled", current_period_end: null }, day(10)).locked).toBe(true);
+    expect(access(start, { plan: "free_forever", status: "active", current_period_end: null }, day(10)).locked).toBe(true);
+  });
+
+  it("formats prices per currency", () => {
+    expect(price("pro_yearly", "usd")).toBe("$59.99");
+    expect(price("max_monthly", "inr")).toBe("₹4,499");
+  });
+});
