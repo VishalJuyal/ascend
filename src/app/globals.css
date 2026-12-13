@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/* Three colours: paper white, ink, volt. Greys are ink tints. Volt is only for actions and progress. */
+@theme {
+  --color-paper: #ffffff;
+  --color-mist: #f6f7f5;
+  --color-line: #e6e8e3;
+  --color-ink: #14161a;
+  --color-ink-2: #5b6068;
+  --color-ink-3: #8b9097;
+  --color-volt: #c6f432;
+  --color-volt-deep: #a8d61a;
+  --color-alert: #c2410c;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-paper);
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    font-stretch: 112.5%;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-volt);
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Skeleton shimmer for loading states */
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-mist) 25%, var(--color-line) 50%, var(--color-mist) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 12px;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@utility animate-pop {
+  animation: pop 0.35s var(--ease-spring);
+}

@@ -1,0 +1,332 @@
+"use client";
+
+import { ArrowLeft, Barbell, Check, CircleNotch, Fire, Lightning } from "@phosphor-icons/react";
+import Link from "next/link";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { CountUp } from "@/components/count-up";
+import { Button, Mark } from "@/components/ui";
+import { FACTS } from "@/lib/facts";
+import { ALLERGIES, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
+import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, type Activity, type Goal, type Sex } from "@/lib/numbers";
+import { CUISINES, cuisineFromTimezone, type Cuisine } from "@/lib/profile";
+import { startPlan } from "./actions";
+
+const GOALS = [
+  { id: "lose", title: "Lose fat", line: "Drop fat, keep your muscle", Icon: Fire },
+  { id: "lean", title: "Get lean", line: "Tone up and see definition", Icon: Lightning },
+  { id: "gain", title: "Build muscle", line: "Get bigger and stronger", Icon: Barbell },
+] as const;
+const DIET_LABEL: Record<Diet, string> = { nonveg: "Everything", egg: "Veg + eggs", veg: "Vegetarian", vegan: "Vegan" };
+const ALLERGY_LABEL: Record<Allergy, string> = {
+  peanut: "Peanuts", tree_nut: "Tree nuts", dairy: "Dairy", egg: "Eggs", gluten: "Gluten", soy: "Soy", fish: "Fish",
+  shellfish: "Shellfish", sesame: "Sesame",
+};
+const CUISINE_LABEL: Record<Cuisine, string> = {
+  indian: "Indian", mediterranean: "Mediterranean", american: "American", east_asian: "East Asian", latin: "Latin",
+  middle_eastern: "Middle Eastern", mixed: "Mix it up",
+};
+const ACTIVITY = [
+  { id: "low", label: "Mostly sitting" },
+  { id: "moderate", label: "On my feet" },
+  { id: "high", label: "Very active" },
+] as const;
+const BUILD_STEPS = ["Your numbers", "Breakfasts", "Lunches", "Snacks", "Dinners", "Allergy check", "30-day schedule"];
+
+const num = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(",", ".")));
+const within = (n: number, lo: number, hi: number) => n >= lo && n <= hi;
+
+export function Onboarding({ defaultUnits }: { defaultUnits: "metric" | "us" }) {
+  const [step, setStep] = useState<1 | 2>(1);
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [sex, setSex] = useState<Sex | null>(null);
+  const [units, setUnits] = useState(defaultUnits);
+  const [age, setAge] = useState("");
+  const [cm, setCm] = useState("");
+  const [ft, setFt] = useState("");
+  const [inch, setInch] = useState("");
+  const [kg, setKg] = useState("");
+  const [lb, setLb] = useState("");
+  const [activity, setActivity] = useState<Activity>("moderate");
+  const [diet, setDiet] = useState<Diet>("nonveg");
+  const [allergies, setAllergies] = useState<Allergy[]>([]);
+  const [cuisine, setCuisine] = useState<Cuisine>("mixed");
+  const [error, setError] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  // Step 2 isn't on screen yet, so picking a local cuisine after mount causes no flicker.
+  useEffect(() => setCuisine(cuisineFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone)), []);
+
+  const ageN = num(age);
+  const heightCm = units === "metric" ? num(cm) : cmFromFtIn(num(ft), num(inch || "0"));
+  const weightKg = units === "metric" ? num(kg) : kgFromLb(num(lb));
+  const ok = {
+    age: Number.isInteger(ageN) && within(ageN, 18, 100),
+    height: within(heightCm, 120, 230),
+    weight: within(weightKg, 35, 250),
+  };
+  const bodyReady = sex && ok.age && ok.height && ok.weight;
+  const body = bodyReady ? { sex, age: ageN, heightCm, weightKg, activity } : null;
+  const t = body && goal ? targets(body, goal) : null;
+  const b = body ? bmi(heightCm, weightKg) : null;
+
+  function submit() {
+    setError("");
+    startTransition(async () => {
+      const res = await startPlan({
+        goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, cuisine,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      if (res?.error) setError(res.error);
+    });
+  }
+
+  if (pending) return <Building kcal={t?.kcal} protein={t?.protein} />;
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-32 pt-4">
+      <header className="flex items-center gap-3">
+        {step === 1 ? (
+          <Link href="/" aria-label="Back to home" className="grid size-10 place-items-center rounded-full hover:bg-mist">
+            <Mark size={26} />
+          </Link>
+        ) : (
+          <button onClick={() => setStep(1)} aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-mist">
+            <ArrowLeft size={22} />
+          </button>
+        )}
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+          <div className="h-full rounded-full bg-volt transition-all duration-500" style={{ width: step === 1 ? "50%" : "100%" }} />
+        </div>
+        <span className="text-sm text-ink-3 tnum">{step}/2</span>
+      </header>
+
+      {step === 1 ? (
+        <>
+          <h1 className="mt-8 text-[32px] leading-tight">What&apos;s your goal?</h1>
+          <p className="mt-2 text-ink-2">Every meal gets built around it.</p>
+
+          <fieldset className="mt-6 space-y-3">
+            <legend className="sr-only">Goal</legend>
+            {GOALS.map(({ id, title, line, Icon }) => (
+              <label key={id} className="group block cursor-pointer">
+                <input type="radio" name="goal" checked={goal === id} onChange={() => setGoal(id)} className="sr-only" />
+                <span className="flex items-center gap-4 rounded-2xl border-2 border-line p-4 transition group-has-checked:border-ink group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-2 group-has-focus-visible:outline-ink active:scale-[0.99]">
+                  <span className="grid size-11 place-items-center rounded-xl bg-mist transition group-has-checked:bg-volt">
+                    <Icon size={24} weight={goal === id ? "fill" : "regular"} />
+                  </span>
+                  <span className="flex-1">
+                    <span className="block font-semibold">{title}</span>
+                    <span className="block text-sm text-ink-2">{line}</span>
+                  </span>
+                  <span className="grid size-6 place-items-center rounded-full border-2 border-line transition group-has-checked:border-ink group-has-checked:bg-ink">
+                    <Check size={14} weight="bold" className="text-paper opacity-0 group-has-checked:opacity-100" />
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          <h2 className="mt-10 text-xl">About you</h2>
+          <div className="mt-4 space-y-4">
+            <Segmented legend="Sex (for the calorie maths)" name="sex" value={sex} onChange={setSex}
+              options={[{ id: "male", label: "Male" }, { id: "female", label: "Female" }]} />
+            <div className="grid grid-cols-2 gap-3">
+              <NumField label="Age" unit="years" value={age} onChange={setAge} bad={age !== "" && !ok.age} hint="18 to 100" />
+              <Segmented legend="Units" name="units" value={units} onChange={setUnits}
+                options={[{ id: "metric", label: "cm·kg" }, { id: "us", label: "ft·lb" }]} />
+            </div>
+            {units === "metric" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <NumField label="Height" unit="cm" value={cm} onChange={setCm} bad={cm !== "" && !ok.height} hint="120 to 230 cm" />
+                <NumField label="Weight" unit="kg" value={kg} onChange={setKg} bad={kg !== "" && !ok.weight} hint="35 to 250 kg" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                <NumField label="Height" unit="ft" value={ft} onChange={setFt} bad={ft !== "" && !ok.height} hint="4 to 7 ft" />
+                <NumField label={<><span aria-hidden="true">&nbsp;</span><span className="sr-only">Height, inches</span></>} unit="in" value={inch} onChange={setInch} />
+                <NumField label="Weight" unit="lb" value={lb} onChange={setLb} bad={lb !== "" && !ok.weight} hint="77 to 550 lb" />
+              </div>
+            )}
+          </div>
+
+          {t && b && (
+            <section aria-live="polite" className="mt-6 rounded-3xl bg-ink p-5 text-paper">
+              <p className="text-sm text-paper/60">Your daily target</p>
+              <p className="mt-1 flex items-baseline gap-2">
+                <span className="text-5xl font-extrabold tracking-tight text-volt tnum [font-stretch:112.5%]">
+                  <CountUp value={t.kcal} />
+                </span>
+                <span className="text-paper/80">kcal</span>
+              </p>
+              <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-paper/10 pt-4 text-sm">
+                <Stat label="Protein" value={<><CountUp value={t.protein} /> g</>} />
+                <Stat label="BMI" value={<CountUp value={b} decimals={1} />} sub={bmiBand(b)} />
+                <Stat label="Maintenance" value={<CountUp value={t.maintain} />} sub="kcal" />
+              </dl>
+              {t.floored && <p className="mt-3 text-xs text-paper/60">We kept you at a safe minimum. Faster isn&apos;t better here.</p>}
+            </section>
+          )}
+
+          <Footer>
+            <Button size="lg" className="w-full" disabled={!t} onClick={() => setStep(2)}>
+              {t ? "Next: your food" : goal ? "Add your details" : "Pick a goal"}
+            </Button>
+          </Footer>
+        </>
+      ) : (
+        <>
+          <h1 className="mt-8 text-[32px] leading-tight">What do you eat?</h1>
+          <p className="mt-2 text-ink-2">So the plan is food you&apos;ll actually cook.</p>
+
+          <Group legend="Diet">
+            {DIETS.map((d) => (
+              <Chip key={d} type="radio" name="diet" checked={diet === d} onChange={() => setDiet(d)}>{DIET_LABEL[d]}</Chip>
+            ))}
+          </Group>
+
+          <Group legend="Allergies" note="Every dish is checked by code before you see it, not just by the AI.">
+            {ALLERGIES.map((a) => (
+              <Chip key={a} type="checkbox" name="allergies" checked={allergies.includes(a)}
+                onChange={() => setAllergies((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}>
+                {ALLERGY_LABEL[a]}
+              </Chip>
+            ))}
+          </Group>
+
+          <Group legend="Food you like">
+            {(Object.keys(CUISINES) as Cuisine[]).map((c) => (
+              <Chip key={c} type="radio" name="cuisine" checked={cuisine === c} onChange={() => setCuisine(c)}>{CUISINE_LABEL[c]}</Chip>
+            ))}
+          </Group>
+
+          <div className="mt-7">
+            <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
+          </div>
+
+          {t && (
+            <p className="mt-6 rounded-2xl bg-mist px-4 py-3 text-sm text-ink-2">
+              Target: <strong className="text-ink tnum"><CountUp value={t.kcal} /> kcal</strong> and{" "}
+              <strong className="text-ink tnum"><CountUp value={t.protein} /> g protein</strong> a day.
+            </p>
+          )}
+
+          <Footer>
+            {error && <p role="alert" className="mb-3 text-center text-sm text-alert">{error}</p>}
+            <Button size="lg" className="w-full" disabled={!t} onClick={submit}>Build my plan</Button>
+            <p className="mt-2 text-center text-xs text-ink-3">3 days free · no card · 18+</p>
+          </Footer>
+        </>
+      )}
+    </main>
+  );
+}
+
+function Building({ kcal, protein }: { kcal?: number; protein?: number }) {
+  const [i, setI] = useState(0);
+  const [fact, setFact] = useState(0);
+  useEffect(() => {
+    // Rough pacing of the real work (4 AI calls in parallel, then code checks); the last step waits for the server.
+    const a = setInterval(() => setI((x) => Math.min(x + 1, BUILD_STEPS.length - 1)), 1700);
+    const f = setInterval(() => setFact((x) => (x + 1) % FACTS.length), 6000);
+    return () => (clearInterval(a), clearInterval(f));
+  }, []);
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 py-10" aria-busy="true">
+      <Mark size={40} />
+      <h1 className="mt-6 text-[32px] leading-tight">Building your month of meals</h1>
+      {kcal && <p className="mt-2 text-ink-2 tnum">{kcal.toLocaleString("en-US")} kcal · {protein} g protein a day</p>}
+      <ol className="mt-8 space-y-3" aria-live="polite">
+        {BUILD_STEPS.map((s, k) => (
+          <li key={s} className={`flex items-center gap-3 transition ${k > i ? "text-ink-3" : ""}`}>
+            <span className={`grid size-7 place-items-center rounded-full ${k < i ? "bg-volt" : "bg-mist"}`}>
+              {k < i ? <Check size={14} weight="bold" /> : k === i ? <CircleNotch size={16} className="animate-spin" /> : null}
+            </span>
+            {s}
+          </li>
+        ))}
+      </ol>
+      <figure className="mt-auto rounded-2xl bg-mist p-5">
+        <blockquote className="text-[15px] leading-relaxed">{FACTS[fact].text}</blockquote>
+        <figcaption className="mt-2 text-xs text-ink-3">{FACTS[fact].source}</figcaption>
+      </figure>
+    </main>
+  );
+}
+
+function Footer({ children }: { children: ReactNode }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 bg-gradient-to-t from-paper from-70% to-transparent pb-[max(1rem,env(safe-area-inset-bottom))] pt-8">
+      <div className="mx-auto max-w-md px-5">{children}</div>
+    </div>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+  return (
+    <div>
+      <dt className="text-paper/60">{label}</dt>
+      <dd className="mt-0.5 text-lg font-bold tnum">{value}</dd>
+      {sub && <dd className="text-xs text-paper/60">{sub}</dd>}
+    </div>
+  );
+}
+
+function Group({ legend, note, children }: { legend: string; note?: string; children: ReactNode }) {
+  return (
+    <fieldset className="mt-7">
+      <legend className="text-sm font-medium text-ink-2">{legend}</legend>
+      <div className="mt-2.5 flex flex-wrap gap-2">{children}</div>
+      {note && <p className="mt-2 text-xs text-ink-3">{note}</p>}
+    </fieldset>
+  );
+}
+
+function Chip(p: { type: "radio" | "checkbox"; name: string; checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <label className="cursor-pointer">
+      <input type={p.type} name={p.name} checked={p.checked} onChange={p.onChange} className="peer sr-only" />
+      <span className="inline-flex h-10 items-center rounded-full border border-line px-4 text-[15px] transition active:scale-95 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">
+        {p.children}
+      </span>
+    </label>
+  );
+}
+
+function Segmented<T extends string>(p: {
+  legend: string;
+  name: string;
+  value: T | null;
+  options: readonly { id: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium text-ink-2">{p.legend}</legend>
+      <div className="mt-1.5 grid auto-cols-fr grid-flow-col gap-1 rounded-full bg-mist p-1">
+        {p.options.map((o) => (
+          <label key={o.id} className="cursor-pointer">
+            <input type="radio" name={p.name} checked={p.value === o.id} onChange={() => p.onChange(o.id)} className="peer sr-only" />
+            <span className="flex h-10 items-center justify-center rounded-full px-2 text-center text-[14px] leading-tight text-ink-2 transition peer-checked:bg-paper peer-checked:font-semibold peer-checked:text-ink peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-ink">
+              {o.label}
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function NumField(p: { label: ReactNode; unit: string; value: string; onChange: (v: string) => void; bad?: boolean; hint?: string }) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium text-ink-2">{p.label}</span>
+      <span className={`mt-1.5 flex h-12 items-center rounded-xl border px-3.5 transition focus-within:border-ink ${p.bad ? "border-alert" : "border-line"}`}>
+        <input inputMode="decimal" autoComplete="off" value={p.value} aria-invalid={p.bad || undefined}
+          onChange={(e) => p.onChange(e.target.value.replace(/[^\d.,]/g, ""))}
+          className="w-full min-w-0 bg-transparent text-lg tnum outline-none" />
+        <span className="text-sm text-ink-3">{p.unit}</span>
+      </span>
+      {p.bad && p.hint && <span className="mt-1 block text-xs text-alert">{p.hint}</span>}
+    </label>
+  );
+}

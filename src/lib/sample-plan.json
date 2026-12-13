@@ -1,0 +1,1659 @@
+{
+ "body": {
+  "sex": "male",
+  "age": 28,
+  "heightCm": 175,
+  "weightKg": 80,
+  "activity": "moderate"
+ },
+ "goal": "lose",
+ "targets": {
+  "maintain": 2726,
+  "kcal": 2180,
+  "protein": 153,
+  "fat": 65,
+  "carbs": 246,
+  "floored": false
+ },
+ "library": {
+  "breakfast": [
+   {
+    "name": "Masala omelette with spinach",
+    "kcal": 560,
+    "protein_g": 40,
+    "carbs_g": 28,
+    "fat_g": 30,
+    "prep_min": 15,
+    "ingredients": [
+     {
+      "item": "eggs",
+      "qty": "4 pieces"
+     },
+     {
+      "item": "spinach, chopped",
+      "qty": "100 g"
+     },
+     {
+      "item": "onion, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "tomato, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "paneer, crumbled",
+      "qty": "40 g"
+     },
+     {
+      "item": "ghee",
+      "qty": "10 g"
+     },
+     {
+      "item": "green chilli, chopped",
+      "qty": "1 piece"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Whisk the eggs with turmeric, salt and green chilli.",
+     "Heat ghee in a pan and saute onion and tomato for 2 minutes.",
+     "Add spinach and cook until wilted.",
+     "Pour in the eggs, scatter paneer, and cook covered on low heat for 5 minutes.",
+     "Fold and serve hot."
+    ]
+   },
+   {
+    "name": "Paneer bhurji with peas",
+    "kcal": 555,
+    "protein_g": 39,
+    "carbs_g": 24,
+    "fat_g": 33,
+    "prep_min": 15,
+    "ingredients": [
+     {
+      "item": "paneer, crumbled",
+      "qty": "150 g"
+     },
+     {
+      "item": "green peas",
+      "qty": "80 g"
+     },
+     {
+      "item": "onion, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "tomato, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "ghee",
+      "qty": "8 g"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Heat ghee, add cumin seeds and let them splutter.",
+     "Saute onion until golden, then add tomato, turmeric and salt.",
+     "Add peas and cook for 3 minutes.",
+     "Add crumbled paneer and garam masala, mix and cook for 2 minutes.",
+     "Serve warm."
+    ]
+   },
+   {
+    "name": "Moong dal chilla",
+    "kcal": 550,
+    "protein_g": 38,
+    "carbs_g": 52,
+    "fat_g": 22,
+    "prep_min": 20,
+    "ingredients": [
+     {
+      "item": "moong dal, soaked",
+      "qty": "80 g"
+     },
+     {
+      "item": "paneer, grated",
+      "qty": "60 g"
+     },
+     {
+      "item": "onion, chopped",
+      "qty": "40 g"
+     },
+     {
+      "item": "carrot, grated",
+      "qty": "40 g"
+     },
+     {
+      "item": "coriander leaves",
+      "qty": "10 g"
+     },
+     {
+      "item": "oil",
+      "qty": "8 g"
+     },
+     {
+      "item": "green chilli, chopped",
+      "qty": "1 piece"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Grind soaked moong dal with green chilli, salt and water into a batter.",
+     "Mix in onion, carrot and coriander.",
+     "Spread a ladle of batter on a hot oiled tawa and cook both sides.",
+     "Fill with grated paneer, fold and serve."
+    ]
+   },
+   {
+    "name": "Vegetable upma with eggs",
+    "kcal": 555,
+    "protein_g": 39,
+    "carbs_g": 50,
+    "fat_g": 24,
+    "prep_min": 20,
+    "ingredients": [
+     {
+      "item": "semolina (rava)",
+      "qty": "60 g"
+     },
+     {
+      "item": "eggs",
+      "qty": "3 pieces"
+     },
+     {
+      "item": "carrot, diced",
+      "qty": "50 g"
+     },
+     {
+      "item": "green peas",
+      "qty": "50 g"
+     },
+     {
+      "item": "beans, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "onion, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "oil",
+      "qty": "10 g"
+     },
+     {
+      "item": "mustard seeds",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "curry leaves",
+      "qty": "6 pieces"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Dry roast semolina until fragrant and set aside.",
+     "Heat oil, add mustard seeds and curry leaves, then saute onion and vegetables for 4 minutes.",
+     "Add 150 ml water and salt, bring to a boil.",
+     "Stir in semolina, cook until thick, then push to one side.",
+     "Scramble eggs in the same pan and mix through."
+    ]
+   },
+   {
+    "name": "Besan chilla with eggs",
+    "kcal": 550,
+    "protein_g": 38,
+    "carbs_g": 40,
+    "fat_g": 26,
+    "prep_min": 15,
+    "ingredients": [
+     {
+      "item": "besan (gram flour)",
+      "qty": "60 g"
+     },
+     {
+      "item": "eggs",
+      "qty": "3 pieces"
+     },
+     {
+      "item": "onion, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "tomato, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "spinach, chopped",
+      "qty": "50 g"
+     },
+     {
+      "item": "oil",
+      "qty": "8 g"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Mix besan, turmeric, salt and water into a smooth batter.",
+     "Stir in onion, tomato and spinach.",
+     "Cook a ladle of batter on an oiled tawa until golden on both sides.",
+     "Scramble the eggs separately and fold into the chilla.",
+     "Serve hot."
+    ]
+   },
+   {
+    "name": "Sprouted moong salad with eggs",
+    "kcal": 555,
+    "protein_g": 40,
+    "carbs_g": 45,
+    "fat_g": 23,
+    "prep_min": 12,
+    "ingredients": [
+     {
+      "item": "sprouted moong",
+      "qty": "120 g"
+     },
+     {
+      "item": "eggs, boiled",
+      "qty": "3 pieces"
+     },
+     {
+      "item": "cucumber, diced",
+      "qty": "80 g"
+     },
+     {
+      "item": "tomato, diced",
+      "qty": "60 g"
+     },
+     {
+      "item": "onion, chopped",
+      "qty": "40 g"
+     },
+     {
+      "item": "lemon juice",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "8 g"
+     },
+     {
+      "item": "chaat masala",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Steam sprouted moong for 4 minutes and cool.",
+     "Chop boiled eggs.",
+     "Toss moong with cucumber, tomato and onion.",
+     "Add lemon juice, olive oil, chaat masala and salt.",
+     "Top with eggs and serve."
+    ]
+   },
+   {
+    "name": "Oats khichdi with curd",
+    "kcal": 555,
+    "protein_g": 38,
+    "carbs_g": 55,
+    "fat_g": 21,
+    "prep_min": 18,
+    "ingredients": [
+     {
+      "item": "rolled oats",
+      "qty": "60 g"
+     },
+     {
+      "item": "moong dal",
+      "qty": "40 g"
+     },
+     {
+      "item": "curd (yogurt)",
+      "qty": "150 g"
+     },
+     {
+      "item": "carrot, diced",
+      "qty": "50 g"
+     },
+     {
+      "item": "green peas",
+      "qty": "50 g"
+     },
+     {
+      "item": "ghee",
+      "qty": "8 g"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Heat ghee, add cumin seeds, then saute carrot and peas for 3 minutes.",
+     "Add oats, moong dal, turmeric, salt and 300 ml water.",
+     "Cook covered for 8 minutes until soft.",
+     "Serve with curd on the side."
+    ]
+   }
+  ],
+  "lunch": [
+   {
+    "name": "Paneer Bhurji with Roti",
+    "kcal": 760,
+    "protein_g": 54,
+    "carbs_g": 65,
+    "fat_g": 38,
+    "prep_min": 25,
+    "ingredients": [
+     {
+      "item": "paneer",
+      "qty": "150g"
+     },
+     {
+      "item": "whole wheat roti",
+      "qty": "2 pieces"
+     },
+     {
+      "item": "onion",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "green bell pepper",
+      "qty": "1/2 cup chopped (75g)"
+     },
+     {
+      "item": "green peas",
+      "qty": "1/2 cup (75g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "2 tsp"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     }
+    ],
+    "steps": [
+     "Heat oil in a pan, sauté onion until golden. Add ginger-garlic paste and cook 1 min.",
+     "Add tomato, bell pepper, peas, and spices. Cook until vegetables soften, about 5 min.",
+     "Crumble paneer into the pan, mix well, and cook for 2-3 min.",
+     "Garnish with cilantro and serve hot with roti."
+    ]
+   },
+   {
+    "name": "Rajma Chawal",
+    "kcal": 760,
+    "protein_g": 55,
+    "carbs_g": 120,
+    "fat_g": 12,
+    "prep_min": 30,
+    "ingredients": [
+     {
+      "item": "dried red kidney beans",
+      "qty": "80g (soaked overnight)"
+     },
+     {
+      "item": "basmati rice",
+      "qty": "60g (raw)"
+     },
+     {
+      "item": "onion",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "2 medium (200g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     },
+     {
+      "item": "spinach",
+      "qty": "1 cup chopped (30g)"
+     }
+    ],
+    "steps": [
+     "Pressure cook soaked kidney beans with water and salt until soft (about 15 min).",
+     "Meanwhile, cook rice: rinse, boil with 120ml water until done.",
+     "Heat oil, add cumin, onion, ginger-garlic paste, and sauté. Add tomato and spices, cook until oil separates.",
+     "Add cooked beans with some water, simmer 10 min. Stir in spinach and cook 2 min.",
+     "Serve beans over rice, garnished with cilantro."
+    ]
+   },
+   {
+    "name": "Masala Omelette with Paratha",
+    "kcal": 760,
+    "protein_g": 54,
+    "carbs_g": 60,
+    "fat_g": 38,
+    "prep_min": 20,
+    "ingredients": [
+     {
+      "item": "eggs",
+      "qty": "4 large"
+     },
+     {
+      "item": "whole wheat paratha",
+      "qty": "2 pieces (60g each)"
+     },
+     {
+      "item": "onion",
+      "qty": "1 small (50g), chopped"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 small (50g), chopped"
+     },
+     {
+      "item": "green chili",
+      "qty": "1, minced"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "olive oil",
+      "qty": "2 tsp"
+     },
+     {
+      "item": "spinach",
+      "qty": "1 cup chopped (30g)"
+     }
+    ],
+    "steps": [
+     "Beat eggs with onion, tomato, green chili, cilantro, turmeric, red chili powder, and salt.",
+     "Heat 1 tsp oil in a non-stick pan, pour half the egg mixture, and cook until set. Flip and cook other side. Repeat with remaining oil and egg mixture.",
+     "Serve omelettes with parathas and a side of spinach."
+    ]
+   },
+   {
+    "name": "Chana Masala with Brown Rice",
+    "kcal": 760,
+    "protein_g": 55,
+    "carbs_g": 110,
+    "fat_g": 15,
+    "prep_min": 25,
+    "ingredients": [
+     {
+      "item": "dried chickpeas",
+      "qty": "80g (soaked overnight)"
+     },
+     {
+      "item": "brown rice",
+      "qty": "60g (raw)"
+     },
+     {
+      "item": "onion",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "2 medium (200g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "coriander powder",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     },
+     {
+      "item": "cauliflower",
+      "qty": "1 cup florets (100g)"
+     }
+    ],
+    "steps": [
+     "Pressure cook soaked chickpeas with water and salt until soft (about 15 min).",
+     "Cook brown rice: rinse, boil with 150ml water until tender.",
+     "Heat oil, add cumin, onion, ginger-garlic paste, and sauté. Add tomato and spices, cook until oil separates.",
+     "Add cooked chickpeas, cauliflower, and some water. Simmer 10 min until cauliflower is tender.",
+     "Serve over brown rice, garnished with cilantro."
+    ]
+   },
+   {
+    "name": "Dal Tadka with Roti",
+    "kcal": 760,
+    "protein_g": 54,
+    "carbs_g": 100,
+    "fat_g": 20,
+    "prep_min": 30,
+    "ingredients": [
+     {
+      "item": "toor dal",
+      "qty": "100g (raw)"
+     },
+     {
+      "item": "whole wheat roti",
+      "qty": "3 pieces"
+     },
+     {
+      "item": "onion",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "mustard seeds",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     },
+     {
+      "item": "spinach",
+      "qty": "1 cup chopped (30g)"
+     }
+    ],
+    "steps": [
+     "Pressure cook toor dal with water, turmeric, and salt until soft (about 15 min).",
+     "Heat oil in a pan, add cumin and mustard seeds. When they splutter, add onion and ginger-garlic paste, sauté until golden.",
+     "Add tomato and spices, cook until soft. Add cooked dal and spinach, simmer 5 min.",
+     "Serve with roti, garnished with cilantro."
+    ]
+   },
+   {
+    "name": "Egg Curry with Rice",
+    "kcal": 760,
+    "protein_g": 55,
+    "carbs_g": 85,
+    "fat_g": 25,
+    "prep_min": 25,
+    "ingredients": [
+     {
+      "item": "eggs",
+      "qty": "4 large, boiled"
+     },
+     {
+      "item": "basmati rice",
+      "qty": "60g (raw)"
+     },
+     {
+      "item": "onion",
+      "qty": "1 medium (100g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "2 medium (200g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     },
+     {
+      "item": "green peas",
+      "qty": "1/2 cup (75g)"
+     }
+    ],
+    "steps": [
+     "Boil eggs, peel, and set aside. Cook rice: rinse, boil with 120ml water until done.",
+     "Heat oil, add cumin, onion, ginger-garlic paste, and sauté until golden. Add tomato and spices, cook until oil separates.",
+     "Add 1 cup water, bring to simmer. Add boiled eggs and green peas, simmer 5 min.",
+     "Serve curry over rice, garnished with cilantro."
+    ]
+   },
+   {
+    "name": "Vegetable Pulao with Raita",
+    "kcal": 760,
+    "protein_g": 54,
+    "carbs_g": 100,
+    "fat_g": 25,
+    "prep_min": 30,
+    "ingredients": [
+     {
+      "item": "basmati rice",
+      "qty": "60g (raw)"
+     },
+     {
+      "item": "paneer",
+      "qty": "100g, cubed"
+     },
+     {
+      "item": "onion",
+      "qty": "1 medium (100g), sliced"
+     },
+     {
+      "item": "carrot",
+      "qty": "1/2 cup diced (75g)"
+     },
+     {
+      "item": "green beans",
+      "qty": "1/2 cup chopped (75g)"
+     },
+     {
+      "item": "green peas",
+      "qty": "1/2 cup (75g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "olive oil",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "red chili powder",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     },
+     {
+      "item": "fresh cilantro",
+      "qty": "2 tbsp chopped"
+     },
+     {
+      "item": "plain yogurt",
+      "qty": "150g"
+     },
+     {
+      "item": "cucumber",
+      "qty": "1/2 cup grated (75g)"
+     }
+    ],
+    "steps": [
+     "Rinse rice and soak for 10 min. Heat oil in a pan, add cumin, onion, and ginger-garlic paste. Sauté until golden.",
+     "Add carrots, beans, peas, and spices. Cook 3 min.",
+     "Add rice, paneer, and 120ml water. Bring to boil, then cover and simmer 15 min until rice is done.",
+     "Meanwhile, mix yogurt with grated cucumber and salt for raita.",
+     "Fluff rice, garnish with cilantro, and serve with raita."
+    ]
+   }
+  ],
+  "snack": [
+   {
+    "name": "Masala Omelette",
+    "kcal": 220,
+    "protein_g": 17,
+    "carbs_g": 6,
+    "fat_g": 14,
+    "prep_min": 5,
+    "ingredients": [
+     {
+      "item": "Eggs",
+      "qty": "2 large (100 g)"
+     },
+     {
+      "item": "Onion",
+      "qty": "30 g, chopped"
+     },
+     {
+      "item": "Tomato",
+      "qty": "30 g, chopped"
+     },
+     {
+      "item": "Green chilli",
+      "qty": "1 small, minced"
+     },
+     {
+      "item": "Coriander leaves",
+      "qty": "1 tbsp, chopped"
+     },
+     {
+      "item": "Oil",
+      "qty": "1 tsp (5 ml)"
+     },
+     {
+      "item": "Salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Whisk eggs with salt, chilli, onion, tomato, coriander.",
+     "Heat oil in a small nonstick pan on medium.",
+     "Pour in egg mix, spread evenly, cook 2 min.",
+     "Flip and cook 1 min more until set.",
+     "Serve hot."
+    ]
+   },
+   {
+    "name": "Sprouts Chaat",
+    "kcal": 225,
+    "protein_g": 15,
+    "carbs_g": 32,
+    "fat_g": 4,
+    "prep_min": 5,
+    "ingredients": [
+     {
+      "item": "Moong sprouts",
+      "qty": "150 g"
+     },
+     {
+      "item": "Onion",
+      "qty": "30 g, chopped"
+     },
+     {
+      "item": "Tomato",
+      "qty": "30 g, chopped"
+     },
+     {
+      "item": "Cucumber",
+      "qty": "50 g, chopped"
+     },
+     {
+      "item": "Lemon juice",
+      "qty": "1 tbsp (15 ml)"
+     },
+     {
+      "item": "Chaat masala",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "Salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Steam sprouts 2 min if raw; cool slightly.",
+     "Toss sprouts with onion, tomato, cucumber.",
+     "Add lemon juice, chaat masala, salt.",
+     "Mix well and serve fresh."
+    ]
+   },
+   {
+    "name": "Roasted Chana Salad",
+    "kcal": 230,
+    "protein_g": 15,
+    "carbs_g": 30,
+    "fat_g": 6,
+    "prep_min": 5,
+    "ingredients": [
+     {
+      "item": "Roasted chana",
+      "qty": "40 g"
+     },
+     {
+      "item": "Curd",
+      "qty": "80 g"
+     },
+     {
+      "item": "Carrot",
+      "qty": "40 g, grated"
+     },
+     {
+      "item": "Cucumber",
+      "qty": "50 g, chopped"
+     },
+     {
+      "item": "Onion",
+      "qty": "20 g, chopped"
+     },
+     {
+      "item": "Roasted cumin powder",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "Salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Crush roasted chana lightly.",
+     "Mix with carrot, cucumber, onion.",
+     "Stir in curd, cumin, salt.",
+     "Serve immediately."
+    ]
+   },
+   {
+    "name": "Curd Veg Bowl",
+    "kcal": 215,
+    "protein_g": 16,
+    "carbs_g": 18,
+    "fat_g": 8,
+    "prep_min": 5,
+    "ingredients": [
+     {
+      "item": "Greek yogurt or hung curd",
+      "qty": "150 g"
+     },
+     {
+      "item": "Tomato",
+      "qty": "40 g, chopped"
+     },
+     {
+      "item": "Cucumber",
+      "qty": "60 g, chopped"
+     },
+     {
+      "item": "Carrot",
+      "qty": "30 g, grated"
+     },
+     {
+      "item": "Roasted cumin powder",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "Black salt",
+      "qty": "a pinch"
+     },
+     {
+      "item": "Coriander leaves",
+      "qty": "1 tbsp"
+     }
+    ],
+    "steps": [
+     "Whisk curd smooth with cumin and black salt.",
+     "Fold in tomato, cucumber, carrot.",
+     "Top with coriander.",
+     "Serve chilled."
+    ]
+   },
+   {
+    "name": "Banana Egg Shake",
+    "kcal": 225,
+    "protein_g": 18,
+    "carbs_g": 24,
+    "fat_g": 6,
+    "prep_min": 3,
+    "ingredients": [
+     {
+      "item": "Egg whites",
+      "qty": "3 (90 g)"
+     },
+     {
+      "item": "Banana",
+      "qty": "1 small (80 g)"
+     },
+     {
+      "item": "Milk",
+      "qty": "150 ml"
+     },
+     {
+      "item": "Curd",
+      "qty": "50 g"
+     },
+     {
+      "item": "Cinnamon",
+      "qty": "1/4 tsp"
+     }
+    ],
+    "steps": [
+     "Add all ingredients to a blender.",
+     "Blend 30–40 seconds until smooth.",
+     "Pour into a glass and drink fresh."
+    ]
+   },
+   {
+    "name": "Paneer Veg Cup",
+    "kcal": 220,
+    "protein_g": 16,
+    "carbs_g": 10,
+    "fat_g": 13,
+    "prep_min": 5,
+    "ingredients": [
+     {
+      "item": "Paneer",
+      "qty": "80 g, crumbled"
+     },
+     {
+      "item": "Capsicum",
+      "qty": "40 g, chopped"
+     },
+     {
+      "item": "Tomato",
+      "qty": "40 g, chopped"
+     },
+     {
+      "item": "Onion",
+      "qty": "20 g, chopped"
+     },
+     {
+      "item": "Lemon juice",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "Chaat masala",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "Salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Crumble paneer into a bowl.",
+     "Add capsicum, tomato, onion.",
+     "Sprinkle lemon juice, chaat masala, salt.",
+     "Toss gently and serve."
+    ]
+   },
+   {
+    "name": "Sattu Drink",
+    "kcal": 220,
+    "protein_g": 15,
+    "carbs_g": 28,
+    "fat_g": 5,
+    "prep_min": 3,
+    "ingredients": [
+     {
+      "item": "Sattu (roasted gram flour)",
+      "qty": "40 g"
+     },
+     {
+      "item": "Curd",
+      "qty": "80 g"
+     },
+     {
+      "item": "Water",
+      "qty": "150 ml"
+     },
+     {
+      "item": "Lemon juice",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "Roasted cumin powder",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "Black salt",
+      "qty": "a pinch"
+     }
+    ],
+    "steps": [
+     "Whisk sattu with water into a smooth slurry.",
+     "Add curd and whisk again.",
+     "Stir in lemon, cumin, black salt.",
+     "Serve chilled."
+    ]
+   }
+  ],
+  "dinner": [
+   {
+    "name": "Palak paneer with roti",
+    "kcal": 650,
+    "protein_g": 48,
+    "carbs_g": 52,
+    "fat_g": 28,
+    "prep_min": 25,
+    "ingredients": [
+     {
+      "item": "paneer",
+      "qty": "150 g"
+     },
+     {
+      "item": "spinach",
+      "qty": "250 g"
+     },
+     {
+      "item": "onion",
+      "qty": "1 small (80 g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 medium (100 g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "ghee",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "whole wheat flour",
+      "qty": "50 g"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Blanch spinach 2 min, blend to a puree with ginger-garlic paste.",
+     "Saute chopped onion in ghee, add tomato, turmeric and cook 5 min.",
+     "Add spinach puree, salt and garam masala; simmer 5 min.",
+     "Fold in cubed paneer, cook 3 min.",
+     "Knead flour with water, roll and roast 2 rotis on a tawa.",
+     "Serve hot with rotis."
+    ]
+   },
+   {
+    "name": "Masala omelette with salad",
+    "kcal": 640,
+    "protein_g": 47,
+    "carbs_g": 22,
+    "fat_g": 40,
+    "prep_min": 15,
+    "ingredients": [
+     {
+      "item": "eggs",
+      "qty": "4 large"
+     },
+     {
+      "item": "egg whites",
+      "qty": "100 ml"
+     },
+     {
+      "item": "onion",
+      "qty": "1 small (80 g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 medium (100 g)"
+     },
+     {
+      "item": "green chilli",
+      "qty": "1"
+     },
+     {
+      "item": "coriander leaves",
+      "qty": "2 tbsp"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "sunflower oil",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cucumber",
+      "qty": "150 g"
+     },
+     {
+      "item": "lemon",
+      "qty": "1/2"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Beat eggs, egg whites, turmeric and salt.",
+     "Stir in chopped onion, tomato, chilli and coriander.",
+     "Cook in oil as a thick omelette, 4 min per side.",
+     "Slice cucumber, squeeze lemon, add salt.",
+     "Serve omelette with salad."
+    ]
+   },
+   {
+    "name": "Dal palak with egg",
+    "kcal": 655,
+    "protein_g": 49,
+    "carbs_g": 62,
+    "fat_g": 18,
+    "prep_min": 30,
+    "ingredients": [
+     {
+      "item": "toor dal",
+      "qty": "80 g dry"
+     },
+     {
+      "item": "spinach",
+      "qty": "200 g"
+     },
+     {
+      "item": "onion",
+      "qty": "1 small (80 g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 medium (100 g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "ghee",
+      "qty": "2 tsp"
+     },
+     {
+      "item": "eggs",
+      "qty": "2 large"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Pressure cook dal with turmeric and salt, 4 whistles.",
+     "Saute cumin, onion, ginger-garlic and tomato in ghee.",
+     "Add chopped spinach and cooked dal, simmer 8 min.",
+     "Hard boil eggs 10 min, peel and halve.",
+     "Serve dal with eggs on top."
+    ]
+   },
+   {
+    "name": "Soya keema matar",
+    "kcal": 660,
+    "protein_g": 52,
+    "carbs_g": 42,
+    "fat_g": 28,
+    "prep_min": 25,
+    "ingredients": [
+     {
+      "item": "soya granules",
+      "qty": "80 g dry"
+     },
+     {
+      "item": "green peas",
+      "qty": "100 g"
+     },
+     {
+      "item": "onion",
+      "qty": "1 small (80 g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "2 medium (200 g)"
+     },
+     {
+      "item": "ginger-garlic paste",
+      "qty": "1 tbsp"
+     },
+     {
+      "item": "cumin seeds",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1 tsp"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "sunflower oil",
+      "qty": "2 tsp"
+     },
+     {
+      "item": "coriander leaves",
+      "qty": "2 tbsp"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Soak soya granules in hot water 10 min; squeeze dry.",
+     "Heat oil, add cumin, onion, ginger-garlic and tomato; cook 8 min.",
+     "Add soya, peas, turmeric, garam masala, salt and 100 ml water.",
+     "Simmer 10 min until thick.",
+     "Garnish with coriander; serve."
+    ]
+   },
+   {
+    "name": "Paneer bhurji with salad",
+    "kcal": 650,
+    "protein_g": 47,
+    "carbs_g": 24,
+    "fat_g": 44,
+    "prep_min": 15,
+    "ingredients": [
+     {
+      "item": "paneer",
+      "qty": "150 g"
+     },
+     {
+      "item": "eggs",
+      "qty": "1 large"
+     },
+     {
+      "item": "onion",
+      "qty": "1 small (80 g)"
+     },
+     {
+      "item": "tomato",
+      "qty": "1 medium (100 g)"
+     },
+     {
+      "item": "capsicum",
+      "qty": "100 g"
+     },
+     {
+      "item": "green chilli",
+      "qty": "1"
+     },
+     {
+      "item": "turmeric",
+      "qty": "1/4 tsp"
+     },
+     {
+      "item": "garam masala",
+      "qty": "1/2 tsp"
+     },
+     {
+      "item": "ghee",
+      "qty": "2 tsp"
+     },
+     {
+      "item": "cucumber",
+      "qty": "150 g"
+     },
+     {
+      "item": "salt",
+      "qty": "to taste"
+     }
+    ],
+    "steps": [
+     "Heat ghee, saute onion, capsicum and chilli 3 min.",
+     "Add tomato, turmeric, garam masala and salt; cook 3 min.",
+     "Crumble in paneer and egg; stir-fry 3 min.",
+     "Slice cucumber, add salt.",
+     "Serve bhurji with cucumber salad."
+    ]
+   }
+  ]
+ },
+ "schedule": [
+  {
+   "breakfast": 4,
+   "lunch": 0,
+   "snack": 6,
+   "dinner": 4
+  },
+  {
+   "breakfast": 0,
+   "lunch": 3,
+   "snack": 4,
+   "dinner": 1
+  },
+  {
+   "breakfast": 6,
+   "lunch": 6,
+   "snack": 1,
+   "dinner": 3
+  },
+  {
+   "breakfast": 2,
+   "lunch": 5,
+   "snack": 0,
+   "dinner": 2
+  },
+  {
+   "breakfast": 5,
+   "lunch": 4,
+   "snack": 2,
+   "dinner": 0
+  },
+  {
+   "breakfast": 1,
+   "lunch": 1,
+   "snack": 5,
+   "dinner": 4
+  },
+  {
+   "breakfast": 3,
+   "lunch": 2,
+   "snack": 3,
+   "dinner": 1
+  },
+  {
+   "breakfast": 0,
+   "lunch": 3,
+   "snack": 4,
+   "dinner": 2
+  },
+  {
+   "breakfast": 5,
+   "lunch": 6,
+   "snack": 0,
+   "dinner": 0
+  },
+  {
+   "breakfast": 1,
+   "lunch": 0,
+   "snack": 5,
+   "dinner": 3
+  },
+  {
+   "breakfast": 4,
+   "lunch": 2,
+   "snack": 3,
+   "dinner": 4
+  },
+  {
+   "breakfast": 6,
+   "lunch": 5,
+   "snack": 2,
+   "dinner": 1
+  },
+  {
+   "breakfast": 3,
+   "lunch": 1,
+   "snack": 6,
+   "dinner": 0
+  },
+  {
+   "breakfast": 2,
+   "lunch": 4,
+   "snack": 1,
+   "dinner": 3
+  },
+  {
+   "breakfast": 4,
+   "lunch": 2,
+   "snack": 5,
+   "dinner": 2
+  },
+  {
+   "breakfast": 6,
+   "lunch": 3,
+   "snack": 4,
+   "dinner": 1
+  },
+  {
+   "breakfast": 3,
+   "lunch": 1,
+   "snack": 6,
+   "dinner": 0
+  },
+  {
+   "breakfast": 0,
+   "lunch": 6,
+   "snack": 1,
+   "dinner": 4
+  },
+  {
+   "breakfast": 1,
+   "lunch": 5,
+   "snack": 2,
+   "dinner": 2
+  },
+  {
+   "breakfast": 2,
+   "lunch": 4,
+   "snack": 3,
+   "dinner": 3
+  },
+  {
+   "breakfast": 5,
+   "lunch": 0,
+   "snack": 0,
+   "dinner": 0
+  },
+  {
+   "breakfast": 4,
+   "lunch": 3,
+   "snack": 6,
+   "dinner": 4
+  },
+  {
+   "breakfast": 1,
+   "lunch": 6,
+   "snack": 2,
+   "dinner": 2
+  },
+  {
+   "breakfast": 0,
+   "lunch": 2,
+   "snack": 5,
+   "dinner": 1
+  },
+  {
+   "breakfast": 5,
+   "lunch": 0,
+   "snack": 0,
+   "dinner": 3
+  },
+  {
+   "breakfast": 2,
+   "lunch": 1,
+   "snack": 3,
+   "dinner": 4
+  },
+  {
+   "breakfast": 3,
+   "lunch": 4,
+   "snack": 4,
+   "dinner": 2
+  },
+  {
+   "breakfast": 6,
+   "lunch": 5,
+   "snack": 1,
+   "dinner": 1
+  },
+  {
+   "breakfast": 4,
+   "lunch": 3,
+   "snack": 2,
+   "dinner": 3
+  },
+  {
+   "breakfast": 0,
+   "lunch": 0,
+   "snack": 3,
+   "dinner": 0
+  }
+ ]
+}

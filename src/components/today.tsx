@@ -1,0 +1,199 @@
+"use client";
+
+import { ArrowsClockwise, CaretDown, Check, Clock } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { CountUp } from "@/components/count-up";
+import type { MonthPlan } from "@/lib/month";
+import { SLOTS, type Slot } from "@/lib/numbers";
+import { swapOption } from "@/lib/schedule";
+import { addDays, type MealTimes } from "@/lib/time";
+
+const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
+
+export type TodayActions = {
+  toggleMeal: (planId: string, day: number, slot: Slot, eaten: boolean) => Promise<void>;
+  swapMeal: (planId: string, day: number, slot: Slot) => Promise<number>;
+};
+
+type Props = {
+  plan: MonthPlan;
+  today: number; // index of today in the plan
+  mealTimes: MealTimes;
+  eaten: Record<number, Slot[]>;
+  trialLeft?: number | null; // days of free trial left; null when paid
+  actions?: TodayActions; // missing on the sample page: everything stays local
+};
+
+const fmt = (date: string, o: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+const time12 = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+};
+
+export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions }: Props) {
+  const [day, setDay] = useState(Math.min(today, 29));
+  const [schedule, setSchedule] = useState(plan.schedule);
+  const [eaten, setEaten] = useState(initialEaten);
+  const [swapping, setSwapping] = useState<Slot | null>(null);
+  const [error, setError] = useState("");
+  const strip = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    strip.current?.querySelector("[data-today]")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, []);
+
+  const date = addDays(plan.starts_on, day);
+  const done = eaten[day] ?? [];
+  const meals = SLOTS.map((slot) => ({ slot, meal: plan.library[slot][schedule[day][slot]] }));
+  const kcal = meals.filter((m) => done.includes(m.slot)).reduce((a, m) => a + m.meal.kcal, 0);
+  const protein = meals.filter((m) => done.includes(m.slot)).reduce((a, m) => a + m.meal.protein_g, 0);
+
+  async function toggle(slot: Slot) {
+    const on = !done.includes(slot);
+    const before = eaten;
+    setEaten({ ...eaten, [day]: on ? [...done, slot] : done.filter((s) => s !== slot) });
+    if (on) navigator.vibrate?.(12);
+    try {
+      await actions?.toggleMeal(plan.id, day, slot, on);
+    } catch {
+      setEaten(before);
+      setError("Couldn't save that. Check your connection and try again.");
+    }
+  }
+
+  async function swap(slot: Slot) {
+    setSwapping(slot);
+    setError("");
+    try {
+      const next = actions
+        ? await actions.swapMeal(plan.id, day, slot)
+        : swapOption(schedule, day, slot, plan.library[slot].length);
+      setSchedule(schedule.map((d, i) => (i === day ? { ...d, [slot]: next } : d)));
+      setEaten({ ...eaten, [day]: done.filter((s) => s !== slot) });
+    } catch {
+      setError("Couldn't swap that dish. Try again.");
+    } finally {
+      setSwapping(null);
+    }
+  }
+
+  return (
+    <div>
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-ink-3">{fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p>
+          <h1 className="mt-1 text-[30px] leading-tight">
+            {day === today ? "Today" : day === today + 1 ? "Tomorrow" : day < today ? "Earlier" : "Coming up"}
+          </h1>
+        </div>
+        {trialLeft != null && (
+          <span className="mt-1 rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-2">
+            Free trial · {trialLeft} {trialLeft === 1 ? "day" : "days"} left
+          </span>
+        )}
+      </header>
+
+      <div ref={strip} className="-mx-5 mt-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Days this month">
+        {schedule.map((_, i) => {
+          const d = addDays(plan.starts_on, i);
+          const all = (eaten[i]?.length ?? 0) === 4;
+          return (
+            <button key={i} role="tab" aria-selected={i === day} data-today={i === today || undefined} onClick={() => setDay(i)}
+              className={`flex w-12 shrink-0 snap-center flex-col items-center rounded-2xl py-2 transition active:scale-95 ${
+                i === day ? "bg-ink text-paper" : "bg-mist text-ink-2 hover:bg-line"
+              }`}>
+              <span className="text-[11px] uppercase tracking-wide opacity-70">{fmt(d, { weekday: "short" }).slice(0, 2)}</span>
+              <span className="text-base font-semibold tnum">{fmt(d, { day: "numeric" })}</span>
+              <span className={`mt-0.5 size-1.5 rounded-full ${all ? "bg-volt" : i === today ? "bg-current" : "bg-transparent"}`} />
+            </button>
+          );
+        })}
+      </div>
+
+      <section className="mt-5 rounded-3xl bg-mist p-5" aria-label="Eaten so far">
+        <Meter label="Calories" value={kcal} target={plan.targets.kcal} unit="kcal" />
+        <Meter label="Protein" value={protein} target={plan.targets.protein} unit="g" className="mt-4" />
+      </section>
+
+      {error && <p role="alert" className="mt-4 text-sm text-alert">{error}</p>}
+
+      <ol className="mt-5 space-y-3">
+        {meals.map(({ slot, meal }) => {
+          const ate = done.includes(slot);
+          return (
+            <li key={slot} className={`rounded-3xl border p-4 transition ${ate ? "border-volt bg-volt/10" : "border-line"}`}>
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-ink-3 tnum">{time12(mealTimes[slot])} · {SLOT_LABEL[slot]}</p>
+                  <h2 className="mt-1 text-[19px] leading-snug [font-stretch:100%] tracking-tight">{meal.name}</h2>
+                  <p className="mt-1.5 flex flex-wrap gap-x-3 text-sm text-ink-2 tnum">
+                    <span>{meal.kcal} kcal</span>
+                    <span>{meal.protein_g} g protein</span>
+                    <span className="inline-flex items-center gap-1"><Clock size={14} />{meal.prep_min} min</span>
+                  </p>
+                </div>
+                <button onClick={() => toggle(slot)} disabled={day > today} aria-pressed={ate}
+                  aria-label={ate ? `Ate ${SLOT_LABEL[slot].toLowerCase()}, tap to undo` : `Mark ${SLOT_LABEL[slot].toLowerCase()} as eaten`}
+                  className={`grid size-11 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 disabled:opacity-30 ${
+                    ate ? "border-volt bg-volt" : "border-line hover:border-ink"
+                  }`}>
+                  <Check size={20} weight="bold" className={ate ? "animate-pop" : "text-ink-3"} />
+                </button>
+              </div>
+
+              <details className="group mt-3">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  Recipe <CaretDown size={14} className="transition group-open:rotate-180" />
+                </summary>
+                <div className="mt-3 grid gap-4 text-[15px]">
+                  <ul className="grid gap-1.5">
+                    {meal.ingredients.map((x, k) => (
+                      <li key={k} className="flex gap-3">
+                        <span className="w-20 shrink-0 text-ink-3 tnum">{x.qty}</span>
+                        <span>{x.item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <ol className="grid gap-2">
+                    {meal.steps.map((s, k) => (
+                      <li key={k} className="flex gap-3">
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-mist text-xs font-semibold tnum">{k + 1}</span>
+                        <span className="pt-0.5 leading-snug">{s}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="text-xs text-ink-3">
+                    {meal.carbs_g} g carbs · {meal.fat_g} g fat · estimates for the amounts above
+                  </p>
+                </div>
+              </details>
+              <button onClick={() => swap(slot)} disabled={swapping !== null}
+                className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink disabled:opacity-50">
+                <ArrowsClockwise size={14} className={swapping === slot ? "animate-spin" : ""} />
+                {swapping === slot ? "Finding another dish…" : "Swap this dish"}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+function Meter({ label, value, target, unit, className = "" }: { label: string; value: number; target: number; unit: string; className?: string }) {
+  const pct = Math.min(100, (value / target) * 100);
+  return (
+    <div className={className}>
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="text-ink-2 tnum">
+          <strong className="text-ink"><CountUp value={value} /></strong> / {target.toLocaleString("en-US")} {unit}
+        </span>
+      </div>
+      <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-paper" role="progressbar" aria-label={label}
+        aria-valuemin={0} aria-valuemax={target} aria-valuenow={value}>
+        <div className="h-full rounded-full bg-volt transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
