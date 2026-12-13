@@ -1,9 +1,11 @@
 import { headers } from "next/headers";
+import { NewMonth } from "@/components/new-month";
 import { Paywall } from "@/components/paywall";
 import { Refresh } from "@/components/refresh";
 import { Reminders } from "@/components/reminders";
 import { Today } from "@/components/today";
 import { appData } from "@/lib/app-data";
+import { SLOTS } from "@/lib/numbers";
 import { trialStats } from "@/lib/progress";
 import { swapMeal, toggleMeal } from "./actions";
 
@@ -25,6 +27,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app">) {
       </>
     );
   }
+  if (today >= 30) return <NewMonth dishes={SLOTS.flatMap((s) => plan.library[s].map((m) => m.name))} />;
   return (
     <>
       {waiting}
