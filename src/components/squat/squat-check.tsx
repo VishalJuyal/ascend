@@ -4,7 +4,8 @@ import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { CircleNotch, Stop, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
-import { compressVideo, VIDEO_MAX_S } from "./compress";
+import { DoneMark } from "@/components/done-mark";
+import { compressVideo, formatMB, VIDEO_MAX_S } from "./compress";
 import { drawPose, fit, visibleBounds } from "./draw";
 import { Intro } from "./intro";
 import { loadPoseLandmarker } from "./pose";
@@ -22,7 +23,7 @@ const CAMERA: MediaStreamConstraints = {
 type Step =
   | { kind: "opening" }
   | { kind: "loading" }
-  | { kind: "compressing"; pct: number }
+  | { kind: "compressing"; pct: number; from: number; to?: number } // to: the new size, once done
   | { kind: "frame"; framing: Framing }
   | { kind: "countdown"; n: number }
   | { kind: "live"; reps: number; cue: Cue | null; left: number };
@@ -191,8 +192,13 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       video.muted = true;
       if (upload) {
         ensurePose(pose).catch(() => {}); // download the model while the video compresses
-        const clip = await compressVideo(upload, (p) => show({ kind: "compressing", pct: Math.round(p * 100) }), abort.signal);
+        const clip = await compressVideo(upload, (p) => show({ kind: "compressing", pct: Math.round(p * 100), from: upload.size }), abort.signal);
         if (!alive) return;
+        if (clip !== upload) {
+          show({ kind: "compressing", pct: 100, from: upload.size, to: clip.size });
+          await new Promise((r) => setTimeout(r, 1500)); // long enough to read the new size
+          if (!alive) return;
+        }
         url = URL.createObjectURL(clip); // played locally: the file never leaves the phone
         video.src = url;
         video.onended = finish;
@@ -302,12 +308,19 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
 
       {step.kind === "compressing" && (
         <div className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
-          <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
-          <p role="status" className="mt-4 text-xl font-bold">Compressing your video</p>
-          <div aria-hidden="true" className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-paper/20">
-            <div className="h-full rounded-full bg-volt" style={{ width: `${step.pct}%` }} />
+          {step.to ? <DoneMark size={44} className="mx-auto" /> : <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />}
+          <div role="status">
+            <p className="mt-4 text-xl font-bold">{step.to ? "Video compressed" : "Compressing your video"}</p>
+            <p className="mt-2 whitespace-nowrap text-3xl font-extrabold tracking-tight tnum [font-stretch:112.5%]">
+              {formatMB(step.from)} → {step.to ? formatMB(step.to) : "10 MB"}
+            </p>
           </div>
-          <p className="mt-3 text-paper/70 tnum">{step.pct}% · it stays on your phone</p>
+          {!step.to && (
+            <div aria-hidden="true" className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-paper/20">
+              <div className="h-full rounded-full bg-volt" style={{ width: `${step.pct}%` }} />
+            </div>
+          )}
+          <p className="mt-3 text-paper/70 tnum">{step.to ? "Same picture, and it stays on your phone" : `${step.pct}% · it stays on your phone`}</p>
         </div>
       )}
 

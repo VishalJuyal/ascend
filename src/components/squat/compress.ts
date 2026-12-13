@@ -1,9 +1,12 @@
 // Big uploads are re-encoded on the phone to about 10 MB before the pose model reads them: at most 720p and
 // 30 fps, no sound, and only the first minute (all the check reads). The model sees 256 px, so nothing it
 // needs is lost, and the video still never leaves the phone.
-export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+const MB = 1_000_000; // phones and Finder count file sizes in decimal MB
+export const MAX_VIDEO_BYTES = 100 * MB;
 export const VIDEO_MAX_S = 60;
-const TARGET_BYTES = 10 * 1024 * 1024;
+const TARGET_BYTES = 10 * MB;
+/** "51.8 MB", the way phones show a file's size. */
+export const formatMB = (bytes: number) => `${(bytes / MB).toFixed(1)} MB`;
 
 /** A smaller copy of the video, or the original when it's small already or this browser can't re-encode it. */
 export async function compressVideo(file: File, onProgress: (share: number) => void, signal: AbortSignal): Promise<Blob> {
