@@ -85,7 +85,8 @@ create policy "read own subscription" on public.subscriptions for select to auth
 revoke insert, update on public.profiles from anon, authenticated;
 grant insert (id, name, sex, age, height_cm, weight_kg, activity, goal, diet, allergies, meal_times, timezone)
   on public.profiles to authenticated;
-grant update (name, sex, age, height_cm, weight_kg, activity, goal, diet, allergies, meal_times, timezone)
+-- id is listed because upsert sets it; the policy above keeps it equal to auth.uid().
+grant update (id, name, sex, age, height_cm, weight_kg, activity, goal, diet, allergies, meal_times, timezone)
   on public.profiles to authenticated;
 -- Subscriptions are written by the Stripe webhook only.
 revoke insert, update, delete on public.subscriptions from anon, authenticated;
