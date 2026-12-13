@@ -4,12 +4,18 @@ import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
 
+const title = "Ascend: know exactly what to eat today";
+const description =
+  "Tell us your goal and your body. Get a daily meal plan with recipes that fit your calories and protein, and a reminder an hour before each meal. 3 days free, no card.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: "Ascend: know what to eat today", template: "%s · Ascend" },
-  description:
-    "A daily meal plan built from your body and goal, reminders an hour before each meal, and real coaches when you want a human.",
+  title: { default: title, template: "%s · Ascend" },
+  description,
   applicationName: "Ascend",
+  // Set here, next to opengraph-image.tsx, so every page keeps the share image.
+  openGraph: { type: "website", siteName: "Ascend", title, description },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
