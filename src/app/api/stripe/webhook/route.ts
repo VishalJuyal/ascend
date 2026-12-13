@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { isPlanKey } from "@/lib/plans";
+import { isPlanKey, PLANS } from "@/lib/plans";
 import { stripe } from "@/lib/stripe";
 import { admin } from "@/lib/supabase/server";
 
@@ -28,7 +28,8 @@ export async function POST(req: Request) {
   const userId = sub.metadata.user_id;
   if (!userId || !plan || !isPlanKey(plan)) return Response.json({ ignored: "not an Ascend subscription" });
 
-  const { error } = await admin()
+  const db = admin();
+  const { error } = await db
     .from("subscriptions")
     .upsert({
       user_id: userId,
@@ -40,5 +41,17 @@ export async function POST(req: Request) {
       updated_at: new Date().toISOString(),
     });
   if (error) return new Response("DB error", { status: 500 }); // Stripe retries
+
+  // The expert whose page they joined through earns 20% of their first paid month, once per member.
+  if (sub.status === "active") {
+    const { data: p } = await db.from("profiles").select("referred_by").eq("id", userId).maybeSingle();
+    if (p?.referred_by) {
+      const { error } = await db.from("payouts").upsert(
+        { expert_id: p.referred_by, member_id: userId, tier: "referral", amount_usd: Math.round(PLANS[plan].usd * 20) / 100, amount_inr: Math.round(PLANS[plan].inr * 0.2) },
+        { onConflict: "member_id", ignoreDuplicates: true },
+      );
+      if (error) return new Response("DB error", { status: 500 });
+    }
+  }
   return Response.json({ received: true });
 }

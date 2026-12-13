@@ -37,10 +37,19 @@ export type Profile = {
   timezone: string;
   trial_started_at: string;
   role: "user" | "expert" | "admin";
+  referred_by: string | null; // the expert whose link they signed up through
 };
 
-// Linking Google to a guest leaves Google's name and photo on the identity only, so they get copied to user_metadata once.
+export const GOAL_LABEL = { lose: "Lose fat", lean: "Get lean", gain: "Build muscle" } as const;
+export const DIET_LABEL = { nonveg: "Eats everything", egg: "Vegetarian + eggs", veg: "Vegetarian", vegan: "Vegan" } as const;
+
 type GoogleUser = { identities?: { provider: string; identity_data?: Record<string, string> }[]; user_metadata?: Record<string, string> };
+
+// The email Google vouches for. Gifts and staff access use this, not user.email, so nobody can claim someone else's.
+export const googleEmail = (user: GoogleUser | null | undefined): string | undefined =>
+  user?.identities?.find((i) => i.provider === "google")?.identity_data?.email;
+
+// Linking Google to a guest leaves Google's name and photo on the identity only, so they get copied to user_metadata once.
 export function googleMetaToCopy({ identities, user_metadata: meta = {} }: GoogleUser) {
   const g = identities?.find((i) => i.provider === "google")?.identity_data;
   const full_name = g?.full_name ?? g?.name;

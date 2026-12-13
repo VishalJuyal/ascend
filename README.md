@@ -77,6 +77,21 @@ pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 
 
 All of this has unit tests: `pnpm test`.
 
+**The expert side:**
+
+- Experts apply at `/experts/apply` with Google, their certificates and an ID card (resume and phone optional). Files go
+  straight from the browser to a private storage bucket through one-time signed links, so they never hit Vercel's 4.5 MB
+  request limit. Each file must be 2 MB or smaller: the form checks it (and shrinks big phone photos first), the server
+  checks it again, and the bucket refuses anything bigger or of another type.
+- The sales team (`SALES_EMAILS`, by Google email) reviews leads at `/app/leads`: details, a call link, the applicant's
+  local time and one-hour links to each document. Approving makes the applicant a verified expert.
+- Experts get their own app under `/app/expert` with no meals or workouts: Calls (join, cancel, mark done to get paid,
+  what each member is working on), Grow (their shareable page, sign-ups and paying members it brought, the next pay
+  tier) and Profile (bio and weekly hours). Members only see an expert once they've set hours.
+- People who sign up through an expert's page (`/experts/<id>`, then `/start?ref=…`) become that expert's members: they
+  see them first as "Your coach", and the expert earns 20% of their first paid month (written by the Stripe webhook).
+- Both sides get a push when a call is booked or cancelled and an hour before it starts.
+
 **Fast, and fine on a bad connection:**
 
 - Each tab is its own route (`/app/today`, `/app/train`, `/app/experts`, `/app/me`), with its pages, actions and
@@ -101,5 +116,6 @@ For Stripe: `pnpm dlx tsx --env-file=.env.local scripts/stripe-setup.mts` create
 ## Not built yet
 
 - Chat with experts (calls only for now), and the social feed.
-- Real expert payouts: earnings are recorded per call; paying out needs Stripe Connect (global) and RazorpayX (India).
+- Real expert payouts: earnings are recorded per call and per referral; paying out needs Stripe Connect (global) and
+  RazorpayX (India).
 - A native app, for step counts and steadier reminders on iPhone.

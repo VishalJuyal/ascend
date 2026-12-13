@@ -23,13 +23,18 @@ export async function deletePush(endpoint: string) {
   await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
 }
 
-// Shows what a real reminder looks like, without waiting for a meal time.
-export async function sendTestPush() {
+const TEST = {
+  meals: { title: "Lunch in 1 hour", body: "This is how your reminders look. They come 1 hour before each meal.", url: "/app/today" },
+  calls: { title: "New call booked", body: "This is how it looks when a member books you.", url: "/app/expert/calls" },
+};
+
+// Shows what a real reminder looks like, without waiting for a meal time or a booking.
+export async function sendTestPush(kind: keyof typeof TEST = "meals") {
   const { supabase, user } = await currentUser();
   if (!user) throw new Error("Signed out");
   const { data: subs } = await supabase.from("push_subscriptions").select("endpoint, p256dh, auth");
   const results = await Promise.all(
-    (subs ?? []).map((s) => sendPush(s, { title: "Lunch in 1 hour", body: "This is how your reminders look. They come 1 hour before each meal.", url: "/app/today", tag: "test" })),
+    (subs ?? []).map((s) => sendPush(s, { ...(TEST[kind] ?? TEST.meals), tag: "test" })),
   );
   return results.includes("sent");
 }

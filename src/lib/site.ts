@@ -8,3 +8,9 @@ export async function site() {
   if (!host) return process.env.NEXT_PUBLIC_SITE_URL!;
   return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
 }
+
+// Where to land after sign-in: only a path on this site. The URL parser also reads "/\x.com" or "/<tab>/x.com" as another host.
+export function safeNext(next: string | null | undefined, origin: string) {
+  const u = next && URL.canParse(next, origin) ? new URL(next, origin) : null;
+  return u?.origin === new URL(origin).origin ? u.pathname + u.search : "/app/today";
+}

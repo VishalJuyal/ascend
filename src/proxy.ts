@@ -23,4 +23,5 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/app/:path*", "/start/:path*", "/api/:path((?!stripe/webhook|cron).*)"] };
+// Every page that reads the session (so an expired one is refreshed here, where cookies can be written).
+export const config = { matcher: ["/app/:path*", "/start/:path*", "/experts/apply", "/api/:path((?!stripe/webhook|cron).*)"] };

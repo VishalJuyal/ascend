@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openSlots, periodStart, rating, tier, zonedTime } from "./experts";
+import { hasHours, openSlots, periodStart, rangeToSlots, rating, slotsToRange, tier, zonedTime } from "./experts";
 
 const e = (calls: number, sum: number, count: number, kind = "coach" as const) => ({ kind, calls_done: calls, rating_sum: sum, rating_count: count });
 
@@ -36,5 +36,23 @@ describe("experts", () => {
 
   it("billing month starts one month before the period end", () => {
     expect(periodStart("2027-01-13T10:00:00Z").toISOString()).toBe("2026-12-13T10:00:00.000Z");
+  });
+});
+
+describe("weekly hours", () => {
+  it("turns a range into 30-minute call starts and back", () => {
+    expect(rangeToSlots("18:00", "20:00")).toEqual(["18:00", "18:30", "19:00", "19:30"]);
+    expect(rangeToSlots("23:00", "24:00")).toEqual(["23:00", "23:30"]);
+    expect(rangeToSlots("20:00", "18:00")).toEqual([]);
+    expect(slotsToRange(["19:00", "18:00", "18:30"])).toEqual({ from: "18:00", to: "19:30" });
+    expect(slotsToRange(["23:30"])).toEqual({ from: "23:30", to: "24:00" });
+    expect(slotsToRange([])).toBeNull();
+    expect(slotsToRange(undefined)).toBeNull();
+  });
+
+  it("knows when an expert has no hours yet", () => {
+    expect(hasHours({})).toBe(false);
+    expect(hasHours({ mon: [] })).toBe(false);
+    expect(hasHours({ mon: ["18:00"] })).toBe(true);
   });
 });

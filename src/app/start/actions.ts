@@ -1,12 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { createMonthPlan } from "@/lib/month";
 import { ProfileInput, type Profile } from "@/lib/profile";
-import { db } from "@/lib/supabase/server";
+import { admin, db } from "@/lib/supabase/server";
 import { localDate } from "@/lib/time";
 
-export async function startPlan(raw: unknown): Promise<{ error: string }> {
+export async function startPlan(raw: unknown, ref?: string): Promise<{ error: string }> {
   const parsed = ProfileInput.safeParse(raw);
   if (!parsed.success) return { error: "Some details look off. Please check them and try again." };
   const p = parsed.data;
@@ -29,6 +30,7 @@ export async function startPlan(raw: unknown): Promise<{ error: string }> {
     .select()
     .single();
   if (error) return { error: "We couldn't save your details. Please try again." };
+  await creditExpert(user.id, ref);
 
   try {
     await createMonthPlan(supabase, profile as Profile, localDate(p.timezone));
@@ -37,4 +39,14 @@ export async function startPlan(raw: unknown): Promise<{ error: string }> {
     return { error: "Our meal planner is busy right now. Please try again in a moment." };
   }
   redirect("/app/today");
+}
+
+// Someone who signed up through an expert's page becomes that expert's member: they show first on the Experts tab,
+// and the expert earns 20% of their first paid month. Set once, never by the user (profiles.referred_by isn't granted).
+async function creditExpert(userId: string, ref?: string) {
+  const id = z.uuid().safeParse(ref);
+  if (!id.success) return;
+  const db = admin();
+  const { data: e } = await db.from("experts").select("user_id").eq("id", id.data).eq("verified", true).maybeSingle();
+  if (e && e.user_id !== userId) await db.from("profiles").update({ referred_by: id.data }).eq("id", userId).is("referred_by", null);
 }

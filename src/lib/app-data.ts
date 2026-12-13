@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { Expert } from "./experts";
 import type { MonthPlan } from "./month";
 import type { Slot } from "./numbers";
-import { access, type Sub } from "./plans";
-import type { Profile } from "./profile";
+import { access, isSalesEmail, type Sub } from "./plans";
+import { googleEmail, type Profile } from "./profile";
 import { currentUser } from "./supabase/server";
 import { addDays, daysBetween, localDate } from "./time";
 
@@ -23,7 +24,11 @@ export const appData = cache(async () => {
   ]);
   failed(rows.find((r) => r.error)?.error);
   const [{ data: profile }, { data: plan }, { data: sub }] = rows;
-  if (!profile || !plan) redirect("/start");
+  if (!profile || !plan) {
+    // Experts don't need a meal plan: their app is /app/expert.
+    const { data: expert } = await supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle();
+    redirect(expert ? "/app/expert/calls" : "/start");
+  }
 
   const { data: logs, error } = await supabase
     .from("meal_logs")
@@ -40,3 +45,19 @@ export const appData = cache(async () => {
     access: access(profile.trial_started_at, sub as Sub),
   };
 });
+
+// An expert's own screens: their experts row, fetched once per request. Everyone else goes to the apply page.
+export const expertData = cache(async () => {
+  const { supabase, user } = await currentUser();
+  if (!user || user.is_anonymous) redirect("/experts/apply");
+  const { data: expert, error } = await supabase.from("experts").select("*").eq("user_id", user.id).maybeSingle<Expert>();
+  failed(error);
+  if (!expert) redirect("/experts/apply");
+  return { supabase, user, expert };
+});
+
+// The sales team (SALES_EMAILS, by Google email), or null. Checked in the leads page and in every leads action.
+export async function salesUser() {
+  const { user } = await currentUser();
+  return user && isSalesEmail(googleEmail(user)) ? user : null;
+}

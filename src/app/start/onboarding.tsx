@@ -40,11 +40,11 @@ export type Initial = {
 
 type Props = {
   defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; signedIn?: boolean;
-  name?: string; email?: string; photo?: string; authError?: boolean;
+  name?: string; email?: string; photo?: string; authError?: boolean; refId?: string;
 };
 
 // Step 0 is sign-up (Google fills the form), then 1 = goal and body, 2 = food. Editing skips sign-up.
-export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError }: Props) {
+export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError, refId }: Props) {
   const [step, setStep] = useState<0 | 1 | 2>(edit ? 1 : 0);
   const [fullName, setFullName] = useState(name ?? "");
   const firstName = fullName.trim().split(" ")[0];
@@ -85,7 +85,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
       const res = await startPlan({
         name: fullName, goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, workoutDays,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      });
+      }, refId);
       if (res?.error) setError(res.error);
     });
   }
@@ -136,7 +136,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
             <h1 className="mt-8 text-[32px] leading-tight">Create your account</h1>
             <p className="mt-2 text-ink-2">Your plan stays saved and opens on any device.</p>
             {authError && <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>}
-            <form action={continueWithGoogle.bind(null, "/start", false)} className="mt-8">
+            <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)} className="mt-8">
               <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
             </form>
             <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>

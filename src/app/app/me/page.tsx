@@ -1,21 +1,19 @@
 import { GoogleLogo } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { continueWithGoogle, signOut } from "@/app/auth/actions";
 import { Reminders } from "@/components/reminders";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { targets } from "@/lib/numbers";
-import { PLANS } from "@/lib/plans";
-import { bodyOf } from "@/lib/profile";
+import { isSalesEmail, PLANS } from "@/lib/plans";
+import { bodyOf, DIET_LABEL, GOAL_LABEL, googleEmail } from "@/lib/profile";
 import { openPortal } from "../upgrade/actions";
 import { BasicsForm } from "./_components/basics-form";
-import { DeleteButton } from "./_components/delete-button";
+import { DeleteButton } from "@/components/delete-button";
 
 export const metadata: Metadata = { title: "Me" };
-
-const GOAL = { lose: "Lose fat", lean: "Get lean", gain: "Build muscle" };
-const DIET = { nonveg: "Eats everything", egg: "Vegetarian + eggs", veg: "Vegetarian", vegan: "Vegan" };
 
 export default async function MePage({ searchParams }: PageProps<"/app/me">) {
   const { user, profile, access, sub } = await appData();
@@ -87,10 +85,10 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
           <ButtonLink href="/start?edit=1" variant="ghost">Edit</ButtonLink>
         </div>
         <p className="mt-2 text-[15px]">
-          {GOAL[profile.goal]} · {profile.age} · {Number(profile.height_cm)} cm · {Number(profile.weight_kg)} kg
+          {GOAL_LABEL[profile.goal]} · {profile.age} · {Number(profile.height_cm)} cm · {Number(profile.weight_kg)} kg
         </p>
         <p className="text-[15px] text-ink-2">
-          {DIET[profile.diet]}{profile.allergies.length ? ` · no ${profile.allergies.join(", ").replaceAll("_", " ")}` : ""}
+          {DIET_LABEL[profile.diet]}{profile.allergies.length ? ` · no ${profile.allergies.join(", ").replaceAll("_", " ")}` : ""}
         </p>
         <p className="mt-3 text-sm text-ink-2 tnum">Daily target: {t.kcal.toLocaleString("en-US")} kcal · {t.protein} g protein</p>
         <p className="mt-1 text-xs text-ink-3">Changing these rebuilds your plan so every dish still fits.</p>
@@ -104,6 +102,7 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
       </section>
 
       <section className="space-y-3 px-1">
+        {isSalesEmail(googleEmail(user)) && <Link href="/app/leads" prefetch={false} className="block text-sm font-semibold">Expert leads (sales team)</Link>}
         {!guest && <form action={signOut}><button className="text-sm font-semibold">Sign out</button></form>}
         <DeleteButton />
         <p className="text-xs text-ink-3">Ascend gives general wellness guidance, not medical advice. 18+ only.</p>

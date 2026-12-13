@@ -1,14 +1,14 @@
 import type { MonthPlan } from "@/lib/month";
 import type { Slot } from "@/lib/numbers";
 import { access, type Sub } from "@/lib/plans";
-import { sendPush, type PushSub } from "@/lib/push";
+import { notifyUser, sendPush, type PushMessage, type PushSub } from "@/lib/push";
 import { admin } from "@/lib/supabase/server";
 import { daysBetween, dueReminders, isDue, localDate, type MealTimes } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
 const LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 
-// Called every 5 minutes by Supabase pg_cron. Sends each due meal and workout reminder once.
+// Called every 5 minutes by Supabase pg_cron. Sends each due meal, workout and call reminder once.
 export async function POST(req: Request) {
   if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return new Response("Unauthorized", { status: 401 });
   const db = admin();
@@ -49,6 +49,22 @@ export async function POST(req: Request) {
     const workout = weekPlan(p.workout_days, p.goal)[weekday(today)];
     if (workout && isDue(p.workout_time, 30, p.timezone, now)) {
       await notify("workout", { title: "Workout in 30 minutes", body: `${workout.title}: ${workout.items.length} exercises, about ${workout.minutes} min. Time to get ready.`, url: "/app/train" });
+    }
+  }
+
+  // Both sides of a call hear about it an hour before; reminder_sends is the once-only lock here too.
+  const { data: calls } = await db.from("bookings").select("id, user_id, starts_at, experts(user_id, name)").eq("status", "booked")
+    .gt("starts_at", now.toISOString()).lte("starts_at", new Date(now.getTime() + 3600_000).toISOString());
+  for (const c of calls ?? []) {
+    const e = c.experts as unknown as { user_id: string | null; name: string } | null;
+    const sends: [string | null | undefined, PushMessage][] = [
+      [c.user_id, { title: `Your call with ${e?.name ?? "your expert"} is in 1 hour`, body: "The video link is on the Experts tab.", url: "/app/experts" }],
+      [e?.user_id, { title: "You have a call in 1 hour", body: "The video link and the member's goal are in your Calls tab.", url: "/app/expert/calls" }],
+    ];
+    for (const [uid, msg] of sends) {
+      if (!uid) continue;
+      const { error } = await db.from("reminder_sends").insert({ user_id: uid, day: c.starts_at.slice(0, 10), slot: `call-${c.id}` });
+      if (!error) await notifyUser(uid, { ...msg, tag: `call-${c.id}` });
     }
   }
   return Response.json({ sent });

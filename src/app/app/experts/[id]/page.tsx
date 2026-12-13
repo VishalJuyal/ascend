@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
+import { ExpertSummary } from "@/components/expert-card";
 import { appData } from "@/lib/app-data";
-import { openSlots } from "@/lib/experts";
+import { openSlots, type Expert } from "@/lib/experts";
 import { admin } from "@/lib/supabase/server";
 import { BookSlots } from "../_components/book-slots";
-import { ExpertSummary, type Expert } from "../_components/expert-card";
 
 export default async function ExpertPage({ params }: PageProps<"/app/experts/[id]">) {
   const { id } = await params;

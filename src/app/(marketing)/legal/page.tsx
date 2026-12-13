@@ -35,7 +35,14 @@ export default function Legal() {
           </li>
           <li>If you link Google, we get your name, email and photo from Google. You can edit your name anytime.</li>
           <li>If you turn on reminders, we keep your browser&apos;s push address so we can send them.</li>
-          <li>If you book an expert, we keep the booking and the rating you give.</li>
+          <li>
+            If you book an expert, we keep the booking and the rating you give. Your expert sees your first name, goal, diet,
+            allergies, age and weight, so the call is about you.
+          </li>
+          <li>
+            If you apply as an expert, we keep your details and documents privately so our team can verify you. They&apos;re
+            deleted with your account.
+          </li>
           <li>Payments go through Stripe. We never see your card number, only your plan and whether it&apos;s active.</li>
           <li>
             To write your dishes, we send your diet, allergies, goal and calorie and protein targets to an AI model through

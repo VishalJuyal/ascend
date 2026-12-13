@@ -64,3 +64,27 @@ export function periodStart(currentPeriodEnd: string | null, now = new Date()) {
   d.setUTCMonth(d.getUTCMonth() - 1);
   return d;
 }
+
+export type Expert = ExpertStats & {
+  id: string; user_id: string | null; name: string; headline: string; bio: string; photo_url: string | null; country: string;
+  languages: string[]; timezone: string; availability: Availability; verified: boolean;
+};
+
+export const KIND: Record<ExpertKind, string> = { coach: "Coach", dietitian: "Dietitian", doctor: "Doctor" };
+// A first headline on approval; experts rewrite it in their profile.
+export const HEADLINE: Record<ExpertKind, string> = { coach: "Certified coach", dietitian: "Registered dietitian", doctor: "Doctor (wellness advice)" };
+
+// "Tue, 16 Dec, 6:30 PM" in the viewer's own timezone.
+export const callTime = (iso: string, tz: string) =>
+  new Date(iso).toLocaleString("en-US", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+// Weekly hours: the editor shows one from–to range per day; storage keeps each 30-minute call start.
+export const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export const HALF_HOURS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`);
+export const rangeToSlots = (from: string, to: string) => HALF_HOURS.filter((t) => t >= from && t < to);
+export function slotsToRange(slots: string[] = []) {
+  const s = slots.filter((t) => HALF_HOURS.includes(t)).sort();
+  if (!s.length) return null;
+  return { from: s[0], to: HALF_HOURS[HALF_HOURS.indexOf(s.at(-1)!) + 1] ?? "24:00" };
+}
+export const hasHours = (a: Availability) => Object.values(a ?? {}).some((s) => s?.length);

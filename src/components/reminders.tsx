@@ -9,7 +9,24 @@ type State = "loading" | "unsupported" | "ios-install" | "blocked" | "off" | "on
 
 const key = () => Uint8Array.from(atob(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-export function Reminders() {
+// Members get meal and workout reminders; experts get pinged about bookings. One push subscription serves both.
+const COPY = {
+  meals: {
+    title: { on: "Reminders are on", off: "Get a nudge before meals and workouts" },
+    on: "One hour before each meal, with what to make, and 30 minutes before each workout.",
+    off: "One hour before each meal, so you can start prepping, and 30 minutes before each workout.",
+    button: "Turn on reminders",
+  },
+  calls: {
+    title: { on: "Notifications are on", off: "Know the moment someone books you" },
+    on: "A ping when a call is booked or cancelled, and 1 hour before each call.",
+    off: "Get a ping when a call is booked or cancelled, and 1 hour before each call.",
+    button: "Turn on notifications",
+  },
+};
+
+export function Reminders({ kind = "meals" }: { kind?: keyof typeof COPY }) {
+  const copy = COPY[kind];
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -35,7 +52,7 @@ export function Reminders() {
       await savePush(sub.toJSON());
       setState("on");
     } catch {
-      setNote("Couldn't turn reminders on. Please try again.");
+      setNote("Couldn't turn them on. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -51,7 +68,7 @@ export function Reminders() {
 
   async function test() {
     setBusy(true);
-    setNote((await sendTestPush()) ? "Sent. It should pop up in a few seconds." : "Couldn't reach this device. Try turning reminders off and on.");
+    setNote((await sendTestPush(kind)) ? "Sent. It should pop up in a few seconds." : "Couldn't reach this device. Try turning notifications off and on.");
     setBusy(false);
   }
 
@@ -63,13 +80,13 @@ export function Reminders() {
           {state === "blocked" ? <BellSlash size={22} /> : <BellRinging size={22} weight={state === "on" ? "fill" : "regular"} />}
         </span>
         <div className="flex-1">
-          <h2 className="text-base [font-stretch:100%]">{state === "on" ? "Reminders are on" : "Get a nudge before meals and workouts"}</h2>
+          <h2 className="text-base [font-stretch:100%]">{state === "on" ? copy.title.on : copy.title.off}</h2>
           <p className="mt-0.5 text-sm text-ink-2">
             {{
-              on: "One hour before each meal, with what to make, and 30 minutes before each workout.",
-              off: "One hour before each meal, so you can start prepping, and 30 minutes before each workout.",
+              on: copy.on,
+              off: copy.off,
               blocked: "Notifications are blocked. Allow them for this site in your browser settings, then reload.",
-              "ios-install": "On iPhone, tap Share, then Add to Home Screen, and open Ascend from there to turn on reminders.",
+              "ios-install": "On iPhone, tap Share, then Add to Home Screen, and open Ascend from there to turn them on.",
               unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
             }[state]}
           </p>
@@ -78,7 +95,7 @@ export function Reminders() {
       {(state === "off" || state === "on") && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {state === "off" ? (
-            <Button onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : "Turn on reminders"}</Button>
+            <Button onClick={turnOn} disabled={busy}>{busy ? "Turning on…" : copy.button}</Button>
           ) : (
             <>
               <Button variant="ghost" onClick={test} disabled={busy}>Send a test</Button>

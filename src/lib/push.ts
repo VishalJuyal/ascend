@@ -1,4 +1,5 @@
 import { sendNotification, setVapidDetails } from "web-push";
+import { admin } from "./supabase/server";
 
 export type PushSub = { endpoint: string; p256dh: string; auth: string };
 export type PushMessage = { title: string; body: string; url?: string; tag?: string };
@@ -19,4 +20,11 @@ export async function sendPush(sub: PushSub, msg: PushMessage): Promise<"sent" |
     const status = (e as { statusCode?: number }).statusCode;
     return status === 404 || status === 410 ? "gone" : "failed";
   }
+}
+
+// Every device this person turned notifications on for; dead subscriptions are cleaned up on the way.
+export async function notifyUser(userId: string, msg: PushMessage) {
+  const db = admin();
+  const { data: subs } = await db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId);
+  for (const s of subs ?? []) if ((await sendPush(s, msg)) === "gone") await db.from("push_subscriptions").delete().eq("endpoint", s.endpoint);
 }

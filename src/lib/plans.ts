@@ -25,9 +25,12 @@ export function access(trialStartedAt: string, sub: Sub, now = new Date()) {
   };
 }
 
+const inList = (list: string | undefined, email?: string) =>
+  !!email && (list ?? "").split(",").some((e) => e.trim().toLowerCase() === email.toLowerCase());
 /** Gifted Coach access: FREE_ACCESS_EMAILS is a comma-separated list of Google account emails. */
-export const isFreeEmail = (email?: string) =>
-  !!email && (process.env.FREE_ACCESS_EMAILS ?? "").split(",").some((e) => e.trim().toLowerCase() === email.toLowerCase());
+export const isFreeEmail = (email?: string) => inList(process.env.FREE_ACCESS_EMAILS, email);
+/** Who can open /app/leads: SALES_EMAILS is a comma-separated list of Google account emails. */
+export const isSalesEmail = (email?: string) => inList(process.env.SALES_EMAILS, email);
 
 export function price(key: PlanKey, currency: "usd" | "inr") {
   const p = PLANS[key];

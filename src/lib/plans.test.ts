@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { access, isFreeEmail, price } from "./plans";
+import { access, isFreeEmail, isSalesEmail, price } from "./plans";
 
 const start = "2026-12-13T10:00:00Z";
 const day = (n: number) => new Date(Date.parse(start) + n * 86_400_000);
@@ -29,6 +29,13 @@ describe("access", () => {
     vi.stubEnv("FREE_ACCESS_EMAILS", "");
     expect(isFreeEmail("a@x.com")).toBe(false);
     vi.unstubAllEnvs();
+  });
+
+  it("only the listed sales team opens the leads page", () => {
+    vi.stubEnv("SALES_EMAILS", "owner@x.com,Sales@Y.com");
+    expect([isSalesEmail("owner@x.com"), isSalesEmail("sales@y.com"), isSalesEmail("a@x.com"), isSalesEmail(undefined)]).toEqual([true, true, false, false]);
+    vi.unstubAllEnvs();
+    expect(isSalesEmail("owner@x.com")).toBe(false);
   });
 
   it("formats prices per currency", () => {

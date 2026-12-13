@@ -1,4 +1,5 @@
 import { ArrowRightIcon, SealCheckIcon, UsersThreeIcon } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
 import { btn } from "@/components/ui";
 import { PAYOUT } from "@/lib/experts";
 import { money } from "./money";
@@ -39,10 +40,10 @@ export function Experts() {
               </div>
             </li>
           </ul>
-          <a href={EXPERT_APPLY_HREF} className={`${btn({ size: "lg" })} mt-10 focus-visible:outline-paper!`}>
+          <Link href={EXPERT_APPLY_HREF} className={`${btn({ size: "lg" })} mt-10 focus-visible:outline-paper!`}>
             Apply to be an expert
             <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4.5" />
-          </a>
+          </Link>
         </div>
 
         <div className={`rounded-3xl bg-paper/5 p-6 ring-1 ring-paper/10 sm:p-8 ${motion.reveal}`}>

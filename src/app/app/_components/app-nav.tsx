@@ -1,22 +1,29 @@
 "use client";
 
-import { Barbell, ChatsCircle, ForkKnife, UserCircle, type Icon as IconType } from "@phosphor-icons/react";
+import { Barbell, ChatsCircle, ForkKnife, IdentificationCard, TrendUp, UserCircle, VideoCamera, type Icon as IconType } from "@phosphor-icons/react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
-const TABS = [
+const MEMBER = [
   { href: "/app/today", label: "Today", Icon: ForkKnife },
   { href: "/app/train", label: "Train", Icon: Barbell },
   { href: "/app/experts", label: "Experts", Icon: ChatsCircle },
   { href: "/app/me", label: "Me", Icon: UserCircle },
-] as const;
+];
+// Experts get their own app under /app/expert: no meals or workouts, just calls and growing their client list.
+const EXPERT = [
+  { href: "/app/expert/calls", label: "Calls", Icon: VideoCamera },
+  { href: "/app/expert/grow", label: "Grow", Icon: TrendUp },
+  { href: "/app/expert/profile", label: "Profile", Icon: IdentificationCard },
+];
 
 export function AppNav() {
   const path = usePathname();
+  const tabs = path === "/app/expert" || path.startsWith("/app/expert/") ? EXPERT : MEMBER;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto grid max-w-md grid-cols-4">
-        {TABS.map(({ href, label, Icon }) => {
+      <ul className={`mx-auto grid max-w-md ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
+        {tabs.map(({ href, label, Icon }) => {
           const on = path.startsWith(href);
           return (
             <li key={href}>
