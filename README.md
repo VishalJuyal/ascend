@@ -4,7 +4,7 @@
 with recipes that fit your calories and protein, a reminder an hour before each one, and real experts when you want
 a human.
 
-- Live: https://ascend-cyan-xi.vercel.app (also https://fit.glimtalk.com)
+- Live: https://ascend-cyan-xi.vercel.app
 - Walkthrough video: _coming_
 
 ## The note

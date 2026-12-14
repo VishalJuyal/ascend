@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isInAppBrowser, safeNext } from "./site";
 
 describe("safeNext", () => {
-  const o = "https://fit.glimtalk.com";
+  const o = "https://ascend-cyan-xi.vercel.app";
   it("keeps paths on this site, query included", () => {
     expect(safeNext("/start?ref=abc", o)).toBe("/start?ref=abc");
     expect(safeNext(`${o}/app/experts`, o)).toBe("/app/experts");
