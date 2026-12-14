@@ -30,6 +30,7 @@ const variants = {
   volt: "bg-volt text-ink hover:bg-volt-deep",
   ink: "bg-ink text-paper hover:bg-ink/85",
   ghost: "bg-mist text-ink hover:bg-line",
+  paper: "bg-paper text-ink hover:bg-line", // on a mist card, where ghost wouldn't show
 };
 const sizes = { md: "h-11 px-5 text-[15px]", lg: "h-14 px-7 text-base" };
 

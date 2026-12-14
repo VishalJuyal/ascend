@@ -46,16 +46,16 @@ const ensurePose = (ref: PoseRef) =>
 
 // away: the app is on another tab. Only a bar about the upload shows (on top of that tab's page), and the upload
 // keeps being checked. onBusy: whether there's an upload being checked, or its result or problem not seen yet; the
-// app keeps this mounted on its other tabs while there is.
-export function SquatCheck({ inApp, away, onBusy }: { inApp?: boolean; away?: boolean; onBusy?: (busy: boolean) => void }) {
-  const [phase, setPhase] = useState<Phase>({ name: "intro" });
+// app keeps this mounted on its other tabs while there is. picked: a video chosen on another page, checked straight away.
+export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; away?: boolean; picked?: File | null; onBusy?: (busy: boolean) => void }) {
+  const [phase, setPhase] = useState<Phase>(picked ? { name: "camera", step: { kind: "loading" } } : { name: "intro" });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ringRef = useRef<SVGCircleElement>(null);
   const pose: PoseRef = useRef(null);
   const clock = useRef(0); // the model's last timestamp: they must keep rising across runs, and a hidden upload runs ahead of real time
   const stop = useRef<(() => void) | null>(null);
-  const [upload, setUpload] = useState<File | null>(null); // a video picked from the phone instead of the camera
+  const [upload, setUpload] = useState<File | null>(picked ?? null); // a video picked from the phone instead of the camera
   const [hidden, setHidden] = useState(false); // an upload's full-screen view, hidden while it's checked in the background
   const hiddenNow = useRef(false); // the same, for the effect's frame pump
   const awayNow = useRef(false); // `away`, for the frame pump too

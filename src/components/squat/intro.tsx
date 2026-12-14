@@ -1,14 +1,12 @@
 "use client";
 
 import { Camera, DeviceMobile, LockSimple, PersonSimple, UploadSimple, type Icon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Button, Logo } from "@/components/ui";
 import { MAX_VIDEO_BYTES } from "./upload";
 
 // job: an upload being checked in the background, shown in place of the buttons.
 export function Intro({ onStart, onUpload, job }: { onStart: () => void; onUpload: (file: File) => void; job?: ReactNode }) {
-  const picker = useRef<HTMLInputElement>(null);
-  const [tooBig, setTooBig] = useState(false);
   return (
     // Sized by its container, not the window, so it stays one column inside the app.
     <div className="@container flex flex-1 flex-col">
@@ -34,23 +32,34 @@ export function Intro({ onStart, onUpload, job }: { onStart: () => void; onUploa
               <Button size="lg" className="mt-8 w-full" onClick={onStart}>
                 <Camera size={20} weight="bold" aria-hidden="true" /> Start camera
               </Button>
-              <Button size="lg" variant="ghost" className="mt-3 w-full" onClick={() => picker.current?.click()}>
+              <UploadButton size="lg" variant="ghost" className="mt-3 w-full" onUpload={onUpload}>
                 <UploadSimple size={20} weight="bold" aria-hidden="true" /> Upload a video
-              </Button>
-              <input ref={picker} type="file" accept="video/*" hidden
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = ""; // so picking the same file again still fires
-                  if (!file) return;
-                  setTooBig(file.size > MAX_VIDEO_BYTES);
-                  if (file.size <= MAX_VIDEO_BYTES) onUpload(file);
-                }} />
-              {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to the part where you squat and try again.</p>}
+              </UploadButton>
             </>
           )}
         </div>
       </div>
     </div>
+  );
+}
+
+/** Picks a video from the phone, and turns away ones over 100 MB. Also on the Train tab's squat card. */
+export function UploadButton({ onUpload, ...button }: { onUpload: (file: File) => void } & ComponentProps<typeof Button>) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [tooBig, setTooBig] = useState(false);
+  return (
+    <>
+      <Button {...button} onClick={() => picker.current?.click()} />
+      <input ref={picker} type="file" accept="video/*" hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // so picking the same file again still fires
+          if (!file) return;
+          setTooBig(file.size > MAX_VIDEO_BYTES);
+          if (file.size <= MAX_VIDEO_BYTES) onUpload(file);
+        }} />
+      {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to the part where you squat and try again.</p>}
+    </>
   );
 }
 
