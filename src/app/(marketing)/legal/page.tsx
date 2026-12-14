@@ -50,7 +50,7 @@ export default function Legal() {
           </li>
           <li>The squat check runs on your phone. Your camera video, or a video you upload, never leaves it.</li>
           <li>
-            The form check for other exercises counts your reps on your phone too. Up to 6 still frames from your video go to
+            The form check for other exercises counts your reps on your phone too. Up to 8 still frames from your video go to
             an AI model through OpenRouter, which says what to fix. We don&apos;t keep the frames, only that you did a check.
           </li>
           <li>
@@ -62,13 +62,17 @@ export default function Legal() {
             when you tap play.
           </li>
           <li>We only use the cookies that keep you signed in. No ads, no tracking cookies, and we never sell your data.</li>
+          <li>
+            To make Ascend better, PostHog counts which pages are opened and what is tapped, without cookies: nothing is stored
+            on your device, and it never gets your name or email.
+          </li>
           <li>Delete everything anytime from Me, then Delete my account. It&apos;s gone right away.</li>
           <li>Questions: {mail}.</li>
         </Part>
 
         <Part id="terms" title="Terms">
           <li>Ascend is for people 18 and older.</li>
-          <li>The free trial lasts 3 days and needs no card. After it, your plan, reminders and squat checks need a paid plan.</li>
+          <li>The free trial lasts 3 days and needs no card. After it, your plan, reminders and form checks need a paid plan.</li>
           <li>
             Plans renew each month until you cancel. Cancel anytime from Me, and you keep access until the end of the
             period you paid for.

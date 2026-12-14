@@ -4,13 +4,14 @@ import {
   GlobeHemisphereWestIcon,
   ProhibitIcon,
   SealCheckIcon,
+  SparkleIcon,
   VideoCameraIcon,
   XIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
 import { miniCard, Tick } from "./mockups";
 import motion from "./motion.module.css";
-import { container, display, SectionHeading } from "./section";
+import { container, SectionHeading } from "./section";
 
 export function Features() {
   return (
@@ -49,10 +50,10 @@ export function Features() {
           />
           <Feature
             className="lg:col-span-2"
-            title="An optional AI squat check"
-            text="Squat in front of your camera for 30 seconds. Pose detection runs on your device to count reps and check depth. No video is uploaded."
-            label="A camera view with body points tracked on the device: 7 reps, depth good, 18 seconds left."
-            visual={<SquatCheck />}
+            title="Ascend AI, your coach in chat"
+            text="It already knows your plan, your goal and today's meals. Ask for a swap, a pre-gym meal or form tips, and get a short, straight answer."
+            label="A chat with Ascend AI. You: Eating out tonight. What should I order? Ascend AI: Grilled chicken or fish with veg, and skip the fries. That's close to tonight's dinner, about 600 kcal and 35 g protein."
+            visual={<AskAi />}
           />
         </ul>
       </div>
@@ -191,52 +192,27 @@ function ExpertCard() {
   );
 }
 
-// Body points from on-device pose detection, front view, at the bottom of a squat.
-const JOINTS = {
-  shoulderL: [44, 40], shoulderR: [76, 40], elbowL: [33, 57], elbowR: [87, 57], wristL: [49, 63], wristR: [71, 63],
-  hipL: [49, 77], hipR: [71, 77], kneeL: [31, 96], kneeR: [89, 96], ankleL: [41, 124], ankleR: [79, 124],
-} as const;
-type Joint = keyof typeof JOINTS;
-const BONES: Joint[][] = [
-  ["shoulderL", "shoulderR"], ["shoulderL", "elbowL", "wristL"], ["shoulderR", "elbowR", "wristR"],
-  ["shoulderL", "hipL"], ["shoulderR", "hipR"], ["hipL", "hipR"],
-  ["hipL", "kneeL", "ankleL"], ["hipR", "kneeR", "ankleR"],
-];
-
-function SquatCheck() {
+// A question and its answer; with motion, the answer is typed out while the card scrolls up the screen.
+function AskAi() {
   return (
-    <div className="w-full rounded-2xl bg-ink p-4 text-paper">
-      <div className="flex items-center justify-between text-[11px] font-semibold">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-1.5 rounded-full bg-volt" />
-          On your device
-        </span>
-        <span className="text-paper/70 tnum">0:18 left</span>
+    <div className={`${panel} ${motion.chat}`}>
+      <div className={`flex items-center gap-1.5 ${caption}`}>
+        <SparkleIcon weight="fill" className="size-3.5" />
+        Ascend AI
       </div>
-      <svg viewBox="0 0 120 136" className="mx-auto mt-1 h-32">
-        <line x1="14" y1="96" x2="106" y2="96" className="stroke-volt/60" strokeWidth="1" strokeDasharray="3 3" />
-        <circle cx="60" cy="21" r="9" fill="none" className="stroke-paper/80" strokeWidth="2.5" />
-        {BONES.map((bone) => (
-          <polyline
-            key={bone.join()}
-            points={bone.map((j) => JOINTS[j].join(",")).join(" ")}
-            fill="none"
-            className="stroke-paper/80"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
-        {Object.entries(JOINTS).map(([name, [x, y]]) => (
-          <circle key={name} cx={x} cy={y} r="3.5" className="fill-volt" />
-        ))}
-      </svg>
-      <div className="flex items-end justify-between">
-        <div>
-          <div className="text-[11px] text-paper/60">Reps</div>
-          <div className={`text-[34px] leading-none tnum ${display}`}>7</div>
-        </div>
-        <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-semibold text-ink">Depth: good</span>
+      <p className={`mt-2.5 ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-ink px-3.5 py-2.5 text-[13px] text-paper ${motion.ask}`}>
+        Eating out tonight. What should I order?
+      </p>
+      <div className="relative mt-2 max-w-[90%]">
+        <span aria-hidden="true" className={`absolute top-0 left-0 flex gap-1 rounded-2xl rounded-bl-md bg-paper px-3.5 py-3.5 opacity-0 ${motion.typing}`}>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="size-1.5 rounded-full bg-ink-3" />
+          ))}
+        </span>
+        <p className={`w-fit rounded-2xl rounded-bl-md bg-paper px-3.5 py-2.5 text-[13px] ${motion.answer}`}>
+          Grilled chicken or fish with veg, and skip the fries. That&apos;s close to tonight&apos;s dinner, about 600 kcal and
+          35 g protein.
+        </p>
       </div>
     </div>
   );

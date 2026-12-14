@@ -4,6 +4,7 @@ import { container, textLink } from "./section";
 
 const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/#workouts", label: "Workouts" },
   { href: "/#pricing", label: "Pricing" },
   { href: "/#experts", label: "Experts" },
 ];

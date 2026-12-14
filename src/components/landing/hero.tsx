@@ -2,9 +2,12 @@ import {
   ArrowRightIcon,
   BarbellIcon,
   BatteryFullIcon,
+  CaretRightIcon,
   CellSignalFullIcon,
   ChatsCircleIcon,
+  ClockIcon,
   ForkKnifeIcon,
+  SparkleIcon,
   UserCircleIcon,
   WifiHighIcon,
 } from "@phosphor-icons/react/dist/ssr";
@@ -13,16 +16,18 @@ import { Notification, Tick } from "./mockups";
 import motion from "./motion.module.css";
 import { container, display } from "./section";
 
-type Meal = { time: string; slot: string; dish: string; kcal: number; protein: number; done?: boolean; next?: boolean };
+type Meal = { time: string; slot: string; dish: string; kcal: number; protein: number; min: number; done?: boolean; next?: boolean };
 
 // One realistic day for a 36-year-old woman, 165 cm, 65 kg, losing fat: 1,850 kcal and 130 g protein.
 const TARGET = { kcal: 1850, protein: 130 };
 const MEALS: Meal[] = [
-  { time: "8:00 am", slot: "Breakfast", dish: "Veggie omelette + toast", kcal: 450, protein: 31, done: true },
-  { time: "1:00 pm", slot: "Lunch", dish: "Grilled chicken salad", kcal: 610, protein: 46, next: true },
-  { time: "4:30 pm", slot: "Snack", dish: "Greek yogurt + berries", kcal: 200, protein: 18 },
-  { time: "8:00 pm", slot: "Dinner", dish: "Salmon, rice + greens", kcal: 590, protein: 35 },
+  { time: "8:00 am", slot: "Breakfast", dish: "Veggie omelette + toast", kcal: 450, protein: 31, min: 15, done: true },
+  { time: "1:00 pm", slot: "Lunch", dish: "Grilled chicken salad", kcal: 610, protein: 46, min: 20, next: true },
+  { time: "4:30 pm", slot: "Snack", dish: "Greek yogurt + berries", kcal: 200, protein: 18, min: 5 },
+  { time: "8:00 pm", slot: "Dinner", dish: "Salmon, rice + greens", kcal: 590, protein: 35, min: 25 },
 ];
+const WORKOUT = { time: "6:00 pm", title: "Push: chest, shoulders and triceps", exercises: 6, minutes: 55 };
+const DAYS: [string, number][] = [["Su", 7], ["Mo", 8], ["Tu", 9], ["We", 10], ["Th", 11], ["Fr", 12], ["Sa", 13]];
 
 export function Hero() {
   return (
@@ -61,9 +66,10 @@ function HeroVisual() {
   const kcal = eaten.reduce((sum, m) => sum + m.kcal, 0);
   const protein = eaten.reduce((sum, m) => sum + m.protein, 0);
   const label =
-    `The Ascend app on a phone. Today: ${kcal} of ${TARGET.kcal} kcal and ${protein} of ${TARGET.protein} g protein eaten. ` +
+    `The Ascend app on a phone, on Monday. Today: ${kcal} of ${TARGET.kcal} kcal and ${protein} of ${TARGET.protein} g protein eaten. ` +
+    `Workout at ${WORKOUT.time}: ${WORKOUT.title}, ${WORKOUT.exercises} exercises, about ${WORKOUT.minutes} min. ` +
     MEALS.map((m) => `${m.slot} at ${m.time}, ${m.dish}, ${m.kcal} kcal, ${m.protein} g protein${m.done ? ", done" : ""}.`).join(" ") +
-    " A reminder reads: Lunch in 1 hour.";
+    " Reminders read: Lunch in 1 hour, then Push day in 30 min.";
 
   return (
     <div className="relative isolate mx-auto lg:mr-6">
@@ -81,34 +87,54 @@ function HeroVisual() {
             </div>
             <div className="absolute top-2.5 left-1/2 h-[26px] w-[88px] -translate-x-1/2 rounded-full bg-ink" />
 
-            <div className="px-4 pt-3">
-              <div className="flex items-end justify-between px-1">
-                <div>
-                  <div className="text-[12px] font-medium text-ink-2">Sunday</div>
-                  <div className={`text-[26px] leading-tight ${display}`}>Today</div>
-                </div>
-                <div className="grid size-9 place-items-center rounded-full bg-mist text-[13px] font-semibold">S</div>
+            <div className="px-4 pt-1">
+              <div className="px-0.5 text-[11px] text-ink-2">Monday, June 8</div>
+              <div className={`px-0.5 text-[24px] leading-tight ${display}`}>Today</div>
+
+              <div className="mt-2 grid grid-cols-7 gap-1">
+                {DAYS.map(([d, n], i) => (
+                  <div key={d} className={`flex flex-col items-center rounded-xl py-1.5 ${i === 1 ? "bg-ink text-paper" : "bg-mist"}`}>
+                    <span className={`text-[8.5px] font-semibold uppercase ${i === 1 ? "text-paper/70" : "text-ink-2"}`}>{d}</span>
+                    <span className="text-[13px] leading-tight font-semibold tnum">{n}</span>
+                  </div>
+                ))}
               </div>
 
-              <div className="mt-3 space-y-3 rounded-[20px] bg-ink p-4 text-paper">
+              <div className="mt-2.5 space-y-2 rounded-[18px] bg-mist p-3">
                 <Bar label="Calories" value={kcal} goal={TARGET.kcal} unit="kcal" />
                 <Bar label="Protein" value={protein} goal={TARGET.protein} unit="g" />
               </div>
 
-              <ol className="mt-3 space-y-2">
+              <div className="mt-2 flex items-center gap-2.5 rounded-[18px] bg-ink p-3 text-paper">
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full bg-volt text-ink ${motion.lift}`}>
+                  <BarbellIcon weight="bold" className="size-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] text-paper/60 tnum">{WORKOUT.time} · Workout</div>
+                  <div className="text-[12.5px] leading-tight font-semibold">{WORKOUT.title}</div>
+                  <div className="text-[10px] text-paper/60 tnum">
+                    {WORKOUT.exercises} exercises · about {WORKOUT.minutes} min
+                  </div>
+                </div>
+                <CaretRightIcon weight="bold" className="size-3.5 shrink-0 text-paper/60" />
+              </div>
+
+              <ol className="mt-2 space-y-1.5">
                 {MEALS.map((m) => (
                   <li
                     key={m.slot}
-                    className={`flex items-center gap-3 rounded-2xl px-3.5 py-3 ${m.next ? "ring-[1.5px] ring-ink" : "ring-1 ring-line"}`}
+                    className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${m.next ? "ring-[1.5px] ring-ink" : "ring-1 ring-line"}`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 tnum">
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-ink-2 tnum">
                         {m.time} · {m.slot}
-                        {m.next && <span className="rounded-full bg-volt px-1.5 text-[10px] leading-4 text-ink">Next</span>}
+                        {m.next && <span className="rounded-full bg-volt px-1.5 text-[9.5px] leading-4 font-semibold text-ink">Next</span>}
                       </div>
-                      <div className="mt-0.5 text-[14px] leading-tight font-semibold">{m.dish}</div>
-                      <div className="mt-0.5 text-[12px] text-ink-2 tnum">
-                        {m.kcal} kcal · {m.protein} g protein
+                      <div className={`mt-0.5 text-[13.5px] leading-tight ${display}`}>{m.dish}</div>
+                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2 tnum">
+                        {m.kcal} kcal · {m.protein} g protein ·
+                        <ClockIcon className="size-3" />
+                        {m.min} min
                       </div>
                     </div>
                     <Tick done={!!m.done} animate />
@@ -125,6 +151,14 @@ function HeroVisual() {
           body="Grilled chicken salad. Start prepping now."
           className={`absolute inset-x-2.5 top-3 lg:-left-10 ${motion.notify}`}
         />
+        {/* Takes turns with the lunch one, so it's only there with motion on. */}
+        <div className="hidden motion-safe:block">
+          <Notification
+            title="Push day in 30 min"
+            body="6 exercises, about 55 min. Videos inside."
+            className={`absolute inset-x-2.5 top-3 lg:-left-10 ${motion.notifyNext}`}
+          />
+        </div>
       </div>
     </div>
   );
@@ -133,17 +167,17 @@ function HeroVisual() {
 function Bar({ label, value, goal, unit }: { label: string; value: number; goal: number; unit: string }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between text-[12px]">
-        <span className="text-paper/70">{label}</span>
-        <span className="font-semibold tnum">
-          {value.toLocaleString("en-US")}
-          <span className="font-normal text-paper/55">
+      <div className="flex items-baseline justify-between text-[11px]">
+        <span>{label}</span>
+        <span className="tnum">
+          <span className="font-semibold">{value.toLocaleString("en-US")}</span>
+          <span className="text-ink-2">
             {" "}
             / {goal.toLocaleString("en-US")} {unit}
           </span>
         </span>
       </div>
-      <div className="mt-1.5 h-1.5 rounded-full bg-paper/15">
+      <div className="mt-1 h-1.5 rounded-full bg-paper">
         <div className={`h-full rounded-full bg-volt ${motion.fill}`} style={{ width: `${Math.round((value / goal) * 100)}%` }} />
       </div>
     </div>
@@ -153,16 +187,18 @@ function Bar({ label, value, goal, unit }: { label: string; value: number; goal:
 const TABS = [
   { label: "Today", Icon: ForkKnifeIcon },
   { label: "Train", Icon: BarbellIcon },
+  { label: "Ascend AI", Icon: SparkleIcon },
   { label: "Experts", Icon: ChatsCircleIcon },
   { label: "Me", Icon: UserCircleIcon },
 ];
 
+// The app's own five tabs (src/app/app/_components/app-nav.tsx), Today on.
 function TabBar() {
   return (
-    <div className="absolute inset-x-0 bottom-0 border-t border-line bg-paper/95 px-5 pt-2.5 pb-6">
-      <div className="flex justify-between">
+    <div className="absolute inset-x-0 bottom-0 border-t border-line bg-paper/95 px-2 pt-2 pb-6 backdrop-blur">
+      <div className="grid grid-cols-5">
         {TABS.map(({ label, Icon }, i) => (
-          <div key={label} className={`flex w-12 flex-col items-center gap-0.5 text-[10px] font-semibold ${i === 0 ? "text-ink" : "text-ink-3"}`}>
+          <div key={label} className={`flex flex-col items-center gap-0.5 text-[9.5px] font-medium whitespace-nowrap ${i === 0 ? "text-ink" : "text-ink-3"}`}>
             <Icon weight={i === 0 ? "fill" : "regular"} className="size-5" />
             {label}
           </div>

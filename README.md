@@ -74,7 +74,8 @@ a normal supermarket.
 ## How it's built
 
 Next.js 16 (App Router) on Vercel, Supabase (Postgres with row-level security, anonymous and Google sign-in,
-pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 5.5; Haiku first for the form check's frames), Web Push, MediaPipe.
+pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 5.5; Haiku first for the form check's frames), Web Push, MediaPipe, PostHog (cookieless, through `/lift` on our own
+domain; set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and turn on cookieless tracking in the project).
 
 **The AI writes dishes; code owns every number and every safety rule:**
 

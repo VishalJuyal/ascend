@@ -8,6 +8,7 @@ import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Pricing } from "@/components/landing/pricing";
 import { WhyItMatters } from "@/components/landing/why-it-matters";
+import { Workouts } from "@/components/landing/workouts";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -24,6 +25,7 @@ export default function Home() {
       <main id="main">
         <Hero />
         <HowItWorks />
+        <Workouts />
         <Features />
         <WhyItMatters />
         <Pricing />

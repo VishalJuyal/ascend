@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
     { source: "/app/expert", destination: "/app/expert/calls", permanent: false },
     { source: "/app/train/squat", destination: "/app/train/workout-check", permanent: true }, // its old name, from when it checked only squats
   ],
+  // PostHog through our own domain (src/instrumentation-client.ts). Its paths end in a slash, so Next mustn't redirect them.
+  rewrites: async () => [
+    { source: "/lift/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
+    { source: "/lift/array/:path*", destination: "https://us-assets.i.posthog.com/array/:path*" },
+    { source: "/lift/:path*", destination: "https://us.i.posthog.com/:path*" },
+  ],
+  skipTrailingSlashRedirect: true,
   // keep next dev from writing AGENTS.md into this repo
   agentRules: false,
   // useOffline: a tab tapped offline waits on its skeleton and loads when the network is back.
