@@ -5,7 +5,7 @@ import { z } from "zod";
 import { askJson, VISION_MODELS } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
 import { PART_NAMES } from "@/lib/form";
-import { currentUser } from "@/lib/supabase/server";
+import { admin, currentUser } from "@/lib/supabase/server";
 import { addDays, localDate } from "@/lib/time";
 import { canCheck, EXERCISES, PLACES, weekday } from "@/lib/workouts";
 
@@ -53,8 +53,8 @@ const PhoneResult = SavedSet.extend({
   extra: z.array(z.object({ frame: z.number().int(), part: z.enum(PART_NAMES), text: z.string().max(200) })).max(2),
 });
 
-/** The AI coach's look at a set: what the phone measured on every frame, and a few still frames from the video (the
- * video stays on the phone). The measurements set the score; the coach explains them and adds what only eyes catch. */
+/** The AI coach's look at a set: what the phone measured on every frame, and a few still frames from the video (never
+ * the video). The measurements set the score; the coach explains them and adds what only eyes catch. */
 export async function checkForm(raw: z.input<typeof Input>): Promise<(FormVerdict & { id: number | null }) | { error: "limit" | "locked" | "failed" }> {
   const input = Input.safeParse(raw);
   if (!input.success) return { error: "failed" };
@@ -138,6 +138,18 @@ export async function saveCheck(raw: z.input<typeof PhoneResult>): Promise<numbe
   revalidatePath("/app/train");
   revalidatePath("/app/me");
   return data.id;
+}
+
+/** One-time links to upload a new check's replay (its video, then its marks) straight from the phone to private
+ * storage, past Vercel's 4.5 MB request limit. Only for the user's own check, in the minutes after it. */
+export async function replayUploads(id: number): Promise<[string, string] | null> {
+  const { supabase, user } = await currentUser();
+  if (!user || !Number.isSafeInteger(id)) return null;
+  const { data: check } = await supabase.from("form_checks").select("id").eq("id", id).gte("created_at", new Date(Date.now() - 600_000).toISOString()).maybeSingle();
+  if (!check) return null;
+  const bucket = admin().storage.from("form-checks");
+  const [video, marks] = await Promise.all([`${user.id}/${id}`, `${user.id}/${id}.json`].map((path) => bucket.createSignedUploadUrl(path)));
+  return video.data && marks.data ? [video.data.signedUrl, marks.data.signedUrl] : null;
 }
 
 /** The Train tab's gym or home switch. Today's workout, its reminder and Ascend AI follow it. */

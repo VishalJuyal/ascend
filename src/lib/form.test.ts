@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeSet, hasSetup, offLine, type TrackFrame } from "./form";
+import { analyzeSet, forReplay, hasSetup, offLine, type TrackFrame } from "./form";
 import type { Point } from "./squat";
 import { EXERCISES, canCheck } from "./workouts";
 
@@ -154,4 +154,22 @@ it("offLine is positive above the line and negative below it", () => {
   expect(offLine(a, { x: 0.5, y: 0.6 }, c, 100, 100)).toBeLessThan(-30);
   expect(offLine(a, { x: 0.5, y: 0.5 }, c, 100, 100)).toBeCloseTo(0, 6);
   expect(offLine({ x: 0.5, y: 0.1 }, { x: 0.5, y: 0.5 }, { x: 0.5, y: 0.9 }, 100, 100)).toBeNull(); // standing: no above or below
+});
+
+describe("forReplay", () => {
+  const still = (t: number) => ({ t, url: `data:${t}` });
+  it("keeps the 2D pose, rounded, and only the stills shown at the moments to fix", () => {
+    const r = forReplay({
+      track: [{ t: 0, image: [{ x: 0.123456, y: 0.5, z: 0.3, visibility: 0.98765, presence: 1 }], world: [{ x: 1, y: 2 }] }],
+      stills: [0, 250, 500, 750, 1000].map(still),
+      report: { moments: [{ t: 740 }, { t: 260 }] },
+      shots: [{ t: 750 }],
+    });
+    expect(r.track).toEqual([{ t: 0, image: [{ x: 0.123, y: 0.5, visibility: 0.988 }], world: [] }]);
+    expect(r.stills.map((s) => s.t)).toEqual([250, 750]);
+  });
+
+  it("has no stills to keep when there were none", () => {
+    expect(forReplay({ track: [], stills: [], report: { moments: [{ t: 5 }] }, shots: [] }).stills).toEqual([]);
+  });
 });

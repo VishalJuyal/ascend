@@ -55,7 +55,7 @@ export function Replay({ ref, clip, track, reps, marks, best, bestClean }: {
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    const url = URL.createObjectURL(clip); // played on the phone: the video never leaves it
+    const url = URL.createObjectURL(clip);
     v.src = url;
     return () => {
       v.removeAttribute("src");

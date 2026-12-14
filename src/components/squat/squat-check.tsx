@@ -16,7 +16,7 @@ import { Button, Logo } from "@/components/ui";
 import { drawPose, fit, visibleBounds } from "./draw";
 import { FormResult, type FormDone, type Shot, type Still } from "./form-result";
 import { Intro } from "./intro";
-import { keepOnPhone, savedSet } from "./kept";
+import { keep, savedSet } from "./kept";
 import { loadPoseLandmarker } from "./pose";
 import { cameraProblem, Problem, type ProblemKind } from "./problem";
 import { Result } from "./result";
@@ -188,7 +188,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       // A result from the phone alone goes into Train's history too (it costs no AI call), then shows.
       const own = (result: FormDone) => {
         saveCheck({ ...savedSet(result), visible: result.visible, score: result.score, headline: result.headline, good: result.good, fixes: result.fixes, safety: result.safety, extra: result.extra })
-          .then((id) => (id == null ? undefined : keepOnPhone(id, result)))
+          .then((id) => keep(id, result))
           .catch(() => {});
         leave({ name: "form", result });
       };
@@ -204,7 +204,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       if (!("error" in answer)) {
         const { id, ...verdict } = answer;
         const result = { ...verdict, ...set, shots };
-        if (id != null) keepOnPhone(id, result).catch(() => {});
+        keep(id, result);
         return leave({ name: "form", result });
       }
       // No answer from the coach: what the phone measured is still a result, without the coach's words.
@@ -375,7 +375,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
         reader = (await openFrames(clip)) ?? (clip !== upload ? await openFrames(upload) : null);
         if (!alive) return reader?.close();
         if (!reader) {
-          url = URL.createObjectURL(clip); // played locally: the file never leaves the phone
+          url = URL.createObjectURL(clip); // played locally
           video.src = url;
           video.onended = finish;
           video.onerror = () => leave({ name: "problem", kind: "video" });
@@ -547,7 +547,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
                 <div className="h-full rounded-full bg-volt" style={{ width: `${step.pct}%` }} />
               </div>
             )}
-            <p className="mt-3 text-paper/70 tnum">{step.to ? "Same picture, and it stays on your phone" : `${step.pct}% · it stays on your phone`}</p>
+            <p className="mt-3 text-paper/70 tnum">{step.to ? "Same picture, smaller file" : `${step.pct}%`}</p>
           </div>
         )}
 
@@ -555,7 +555,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
           <div role="status" className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
             <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
             <p className="mt-4 text-xl font-bold">Your AI coach is looking at your form</p>
-            <p className="mt-1 text-paper/70">{step.frames} still frames from your set. The video stays on your phone.</p>
+            <p className="mt-1 text-paper/70">{step.frames} still frames from your set.</p>
           </div>
         )}
 
@@ -635,7 +635,7 @@ function jobText(step: Step | null, result: SquatResult | null, form: FormDone |
   if (step?.kind === "coach") return ["Your AI coach is looking", `${name} · ${step.frames} still frames`, null];
   if (step?.kind === "live") return name ? ["Checking your form", `${name} · finding your reps`, step.pct] : ["Checking your squats", `${repsText(step.reps)} so far`, step.pct];
   if (step?.kind === "compressing") return [step.to ? "Video compressed" : "Compressing your video", `${formatMB(step.from)} → ${step.to ? formatMB(step.to) : "10 MB"}`, step.pct];
-  return ["Getting your video ready", "It stays on your phone", null];
+  return ["Getting your video ready", "A few seconds", null];
 }
 
 // On the app's other tabs, on top of the page: what the upload's check is up to, and the way back to it.

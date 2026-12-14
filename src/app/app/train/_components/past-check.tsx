@@ -3,21 +3,31 @@
 import { ArrowRight } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { FormResult, type FormDone } from "@/components/squat/form-result";
-import { keptOnPhone } from "@/components/squat/kept";
+import { keptOnPhone, type Replay } from "@/components/squat/kept";
 import { ButtonLink } from "@/components/ui";
 import { usePickSquatVideo } from "../../_components/squat-host";
 
-// On the phone that filmed it, the whole check plays back (kept there, never uploaded). Elsewhere, its words and what
-// was measured. Checks from before results were saved kept only their score.
-export function PastCheck({ id, name, score, saved, when }: { id: number; name: string; score: number | null; saved: object | null; when: string }) {
+// The whole check plays back: from this phone if it filmed it (no download), else from private storage (replay: signed
+// links to its video and marks). Without either, its words and what was measured. Checks from before results were
+// saved kept only their score.
+export function PastCheck({ id, name, score, saved, replay, when }: {
+  id: number; name: string; score: number | null; saved: object | null; replay: { video: string; marks: string } | null; when: string;
+}) {
   const pick = usePickSquatVideo();
-  const [local, setLocal] = useState<FormDone | null>();
+  const [full, setFull] = useState<FormDone | null>();
   useEffect(() => {
-    keptOnPhone(id).then(setLocal, () => setLocal(null));
-  }, [id]);
-  if (local === undefined) return null; // a moment, while this phone is asked
-  // The saved reps keep only their number and times, enough for the words; the replay needs this phone's copy.
-  const result = local ?? (saved && ({ ...saved, clip: null, track: [], stills: [] } as unknown as FormDone));
+    const get = (url: string) => fetch(url).then((r) => (r.ok ? r : Promise.reject(new Error(String(r.status)))));
+    const download = async () => {
+      if (!saved || !replay) return null;
+      const [clip, { track, stills, reps }] = await Promise.all([get(replay.video).then((r) => r.blob()), get(replay.marks).then((r) => r.json() as Promise<Replay>)]);
+      const r = saved as FormDone;
+      return { ...r, report: { ...r.report, reps }, track, stills, clip };
+    };
+    keptOnPhone(id).catch(() => null).then((kept) => kept ?? download()).then(setFull, () => setFull(null));
+  }, [id, saved, replay]);
+  if (full === undefined) return <p role="status" className="text-ink-3">Loading your check…</p>;
+  // The saved reps keep only their number and times, enough for the words.
+  const result = full ?? (saved && ({ ...saved, clip: null, track: [], stills: [] } as unknown as FormDone));
   if (result) return <FormResult result={result} when={when} onAgain={(file) => pick(file, result.exercise.key, result.exercise.video)} />;
   return (
     <div className="stagger">

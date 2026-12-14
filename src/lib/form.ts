@@ -192,6 +192,17 @@ export function nearestAt(xs: { t: number }[], t: number): number {
   return lo > 0 && t - xs[lo - 1].t < xs[lo].t - t ? lo - 1 : lo;
 }
 
+/** What a check's replay draws, small enough to upload: the pose in each frame (flat, rounded) and only the stills
+ * shown at the moments to fix. */
+export function forReplay<S extends { t: number }>(r: { track: TrackFrame[]; stills: S[]; report: { moments: { t: number }[] }; shots: { t: number }[] }) {
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  const at = [...r.report.moments, ...r.shots].map((m) => m.t);
+  return {
+    track: r.track.map(({ t, image }) => ({ t, image: image.map(({ x, y, visibility }) => ({ x: round(x), y: round(y), visibility: round(visibility ?? 1) })), world: [] })),
+    stills: r.stills.length ? [...new Set(at.map((t) => nearestAt(r.stills, t)))].sort((a, b) => a - b).map((i) => r.stills[i]) : [],
+  };
+}
+
 // Where each angle sits in jointAngles(), per side, and the landmarks it's measured at, for how well they're seen.
 const ANGLE: Record<JointName, [number, number]> = { knee: [0, 1], hip: [2, 3], elbow: [4, 5], shoulder: [6, 7], ankle: [8, 9] };
 const SEEN: Record<JointName, [number[], number[]]> = {

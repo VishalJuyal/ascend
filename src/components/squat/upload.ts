@@ -2,7 +2,7 @@ import type { WrappedCanvas } from "mediabunny";
 
 // Uploaded videos, all on the phone: big ones are re-encoded to about 10 MB (at most 720p and 30 fps, no
 // sound, only the first minute, all the check reads), then their frames are decoded one by one for the pose
-// model. The model sees 256 px, so nothing it needs is lost, and the video never leaves the phone.
+// model. The model sees 256 px, so nothing it needs is lost.
 const MB = 1_000_000; // phones and Finder count file sizes in decimal MB
 export const MAX_VIDEO_BYTES = 100 * MB;
 export const VIDEO_MAX_S = 60;
