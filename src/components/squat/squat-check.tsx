@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, CircleNotch, Play, Stop, VideoCameraSlash, X } f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { checkForm } from "@/app/app/train/actions";
+import { checkForm, saveCheck } from "@/app/app/train/actions";
 import { analyzeSet, clock, nearestAt, type SetReport, type TrackFrame } from "@/lib/form";
 import { frameTimes, personBox } from "@/lib/reps";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
@@ -16,6 +16,7 @@ import { Button, Logo } from "@/components/ui";
 import { drawPose, fit, visibleBounds } from "./draw";
 import { FormResult, type FormDone, type Shot, type Still } from "./form-result";
 import { Intro } from "./intro";
+import { keepOnPhone, savedSet } from "./kept";
 import { loadPoseLandmarker } from "./pose";
 import { cameraProblem, Problem, type ProblemKind } from "./problem";
 import { Result } from "./result";
@@ -184,24 +185,32 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       const reps = ex.timed ? null : report.count;
       const item = { key, name: ex.name, muscles: ex.muscles, video: demo ?? ex.video, dose: ex.dose ?? "" };
       const set = { exercise: item, reps, seconds, report, clip: source, track, stills };
+      // A result from the phone alone goes into Train's history too (it costs no AI call), then shows.
+      const own = (result: FormDone) => {
+        saveCheck({ ...savedSet(result), visible: result.visible, score: result.score, headline: result.headline, good: result.good, fixes: result.fixes, safety: result.safety, extra: result.extra })
+          .then((id) => (id == null ? undefined : keepOnPhone(id, result)))
+          .catch(() => {});
+        leave({ name: "form", result });
+      };
       if (report.wrong) {
         const short = ex.name.replace(/\s*\(.*\)$/, "").toLowerCase();
         const fixes = [report.wrong, `If it is ${short}, film it from the side with your whole body in view. If not, pick the exercise you did.`];
-        return leave({ name: "form", result: { ...set, visible: false, score: 0, headline: "Is that the right exercise?", good: [], fixes, safety: "", extra: [], shots: [] } });
+        return own({ ...set, visible: false, score: 0, headline: "Is that the right exercise?", good: [], fixes, safety: "", extra: [], shots: [] });
       }
       const shots = pickShots(report, stills, seconds);
       show({ kind: "coach", frames: shots.length });
       const frames = shots.map(({ url, label }) => ({ url, label }));
-      const answer = await checkForm({ exercise: key, reps, seconds, frames, findings: { score: report.score, notes: report.notes } }).catch(() => ({ error: "failed" as const }));
-      const right = reps == null ? "Held right the whole time" : "Every rep measured right";
-      // Nothing measured wrong: the headline says so and the coach's own finds stay as moments, so its words can't
-      // contradict the phone (it sometimes still calls a measured-fine top "short").
-      const clean = report.measured && !report.moments.length;
-      if (!("error" in answer)) return leave({ name: "form", result: { ...answer, ...(clean && answer.visible && { headline: right, fixes: [] }), ...set, shots } });
+      const answer = await checkForm({ set: savedSet({ ...set, shots }), frames, findings: { score: report.score, notes: report.notes } }).catch(() => ({ error: "failed" as const }));
+      if (!("error" in answer)) {
+        const { id, ...verdict } = answer;
+        const result = { ...verdict, ...set, shots };
+        if (id != null) keepOnPhone(id, result).catch(() => {});
+        return leave({ name: "form", result });
+      }
       // No answer from the coach: what the phone measured is still a result, without the coach's words.
       if (answer.error === "failed" && report.score != null) {
-        const headline = report.moments[0]?.label ?? right;
-        return leave({ name: "form", result: { ...set, visible: true, score: report.score, headline, good: [], fixes: report.moments.slice(0, 3).map((m) => m.fix), safety: "", extra: [], shots: [] } });
+        const headline = report.moments[0]?.label ?? (reps == null ? "Held right the whole time" : "Every rep measured right");
+        return own({ ...set, visible: true, score: report.score, headline, good: [], fixes: report.moments.slice(0, 3).map((m) => m.fix), safety: "", extra: [], shots: [] });
       }
       leave({ name: "problem", kind: answer.error === "failed" ? "coach" : answer.error });
     };

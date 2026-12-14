@@ -23,7 +23,8 @@ export type FormDone = FormVerdict & {
   exercise: WorkoutItem; reps: number | null; seconds: number; report: SetReport; clip: Blob | null; track: TrackFrame[]; stills: Still[]; shots: Shot[];
 };
 
-export function FormResult({ result: r, onAgain }: { result: FormDone; onAgain: (file: File) => void }) {
+// when: for a past check opened from Train's history, like "Today, 4:27 pm".
+export function FormResult({ result: r, onAgain, when }: { result: FormDone; onAgain: (file: File) => void; when?: string }) {
   const [revealed, setRevealed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const replay = useRef<ReplayHandle>(null);
@@ -50,7 +51,7 @@ export function FormResult({ result: r, onAgain }: { result: FormDone; onAgain: 
   return (
     <div className="mx-auto w-full max-w-md flex-1">
       <Logo />
-      <p className="mt-8 text-sm text-ink-3">Form check · {r.exercise.name}</p>
+      <p className="mt-8 text-sm text-ink-3">Form check · {r.exercise.name}{when && ` · ${when}`}</p>
       <h1 ref={heading} tabIndex={-1} className="mt-1 text-[32px] leading-tight outline-none">
         {r.headline || (r.visible ? "Your set, checked" : "We couldn't see it clearly")}
       </h1>
@@ -83,11 +84,12 @@ export function FormResult({ result: r, onAgain }: { result: FormDone; onAgain: 
           <h2 id="moments" className="mt-9 text-xl">Moments to fix</h2>
           <ul aria-labelledby="moments" className="mt-3 space-y-3">
             {marks.map((m) => {
-              const still = r.stills[nearestAt(r.stills, m.t)];
-              const pose = r.track.length ? r.track[nearestAt(r.track, still.t)] : null;
+              // A past check opened on another phone has no stills: they stay on the phone that filmed it.
+              const still = r.stills.length ? r.stills[nearestAt(r.stills, m.t)] : null;
+              const pose = still && r.track.length ? r.track[nearestAt(r.track, still.t)] : null;
               return (
                 <li key={`${m.t}-${m.label}`} className="flex gap-4 rounded-3xl border border-line p-3">
-                  <StillPose still={still} lm={pose && Math.abs(pose.t - still.t) < 200 ? pose.image : null} joints={m.joints} />
+                  {still && <StillPose still={still} lm={pose && Math.abs(pose.t - still.t) < 200 ? pose.image : null} joints={m.joints} />}
                   <div className="min-w-0 flex-1 py-1">
                     <p className="text-xs font-semibold text-ink-3 tnum">
                       {clock(m.t)}{m.rep ? ` · Rep ${m.rep}` : m.rep === null ? " · Half rep" : ""}{m.coach ? " · Your AI coach saw" : ""}

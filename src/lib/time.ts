@@ -46,3 +46,12 @@ export function isDue(hhmm: string, lead: number, tz: string, now = new Date(), 
 // Meals whose 1-hour-before reminder is due.
 export const dueReminders = (times: MealTimes, tz: string, now = new Date(), windowMin = 10): Slot[] =>
   (Object.keys(times) as Slot[]).filter((slot) => isDue(times[slot], 60, tz, now, windowMin));
+
+/** When something happened, in the user's time zone: "Today, 4:27 pm", "Yesterday, 9:02 am" or "Mon, Dec 8, 7:15 pm". */
+export function dayAndTime(iso: string, tz: string, today: string) {
+  const at = new Date(iso);
+  const day = localDate(tz, at);
+  const name = day === today ? "Today" : day === addDays(today, -1) ? "Yesterday"
+    : at.toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" });
+  return `${name}, ${at.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).toLowerCase()}`;
+}

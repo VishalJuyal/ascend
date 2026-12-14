@@ -41,8 +41,9 @@ a normal supermarket.
    line, swinging, tempo, half reps, or the wrong exercise), and that sets the score. Up to 8 still frames, labelled with
    what was measured (never the video, and they aren't kept), go to an AI coach that explains it and may add what the
    phone can't measure, 5 checks a day. The result plays the set back with the faulty joints in red at each rep, a coach
-   voice that stops at each fault, your best rep in green and the expert video. Past checks are listed on Train with their
-   exercise, time and score. Or test squats live: pose detection scores them on the phone.
+   voice that stops at each fault, your best rep in green and the expert video. Train's History lists every upload; tap one to open
+   its result again. The words and measurements are saved; the video stays on the phone, which keeps the last 5 to play
+   back. Or test squats live: pose detection scores them on the phone.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
    you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
    Ask it for a swap, a pre-gym meal or form tips.

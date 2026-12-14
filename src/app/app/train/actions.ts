@@ -10,10 +10,25 @@ import { addDays, localDate } from "@/lib/time";
 import { canCheck, EXERCISES, PLACES, weekday } from "@/lib/workouts";
 
 const DAILY_LIMIT = 5; // checks in 24 hours: each one sends a few images to the AI
-const Input = z.object({
-  exercise: z.string().refine(canCheck),
+// A set as Train's history keeps it on the server: what the phone measured and when the coach's stills were. Never the
+// video or a picture; those stay on the phone (src/components/squat/kept.ts). Bounded to stay well under 100 kB.
+const Moment = z.object({
+  check: z.string().max(20), rep: z.number().int().nullable(), t: z.number(), label: z.string().max(120), fix: z.string().max(300),
+  detail: z.string().max(300), joints: z.array(z.number().int()).max(40),
+});
+const SavedSet = z.object({
+  exercise: z.object({ key: z.string().refine(canCheck), name: z.string().max(80), muscles: z.array(z.string().max(40)).max(8), video: z.string().max(20), dose: z.string().max(80) }),
   reps: z.number().int().min(0).max(500).nullable(), // null: a hold or carry, timed rather than counted
   seconds: z.number().min(0).max(600),
+  report: z.object({
+    measured: z.boolean(), wrong: z.string().max(400).nullable(), side: z.boolean(), count: z.number().int(), score: z.number().nullable(),
+    best: z.number().int().nullable(), bestClean: z.boolean(), notes: z.array(z.string().max(400)).max(40), moments: z.array(Moment).max(30),
+    reps: z.array(z.object({ n: z.number().int().nullable(), start: z.number(), end: z.number() })).max(300),
+  }),
+  shots: z.array(z.object({ t: z.number(), label: z.string().max(300) })).max(8),
+});
+const Input = z.object({
+  set: SavedSet,
   // label: when in the video, and what was measured there
   frames: z.array(z.object({ url: z.string().max(200_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/), label: z.string().max(300) })).min(1).max(8),
   // What the phone measured on every frame. score: null when there's nothing it can measure in this exercise.
@@ -30,19 +45,28 @@ const Verdict = z.object({
   extra: z.array(z.object({ frame: z.number(), part: z.enum(PART_NAMES), text: z.string() })),
 });
 export type FormVerdict = z.infer<typeof Verdict>;
+export type SavedSet = z.input<typeof SavedSet>;
+// A result worked out by the phone alone, in the coach's words' shape.
+const PhoneResult = SavedSet.extend({
+  visible: z.boolean(), score: z.number().min(0).max(100), headline: z.string().max(80), good: z.array(z.string().max(300)).max(3),
+  fixes: z.array(z.string().max(300)).max(3), safety: z.string().max(300),
+  extra: z.array(z.object({ frame: z.number().int(), part: z.enum(PART_NAMES), text: z.string().max(200) })).max(2),
+});
 
 /** The AI coach's look at a set: what the phone measured on every frame, and a few still frames from the video (the
  * video stays on the phone). The measurements set the score; the coach explains them and adds what only eyes catch. */
-export async function checkForm(raw: z.input<typeof Input>): Promise<FormVerdict | { error: "limit" | "locked" | "failed" }> {
+export async function checkForm(raw: z.input<typeof Input>): Promise<(FormVerdict & { id: number | null }) | { error: "limit" | "locked" | "failed" }> {
   const input = Input.safeParse(raw);
   if (!input.success) return { error: "failed" };
   const { supabase, user, access } = await appData();
   if (access.locked) return { error: "locked" };
-  const done = await supabase.from("form_checks").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+  const done = await supabase.from("form_checks").select("id", { count: "exact", head: true }).eq("ai", true).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
   if (done.error) return { error: "failed" };
   if ((done.count ?? 0) >= DAILY_LIMIT) return { error: "limit" };
 
-  const { exercise, reps, seconds, frames, findings } = input.data;
+  const { set, frames, findings } = input.data;
+  const { reps, seconds } = set;
+  const exercise = set.exercise.key;
   const e = EXERCISES[exercise as keyof typeof EXERCISES];
   const prompt = `You are an experienced strength coach. A member filmed one set of ${e.name} (it works the ${e.muscles.join(", ").toLowerCase()}) and wants to know exactly what to fix.
 Their phone tracked their body in every frame of the video${reps != null ? ` and counted ${reps} reps` : ""} in about ${Math.round(seconds)} seconds. What it measured:
@@ -78,14 +102,42 @@ If it's not visible, the headline says what went wrong (like "Can't see your leg
     safety: v.safety.slice(0, 240),
     extra,
   };
-  // Counted once it has an answer, so a failed try doesn't use up a check.
-  const saved = await supabase.from("form_checks").insert({ user_id: user.id, exercise, score: verdict.visible ? verdict.score : null });
+  // Nothing measured wrong: the headline says so and the coach's fixes go, so its words can't contradict the phone (it
+  // sometimes still calls a measured-fine top "short"). Its extra finds stay, as moments.
+  if (verdict.visible && set.report.measured && !set.report.moments.length) {
+    verdict.headline = reps == null ? "Held right the whole time" : "Every rep measured right";
+    verdict.fixes = [];
+  }
+  // Counted once it has an answer, so a failed try doesn't use up a check. Without its result if that won't save, so
+  // it's still counted.
+  const row = { user_id: user.id, exercise, score: verdict.visible ? verdict.score : null };
+  let saved = await supabase.from("form_checks").insert({ ...row, result: { ...set, ...verdict } }).select("id").single();
+  if (saved.error) saved = await supabase.from("form_checks").insert(row).select("id").single();
   if (saved.error) console.error("Form check not counted", saved.error);
   else {
     revalidatePath("/app/train"); // the history of checks
     revalidatePath("/app/me"); // the form score on Progress
   }
-  return verdict;
+  return { ...verdict, id: saved.data?.id ?? null };
+}
+
+/** A result from the phone alone (the coach didn't answer, or it's a different exercise), kept for Train's history. It
+ * cost no AI call, so it doesn't count toward the daily limit. Returns its id. */
+export async function saveCheck(raw: z.input<typeof PhoneResult>): Promise<number | null> {
+  const { supabase, user } = await currentUser();
+  if (!user) return null;
+  const r = PhoneResult.safeParse(raw);
+  if (!r.success) return null;
+  const { data, error } = await supabase.from("form_checks")
+    .insert({ user_id: user.id, exercise: r.data.exercise.key, score: r.data.visible ? Math.round(r.data.score) : null, result: r.data, ai: false })
+    .select("id").single();
+  if (error) {
+    console.error("Form check not saved", error);
+    return null;
+  }
+  revalidatePath("/app/train");
+  revalidatePath("/app/me");
+  return data.id;
 }
 
 /** The Train tab's gym or home switch. Today's workout, its reminder and Ascend AI follow it. */
