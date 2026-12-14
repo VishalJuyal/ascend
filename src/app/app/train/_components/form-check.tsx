@@ -33,7 +33,7 @@ export function FormCheck({ workout, day }: { workout: Workout | null; day: stri
               ))}
             </div>
           </fieldset>
-          <UploadButton variant="ink" className="mt-4 w-full" onUpload={(file) => pick(file, chosen)}>
+          <UploadButton variant="ink" className="mt-4 w-full" onUpload={(file) => pick(file, chosen, items.find((i) => i.key === chosen)?.video)}>
             <UploadSimple size={18} weight="bold" aria-hidden="true" /> Upload a video
           </UploadButton>
           <p className="mt-2 text-center text-xs text-ink-3">The video stays on your phone. Only a few still frames go to your AI coach, and they aren&apos;t saved.</p>
@@ -44,7 +44,7 @@ export function FormCheck({ workout, day }: { workout: Workout | null; day: stri
       <p className="mt-6 text-sm text-ink-2">
         <span className="font-semibold text-ink">Or test your squats right now.</span> It&apos;s easy: we track you live and tell you if you&apos;re doing it right.
       </p>
-      <ButtonLink href="/app/train/squat" variant="paper" className="mt-4 w-full">
+      <ButtonLink href="/app/train/workout-check" variant="paper" className="mt-4 w-full">
         <Camera size={18} weight="bold" aria-hidden="true" /> Test now
       </ButtonLink>
     </section>

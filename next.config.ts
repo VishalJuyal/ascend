@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   redirects: async () => [
     { source: "/app", destination: "/app/today", permanent: false },
     { source: "/app/expert", destination: "/app/expert/calls", permanent: false },
+    { source: "/app/train/squat", destination: "/app/train/workout-check", permanent: true }, // its old name, from when it checked only squats
   ],
   // keep next dev from writing AGENTS.md into this repo
   agentRules: false,

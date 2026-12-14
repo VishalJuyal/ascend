@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { askJson, VISION_MODELS } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
+import { PART_NAMES } from "@/lib/form";
 import { currentUser } from "@/lib/supabase/server";
 import { canCheck, EXERCISES, PLACES } from "@/lib/workouts";
 
@@ -12,7 +13,10 @@ const Input = z.object({
   exercise: z.string().refine(canCheck),
   reps: z.number().int().min(0).max(500).nullable(), // null: a hold or carry, timed rather than counted
   seconds: z.number().min(0).max(600),
-  frames: z.array(z.string().max(200_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/)).min(1).max(8),
+  // label: when in the video, and what was measured there
+  frames: z.array(z.object({ url: z.string().max(200_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/), label: z.string().max(300) })).min(1).max(8),
+  // What the phone measured on every frame. score: null when there's nothing it can measure in this exercise.
+  findings: z.object({ score: z.number().min(0).max(100).nullable(), notes: z.array(z.string().max(400)).max(40) }),
 });
 const Verdict = z.object({
   visible: z.boolean(),
@@ -21,10 +25,13 @@ const Verdict = z.object({
   good: z.array(z.string()),
   fixes: z.array(z.string()),
   safety: z.string(),
+  // Faults the coach sees in a frame that the phone doesn't measure. frame: 1 for the first image.
+  extra: z.array(z.object({ frame: z.number(), part: z.enum(PART_NAMES), text: z.string() })),
 });
 export type FormVerdict = z.infer<typeof Verdict>;
 
-/** The AI coach's look at a set, from a few still frames the phone took out of the video (the video stays there). */
+/** The AI coach's look at a set: what the phone measured on every frame, and a few still frames from the video (the
+ * video stays on the phone). The measurements set the score; the coach explains them and adds what only eyes catch. */
 export async function checkForm(raw: z.input<typeof Input>): Promise<FormVerdict | { error: "limit" | "locked" | "failed" }> {
   const input = Input.safeParse(raw);
   if (!input.success) return { error: "failed" };
@@ -34,32 +41,41 @@ export async function checkForm(raw: z.input<typeof Input>): Promise<FormVerdict
   if (done.error) return { error: "failed" };
   if ((done.count ?? 0) >= DAILY_LIMIT) return { error: "limit" };
 
-  const { exercise, reps, seconds, frames } = input.data;
+  const { exercise, reps, seconds, frames, findings } = input.data;
   const e = EXERCISES[exercise as keyof typeof EXERCISES];
-  const prompt = `You are an experienced strength coach. A member filmed one set of ${e.name} (it works the ${e.muscles.join(", ").toLowerCase()}) and wants to know if their form is right.
-The ${frames.length} images are still frames from that video, in time order, each cropped around the person${reps ? `: the start and the far end of a few of the ${reps} reps the app counted` : ""}. The set took about ${Math.round(seconds)} seconds.
-Judge only what the frames show. Talk to them as "you", kindly, in plain everyday English: short sentences, no jargon, no em dashes.
-- visible: false only if no frame shows the moving parts of the body, or the person clearly does a different movement (squats when the set should be lateral raises). A blurry or covered frame is fine when others are clear. Equipment never makes it false: a squat with dumbbells or no weight still counts for a barbell squat. Score the movement, not the equipment: if the equipment differs, say so in one fix, but don't take points off for it.
+  const prompt = `You are an experienced strength coach. A member filmed one set of ${e.name} (it works the ${e.muscles.join(", ").toLowerCase()}) and wants to know exactly what to fix.
+Their phone tracked their body in every frame of the video${reps != null ? ` and counted ${reps} reps` : ""} in about ${Math.round(seconds)} seconds. What it measured:
+${findings.notes.map((n) => `- ${n}`).join("\n")}
+Trust these measurements over your eyes. Everything you write must agree with them: never call something a fault when they say it's fine, and never praise something they flag.
+The ${frames.length} images are still frames from the video, in time order, each cropped around the person:
+${frames.map((f, i) => `${i + 1}. ${f.label}`).join("\n")}
+Talk to them as "you", kindly, in plain everyday English: short sentences, no jargon, no em dashes.
+- visible: ${findings.score == null ? "false only if no frame shows the moving parts of the body, or the person clearly does a different movement (squats when the set should be lateral raises). A blurry or covered frame is fine when others are clear." : "true, since the phone saw their body in every frame. false only if they clearly do a different movement (squats when the set should be lateral raises), never because a part of the body is hard to see."} Equipment never makes it false: a squat with dumbbells or no weight still counts for a barbell squat. Judge the movement, not the equipment: if the equipment differs, say so in one fix.
 - score: their form out of 100. 90 or more: textbook. 75 to 89: good, with small fixes. 60 to 74: needs work. Under 60: risky or far off. 0 if not visible.
-- headline: 2 to 5 words about the set, like "Strong, steady set" or "Good depth, slow down".
-- good: 1 or 2 things they do well.
-- fixes: 1 to 3 changes that matter most, most important first, each one short sentence they can use on the next set.
+- headline: 2 to 5 words about the set that agree with the measurements, like "Hips stop short of the top" or "Strong, steady set".
+- good: 1 or 2 specific things they do well, naming the body part (and the rep, if it's one rep). Nothing the measurements flag.
+- fixes: 1 to 3 changes that matter most, most important first, starting with the measured faults. Each is one short sentence that says when (which reps) and what to do on the next set.
+- extra: up to 2 faults you clearly see in the frames that the measurements don't cover (head position, grip, feet, a rounded back, the bar's path), each with its frame number, the body part and one short sentence on what to change. Never one the measurements already flag or say is fine. Empty if you see none.
 - safety: one sentence if something they do risks an injury, otherwise an empty string.
-If it's not visible, the headline says what went wrong (like "Can't see your legs" or "That looks like squats"), good is empty, and the fixes say how to film it (phone at hip height, from the side, whole body in view).`;
+If it's not visible, the headline says what went wrong (like "Can't see your legs" or "That looks like squats"), good and extra are empty, and the fixes say how to film it (phone at hip height, from the side, whole body in view).`;
   let v: FormVerdict;
   try {
-    v = await askJson(prompt, Verdict, "form_check", { images: frames, temperature: 0.3, models: VISION_MODELS });
+    v = await askJson(prompt, Verdict, "form_check", { images: frames.map((f) => f.url), temperature: 0.3, models: VISION_MODELS });
   } catch (err) {
     console.error("Form check didn't answer", err);
     return { error: "failed" };
   }
+  const extra = v.visible ? v.extra.filter((x) => x.frame >= 1 && x.frame <= frames.length).slice(0, 2).map((x) => ({ ...x, text: x.text.slice(0, 200) })) : [];
+  // The measured score, less 5 points for each fault only the coach saw; the coach's own when nothing was measured.
+  const score = findings.score == null ? Math.min(100, Math.max(0, v.score)) : Math.max(10, findings.score - 5 * extra.length);
   const verdict: FormVerdict = {
     visible: v.visible,
-    score: v.visible ? Math.round(Math.min(100, Math.max(0, v.score))) : 0,
+    score: v.visible ? Math.round(score) : 0,
     headline: v.headline.slice(0, 60),
     good: v.visible ? v.good.slice(0, 2).map((s) => s.slice(0, 200)) : [],
     fixes: v.fixes.slice(0, 3).map((s) => s.slice(0, 200)),
     safety: v.safety.slice(0, 240),
+    extra,
   };
   // Counted once it has an answer, so a failed try doesn't use up a check.
   const saved = await supabase.from("form_checks").insert({ user_id: user.id, exercise, score: verdict.visible ? verdict.score : null });

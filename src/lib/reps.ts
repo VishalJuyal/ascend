@@ -8,7 +8,8 @@ const MIN_SWING = 0.25; // radians (about 15°): less is a still body and the mo
 const MIN_REP_MS = 400;
 
 export type PoseSample = { t: number; v: number[] }; // t: ms into the video
-export type CountedRep = { start: number; far: number }; // ms: when it left the starting position, and its far end
+// ms: when it left the starting position, its far end, and when it was back
+export type CountedRep = { start: number; far: number; end: number };
 
 // The angle at b, in radians, between a and c.
 function angle(a: Point, b: Point, c: Point) {
@@ -44,9 +45,13 @@ export function personBox(image: Point[], pad = 0.15) {
   return { x0: Math.max(0, x0 - px), y0: Math.max(0, y0 - py), x1: Math.min(1, x1 + px), y1: Math.min(1, y1 + py) };
 }
 
-/** The reps in a set, with when each one started and reached its far end. */
-export function countReps(samples: PoseSample[]): CountedRep[] {
-  if (samples.length < 10) return [];
+/** The reps in a set, with when each one started, reached its far end and came back. */
+export const countReps = (samples: PoseSample[]) => segmentReps(samples).reps;
+
+/** The reps, and the half reps: moves that went at least 45% of the way and turned back before 70%. */
+export function segmentReps(samples: PoseSample[]): { reps: CountedRep[]; partial: CountedRep[] } {
+  const none = { reps: [], partial: [] };
+  if (samples.length < 10) return none;
   const d = samples[0].v.length;
   const mean = Array.from({ length: d }, (_, j) => samples.reduce((s, x) => s + x.v[j], 0) / samples.length);
   const cov = Array.from({ length: d }, () => new Array<number>(d).fill(0));
@@ -74,30 +79,31 @@ export function countReps(samples: PoseSample[]): CountedRep[] {
   const sorted = [...sig].sort((a, b) => a - b);
   const lo = sorted[Math.floor(sorted.length * 0.05)];
   const hi = sorted[Math.floor(sorted.length * 0.95)];
-  if (hi - lo < MIN_SWING) return [];
+  if (hi - lo < MIN_SWING) return none;
   // 0 is the position the set starts in, 1 the far end of a rep.
   const startHigh = [...sig.slice(0, 10)].sort((a, b) => a - b)[5] > (lo + hi) / 2;
   const f = sig.map((x) => (startHigh ? hi - x : x - lo) / (hi - lo));
 
   const reps: CountedRep[] = [];
-  let leftAt = -1; // when the current rep left the starting position
-  let far = -1; // index of its far end so far
+  const partial: CountedRep[] = [];
+  let leftAt = -1; // when the current move left the starting position
+  let far = -1; // index of a rep's far end so far
+  let peak = -1; // index of the highest point of a move that hasn't reached 0.7 (yet)
   for (let i = 0; i < f.length; i++) {
-    if (far < 0) {
-      if (f[i] < 0.3) leftAt = samples[i].t;
-      else if (f[i] > 0.7) far = i;
-    } else {
-      if (f[i] > f[far]) far = i;
-      if (f[i] < 0.3) {
-        if (samples[i].t - leftAt >= MIN_REP_MS) reps.push({ start: leftAt, far: samples[far].t });
-        far = -1;
-        leftAt = samples[i].t;
-      }
-    }
+    const t = samples[i].t;
+    if (f[i] < 0.3) {
+      if (far >= 0 && t - leftAt >= MIN_REP_MS) reps.push({ start: leftAt, far: samples[far].t, end: t });
+      else if (far < 0 && peak >= 0 && f[peak] >= 0.45 && t - leftAt >= MIN_REP_MS) partial.push({ start: leftAt, far: samples[peak].t, end: t });
+      far = peak = -1;
+      leftAt = t;
+    } else if (far >= 0 || f[i] > 0.7) {
+      if (far < 0 || f[i] > f[far]) far = i;
+    } else if (peak < 0 || f[i] > f[peak]) peak = i;
   }
   // The video ended on the way back from the last rep's far end: still a rep.
-  if (far >= 0 && samples[samples.length - 1].t - leftAt >= MIN_REP_MS) reps.push({ start: leftAt, far: samples[far].t });
-  return reps;
+  const last = samples[samples.length - 1].t;
+  if (far >= 0 && last - leftAt >= MIN_REP_MS) reps.push({ start: leftAt, far: samples[far].t, end: last });
+  return { reps, partial };
 }
 
 /** When to take the still frames the coach looks at: the start and far end of the first, middle and last reps, or

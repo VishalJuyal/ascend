@@ -7,13 +7,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { checkForm } from "@/app/app/train/actions";
-import { countReps, frameTimes, jointAngles, personBox, type PoseSample } from "@/lib/reps";
+import { analyzeSet, clock, nearestAt, type SetReport, type TrackFrame } from "@/lib/form";
+import { frameTimes, personBox } from "@/lib/reps";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
-import { canCheck, EXERCISES } from "@/lib/workouts";
+import { canCheck, EXERCISES, type WorkoutItem } from "@/lib/workouts";
 import { DoneMark } from "@/components/done-mark";
 import { Button, Logo } from "@/components/ui";
 import { drawPose, fit, visibleBounds } from "./draw";
-import { FormResult, type FormDone } from "./form-result";
+import { FormResult, type FormDone, type Shot, type Still } from "./form-result";
 import { Intro } from "./intro";
 import { loadPoseLandmarker } from "./pose";
 import { cameraProblem, Problem, type ProblemKind } from "./problem";
@@ -54,8 +55,9 @@ const ensurePose = (ref: PoseRef) =>
 // away: the app is on another tab. Only a bar about the upload shows (on top of that tab's page), and the upload
 // keeps being checked. onBusy: whether there's an upload being checked, or its result or problem not seen yet; the
 // app keeps this mounted on its other tabs while there is. picked: a video of a set chosen on the Train tab, checked
-// straight away. Its exercise, if not a squat, goes to the AI coach: the phone counts the reps and sends still frames.
-export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; away?: boolean; picked?: { file: File; exercise: string } | null; onBusy?: (busy: boolean) => void }) {
+// straight away, and the video of an expert doing that exercise. Its exercise, if not a squat, is measured on every
+// frame here, then the AI coach gets the measurements and a few still frames.
+export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; away?: boolean; picked?: { file: File; exercise: string; video?: string } | null; onBusy?: (busy: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>(picked ? { name: "camera", step: { kind: "loading" } } : { name: "intro" });
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -66,6 +68,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
   const stop = useRef<(() => void) | null>(null);
   const [upload, setUpload] = useState<File | null>(picked?.file ?? null); // a video picked from the phone instead of the camera
   const [exercise, setExercise] = useState(picked && canCheck(picked.exercise) ? picked.exercise : null); // null: the squat check
+  const [demo] = useState(picked?.video); // the exercise done right, for the result
   const [hidden, setHidden] = useState(false); // an upload's full-screen view, hidden while it's checked in the background
   const hiddenNow = useRef(false); // the same, for the effect's frame pump
   const awayNow = useRef(false); // `away`, for the frame pump too
@@ -145,8 +148,10 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
     let reader: Awaited<ReturnType<typeof openFrames>> = null; // an upload's decoded frames
     let current: WrappedCanvas | null = null; // the newest of them
     let slept = false; // the phone was put away since: the browser may have taken back its video codecs
-    const poses: PoseSample[] = []; // a gym exercise's set: the pose in each frame, for counting reps
-    const stills: { t: number; url: string }[] = []; // and 4 small pictures a second, for the coach
+    const track: TrackFrame[] = []; // a gym exercise's set: the pose in each frame, measured once it's done
+    const stills: Still[] = []; // and 4 small pictures a second, for the coach and the moments to fix
+    let size = { width: 0, height: 0 }; // the frames', in pixels
+    let source: Blob | null = null; // the video checked, played back with its marks on the result
     const shrink = document.createElement("canvas");
     let asked = false;
     const started = performance.now();
@@ -165,23 +170,40 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       setPhase(next);
     };
     const finish = () => (exercise ? void ask(exercise) : leave({ name: "result", result: analyzer.result() }));
-    // A gym exercise: count the reps here, then send the coach the start and far end of a few of them.
+    // A gym exercise: measure every rep here, then send the coach the measurements and still frames of the moments
+    // that matter. A video of a different exercise (lying down for a standing one) doesn't go to the coach.
     const ask = async (key: NonNullable<typeof exercise>) => {
       if (!alive || asked) return;
       asked = true;
       cancelAnimationFrame(raf);
       video.pause();
-      const ex: { name: string; timed?: true } = EXERCISES[key];
-      const reps = ex.timed ? [] : countReps(poses);
+      if (!stills.length) return leave({ name: "problem", kind: "video" });
+      const ex: Omit<WorkoutItem, "key" | "dose"> & { dose?: string; timed?: true } = EXERCISES[key];
       const seconds = Math.round(Math.max(0, lastFrame));
-      const near = (t: number) => stills.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
-      const frames = stills.length ? [...new Set(frameTimes(reps, seconds * 1000).map((t) => near(t).url))] : [];
-      if (!frames.length) return leave({ name: "problem", kind: "video" });
-      show({ kind: "coach", frames: frames.length });
-      const count = ex.timed ? null : reps.length;
-      const answer = await checkForm({ exercise: key, reps: count, seconds, frames }).catch(() => ({ error: "failed" as const }));
-      if ("error" in answer) return leave({ name: "problem", kind: answer.error === "failed" ? "coach" : answer.error });
-      leave({ name: "form", result: { ...answer, name: ex.name, reps: count, seconds, frames: frames.length } });
+      const report = analyzeSet(key, track, size);
+      const reps = ex.timed ? null : report.count;
+      const item = { key, name: ex.name, muscles: ex.muscles, video: demo ?? ex.video, dose: ex.dose ?? "" };
+      const set = { exercise: item, reps, seconds, report, clip: source, track, stills };
+      if (report.wrong) {
+        const short = ex.name.replace(/\s*\(.*\)$/, "").toLowerCase();
+        const fixes = [report.wrong, `If it is ${short}, film it from the side with your whole body in view. If not, pick the exercise you did.`];
+        return leave({ name: "form", result: { ...set, visible: false, score: 0, headline: "Is that the right exercise?", good: [], fixes, safety: "", extra: [], shots: [] } });
+      }
+      const shots = pickShots(report, stills, seconds);
+      show({ kind: "coach", frames: shots.length });
+      const frames = shots.map(({ url, label }) => ({ url, label }));
+      const answer = await checkForm({ exercise: key, reps, seconds, frames, findings: { score: report.score, notes: report.notes } }).catch(() => ({ error: "failed" as const }));
+      const right = reps == null ? "Held right the whole time" : "Every rep measured right";
+      // Nothing measured wrong: the headline says so and the coach's own finds stay as moments, so its words can't
+      // contradict the phone (it sometimes still calls a measured-fine top "short").
+      const clean = report.measured && !report.moments.length;
+      if (!("error" in answer)) return leave({ name: "form", result: { ...answer, ...(clean && answer.visible && { headline: right, fixes: [] }), ...set, shots } });
+      // No answer from the coach: what the phone measured is still a result, without the coach's words.
+      if (answer.error === "failed" && report.score != null) {
+        const headline = report.moments[0]?.label ?? right;
+        return leave({ name: "form", result: { ...set, visible: true, score: report.score, headline, good: [], fixes: report.moments.slice(0, 3).map((m) => m.fix), safety: "", extra: [], shots: [] } });
+      }
+      leave({ name: "problem", kind: answer.error === "failed" ? "coach" : answer.error });
     };
     // Cropped to the person (a whole frame often shows them small), 384 px on the long side: plenty for the coach to
     // see form, and about 20 KB a picture.
@@ -242,10 +264,11 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       if (mode === "live") {
         let s: LiveState | null = null;
         if (exercise) {
-          const v = frame?.world && jointAngles(frame.world);
-          if (v) poses.push({ t: at * 1000, v });
+          size = { width: src.videoWidth, height: src.videoHeight };
+          if (frame?.world) track.push({ t: at * 1000, image: frame.image, world: frame.world });
           if (!stills.length || at * 1000 - stills[stills.length - 1].t >= 250) {
-            stills.push({ t: at * 1000, url: still(current?.canvas ?? video, src.videoWidth, src.videoHeight, frame ? personBox(frame.image) : undefined) });
+            const box = frame ? personBox(frame.image) : { x0: 0, y0: 0, x1: 1, y1: 1 };
+            stills.push({ t: at * 1000, url: still(current?.canvas ?? video, src.videoWidth, src.videoHeight, box), box });
           }
         } else {
           s = analyzer.push(frame, ts, bounds);
@@ -259,7 +282,8 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
         if (elapsed >= limit) return finish();
         show({ kind: "live", reps, cue: s?.cue ?? null, left: Math.ceil((limit - elapsed) / 1000), pct: Math.floor((elapsed / limit) * 100) });
       }
-      drawPose(canvas, src, frame?.image ?? null, faults, current?.canvas);
+      const bad = new Set([...(faults.knees ? [23, 24, 25, 26, 27, 28, 31, 32] : []), ...(faults.torso ? [11, 12, 23, 24] : [])]);
+      drawPose(canvas, src, frame?.image ?? null, bad, current?.canvas);
     };
     const loop = (now: number) => {
       if (!alive || !landmarker) return;
@@ -333,6 +357,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
         if (!clip && slept && alive) clip = await squeeze(); // the phone was put away part-way: start it again
         if (!alive) return;
         clip ??= upload; // it can't be re-encoded here: the model reads the original
+        source = clip;
         if (clip !== upload) {
           show({ kind: "compressing", pct: 100, from: upload.size, to: clip.size });
           await new Promise((r) => setTimeout(r, 1500)); // long enough to read the new size
@@ -419,7 +444,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       window.removeEventListener("keydown", onKey);
       stop.current = null;
     };
-  }, [filming, upload, exercise]);
+  }, [filming, upload, exercise, demo]);
 
   const step = phase.name === "camera" ? phase.step : null;
   const result = phase.name === "result" ? phase.result : null;
@@ -570,6 +595,23 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
   );
 }
 
+// What the coach looks at: each fault's worst moment (the most costly 4), then both ends of the cleanest rep and the
+// rest (a rep's far end is the top when the video starts at the bottom), 8 at most, each labelled with when it is and
+// what was measured there. Evenly spread for a hold or carry.
+function pickShots(report: SetReport, stills: Still[], seconds: number): Shot[] {
+  const want: [number, string][] = report.moments.slice(0, 4).map((m) => [m.t, `${m.rep ? `rep ${m.rep}` : m.rep === null ? "a half rep" : "the hold"}, measured: ${m.label.toLowerCase()} (${m.detail})`]);
+  const best = report.best == null ? null : report.reps[report.best];
+  if (best) want.push([best.far, `rep ${best.n}, the ${report.bestClean ? "cleanest" : "closest to right"}`], [Math.max(0, best.start - 300), `rep ${best.n}, starting`]);
+  for (const r of report.reps) if (r.n != null) want.push([r.far, `rep ${r.n}`], [Math.max(0, r.start - 300), `rep ${r.n}, starting`]);
+  if (!report.reps.length) for (const t of frameTimes([], seconds * 1000)) want.push([t, "the set"]);
+  const shots = new Map<number, Shot>();
+  for (const [t, what] of want) {
+    const s = stills[nearestAt(stills, t)];
+    if (shots.size < 8 && !shots.has(s.t)) shots.set(s.t, { ...s, label: `${clock(s.t)}, ${what}` });
+  }
+  return [...shots.values()].sort((a, b) => a.t - b.t);
+}
+
 const ROUND =
   "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-ink/55 px-4 font-semibold backdrop-blur transition hover:bg-ink/75 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
 
@@ -579,7 +621,7 @@ type JobText = [string, string, number | null];
 // What an upload's check is up to, for its card and for the bar on the app's other tabs: title, detail, % done.
 // name: the gym exercise the AI coach checks, if it's not the squat check.
 function jobText(step: Step | null, result: SquatResult | null, form: FormDone | null, name: string | null): JobText {
-  if (form) return ["Your form check is ready", form.visible ? `${name} · form score ${form.score}` : `${name} · see how to film it`, null];
+  if (form) return ["Your form check is ready", form.visible ? `${name} · form score ${form.score}` : `${name} · ${form.report.wrong ? "is it the right exercise?" : "see how to film it"}`, null];
   if (result) return ["Your squat check is ready", result.reps ? `${repsText(result.reps)} · form score ${result.score}` : "No full reps this time", null];
   if (step?.kind === "coach") return ["Your AI coach is looking", `${name} · ${step.frames} still frames`, null];
   if (step?.kind === "live") return name ? ["Checking your form", `${name} · finding your reps`, step.pct] : ["Checking your squats", `${repsText(step.reps)} so far`, step.pct];
@@ -591,7 +633,7 @@ function jobText(step: Step | null, result: SquatResult | null, form: FormDone |
 function JobBar({ text, done, problem, onOpen }: { text: JobText; done: boolean; problem: boolean; onOpen: () => void }) {
   const [title, detail, pct] = problem ? ["We couldn't check your video", "Tap to see why and try again", null] : text;
   return (
-    <Link href="/app/train/squat" onClick={onOpen}
+    <Link href="/app/train/workout-check" onClick={onOpen}
       className="relative mb-5 flex animate-rise items-center gap-3 overflow-hidden rounded-2xl bg-ink p-3 pr-4 text-paper transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
       {done ? (
         <DoneMark size={36} className="shrink-0" />

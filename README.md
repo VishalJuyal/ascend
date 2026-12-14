@@ -36,9 +36,13 @@ a normal supermarket.
 4. **Train** has the week's plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise, at
    the gym or at home with no equipment (a switch at the top). Women get their own weeks, with more glute and leg
    work, and every video in them shows a woman. Under the day's
-   workout is the form check: pick one of its exercises and upload a video of a set. The phone counts the reps and
-   sends up to 6 still frames (never the video, and they aren't kept) to an AI coach, which scores the form and says what to
-   fix, 5 checks a day. Or test squats live: pose detection scores them on the phone.
+   workout is the form check (`/app/train/workout-check`): pick one of its exercises and upload a video of a set. The
+   phone tracks the body in every frame and measures each rep against the exercise's rules (depth, lockout, hips, back
+   line, swinging, tempo, half reps, or the wrong exercise), and that sets the score. Up to 8 still frames, labelled with
+   what was measured (never the video, and they aren't kept), go to an AI coach that explains it and may add what the
+   phone can't measure, 5 checks a day. The result plays the set back with the faulty joints in red at each rep, a coach
+   voice that stops at each fault, your best rep in green and the expert video. Or test squats live: pose detection
+   scores them on the phone.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
    you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
    Ask it for a swap, a pre-gym meal or form tips.
