@@ -16,11 +16,10 @@ const showCall = (b: { status: string; starts_at: string }) => b.status === "boo
 const canCancel = (startsAt: string) => Date.parse(startsAt) - Date.now() > 2 * 3600_000;
 
 export default async function ExpertsPage() {
-  const { supabase, user, sub, access, profile } = await appData();
-  const [{ data: experts }, { data: bookings }, { data: mine }] = await Promise.all([
+  const { supabase, user, sub, access, profile, isExpert } = await appData();
+  const [{ data: experts }, { data: bookings }] = await Promise.all([
     supabase.from("experts").select("*").eq("verified", true).order("calls_done", { ascending: false }),
     supabase.from("bookings").select("id, starts_at, status, credits, meet_url, rating, created_at, experts(name)").eq("user_id", user.id).order("starts_at"),
-    supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle(),
   ]);
   const since = periodStart(sub?.current_period_end ?? null).getTime();
   const used = (bookings ?? []).filter((b) => !["cancelled", "expert_cancelled"].includes(b.status) && Date.parse(b.created_at) >= since).reduce((a, b) => a + b.credits, 0);
@@ -38,7 +37,7 @@ export default async function ExpertsPage() {
         <p className="mt-1 text-ink-2">Real, verified coaches, dietitians and doctors. 30-minute video calls.</p>
       </header>
 
-      {mine && (
+      {isExpert && (
         <Link href="/app/expert/calls" className="flex items-center justify-between rounded-2xl bg-ink px-4 py-3 text-paper">
           Open your expert app <ArrowRight size={18} />
         </Link>

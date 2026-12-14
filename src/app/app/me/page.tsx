@@ -26,11 +26,9 @@ import { DeleteButton } from "@/components/delete-button";
 export const metadata: Metadata = { title: "Me" };
 
 export default async function MePage({ searchParams }: PageProps<"/app/me">) {
-  const { supabase, user, profile, access, sub, mealsByDate, date } = await appData();
-  const [params, { data: expert }, workouts, weights, checks] = await Promise.all([
+  const { supabase, user, profile, access, sub, mealsByDate, date, isExpert } = await appData();
+  const [params, workouts, weights, checks] = await Promise.all([
     searchParams,
-    // Experts who also follow a plan switch to their expert app from here.
-    supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle(),
     supabase.from("workout_logs").select("day").gte("day", addDays(date, -34)),
     supabase.from("weight_logs").select("day, weight_kg").gte("day", addDays(date, -182)).order("day"),
     supabase.from("form_checks").select("exercise, score").order("created_at", { ascending: false }).limit(12),
@@ -151,7 +149,7 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
       </section>
 
       <section className="space-y-3 px-1">
-        {expert && <Link href="/app/expert/calls" className="block text-sm font-semibold">My expert app: calls, hours and earnings</Link>}
+        {isExpert && <Link href="/app/expert/calls" className="block text-sm font-semibold">My expert app: calls, hours and earnings</Link>}
         {isSalesEmail(googleEmail(user)) && <Link href="/app/leads" prefetch={false} className="block text-sm font-semibold">Expert leads (sales team)</Link>}
         {!guest && <form action={signOut}><button className="text-sm font-semibold">Sign out</button></form>}
         <DeleteButton />

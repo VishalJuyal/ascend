@@ -22,14 +22,12 @@ export const appData = cache(async () => {
     // newest first: rebuilding on the day a plan started makes a second plan with the same starts_on
     supabase.from("month_plans").select("*").order("starts_on", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle<MonthPlan>(),
     supabase.from("subscriptions").select("plan, status, current_period_end, stripe_customer_id").maybeSingle(),
+    supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle(), // experts who also follow a plan get a way to their app
   ]);
   failed(rows.find((r) => r.error)?.error);
-  const [{ data: profile }, { data: plan }, { data: sub }] = rows;
-  if (!profile || !plan) {
-    // Experts don't need a meal plan: their app is /app/expert.
-    const { data: expert } = await supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle();
-    redirect(expert ? "/app/expert/calls" : "/start");
-  }
+  const [{ data: profile }, { data: plan }, { data: sub }, { data: expert }] = rows;
+  // Experts don't need a meal plan: their app is /app/expert.
+  if (!profile || !plan) redirect(expert ? "/app/expert/calls" : "/start");
 
   const date = localDate(profile.timezone);
   // The plan's month, plus the 5 weeks before today for Progress (a new month starts a new plan).
@@ -48,7 +46,7 @@ export const appData = cache(async () => {
   }
 
   return {
-    supabase, user, profile, plan, sub, eaten, mealsByDate, date,
+    supabase, user, profile, plan, sub, eaten, mealsByDate, date, isExpert: !!expert,
     today: daysBetween(plan.starts_on, date),
     access: access(profile, sub as Sub),
   };

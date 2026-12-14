@@ -14,7 +14,7 @@ import { Confirming } from "./_components/confirming";
 import { swapMeal, toggleMeal } from "./actions";
 
 export default async function TodayPage({ searchParams }: PageProps<"/app/today">) {
-  const { user, profile, plan, eaten, today, access } = await appData();
+  const { user, profile, plan, eaten, today, access, isExpert } = await appData();
   const upgraded = (await searchParams).upgraded === "1";
 
   const waiting = upgraded && !access.paid && <Confirming />;
@@ -44,7 +44,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
       )}
       <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten} name={profile.name ?? undefined} now={localMinutes(profile.timezone)}
         workouts={weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)} workoutTime={profile.workout_time}
-        trialLeft={access.paid ? null : access.trialDaysLeft} actions={{ toggleMeal, swapMeal }} />
+        trialLeft={access.paid ? null : access.trialDaysLeft} expertApp={isExpert} actions={{ toggleMeal, swapMeal }} />
       <div className="mt-5"><Reminders /></div>
       <Link href="/app/today/groceries" className="mt-5 flex items-center gap-3 rounded-3xl border border-line px-4 py-3.5 transition active:bg-mist">
         <ShoppingCart size={24} aria-hidden="true" className="shrink-0" />

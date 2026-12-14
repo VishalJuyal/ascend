@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsClockwise, Barbell, CaretDown, CaretRight, Check, Clock } from "@phosphor-icons/react";
+import { ArrowsClockwise, Barbell, CaretDown, CaretRight, Check, Clock, IdentificationCard } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CountUp } from "@/components/count-up";
@@ -27,6 +27,7 @@ type Props = {
   workoutTime?: string;
   name?: string; // for the greeting; missing on the sample page
   now?: number; // minutes past midnight in the member's time zone
+  expertApp?: boolean; // they're also an Ascend expert: a way to their expert app
 };
 
 const hello = (min: number) => (min < 300 ? "Hi" : min < 720 ? "Good morning" : min < 1020 ? "Good afternoon" : "Good evening");
@@ -37,7 +38,7 @@ const time12 = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions, workouts, workoutTime, name, now }: Props) {
+export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions, workouts, workoutTime, name, now, expertApp }: Props) {
   const [day, setDay] = useState(Math.min(today, 29));
   const [schedule, setSchedule] = useState(plan.schedule);
   const [eaten, setEaten] = useState(initialEaten);
@@ -111,10 +112,19 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
           </h1>
           {day === today && now !== undefined && <p className="mt-1 text-[15px] text-ink-2">{lead}</p>}
         </div>
-        {trialLeft != null && (
-          <Link href="/app/upgrade" className="mt-1 rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-line">
-            Free trial · {trialLeft} {trialLeft === 1 ? "day" : "days"} left
-          </Link>
+        {(expertApp || trialLeft != null) && (
+          <div className="mt-1 flex shrink-0 flex-col items-end gap-2">
+            {expertApp && (
+              <Link href="/app/expert/calls" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-paper transition active:scale-95">
+                <IdentificationCard size={14} weight="bold" aria-hidden="true" /> Expert app
+              </Link>
+            )}
+            {trialLeft != null && (
+              <Link href="/app/upgrade" className="rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-line">
+                Free trial · {trialLeft} {trialLeft === 1 ? "day" : "days"} left
+              </Link>
+            )}
+          </div>
         )}
       </header>
 
