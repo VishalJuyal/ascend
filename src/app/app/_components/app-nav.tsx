@@ -1,12 +1,13 @@
 "use client";
 
-import { Barbell, ChatsCircle, ForkKnife, IdentificationCard, TrendUp, UserCircle, VideoCamera, type Icon as IconType } from "@phosphor-icons/react";
+import { Barbell, ChatsCircle, ForkKnife, IdentificationCard, Sparkle, TrendUp, UserCircle, VideoCamera, type Icon as IconType } from "@phosphor-icons/react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 const MEMBER = [
   { href: "/app/today", label: "Today", Icon: ForkKnife },
   { href: "/app/train", label: "Train", Icon: Barbell },
+  { href: "/app/ai", label: "Ascend AI", Icon: Sparkle },
   { href: "/app/experts", label: "Experts", Icon: ChatsCircle },
   { href: "/app/me", label: "Me", Icon: UserCircle },
 ];
@@ -22,7 +23,7 @@ export function AppNav() {
   const tabs = path === "/app/expert" || path.startsWith("/app/expert/") ? EXPERT : MEMBER;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className={`mx-auto grid max-w-md ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
+      <ul className={`mx-auto grid max-w-md ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-5"}`}>
         {tabs.map(({ href, label, Icon }) => {
           const on = path.startsWith(href);
           return (

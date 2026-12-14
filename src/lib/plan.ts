@@ -28,13 +28,13 @@ export type PlanInput = {
 const PER_SLOT = 7;
 const MIN_SLOT = 4; // the schedule needs more than 3 dishes per slot
 
-const DIET_TEXT: Record<Diet, string> = {
+export const DIET_TEXT: Record<Diet, string> = {
   nonveg: "eats everything (meat, fish, eggs, dairy)",
   egg: "vegetarian who eats eggs (no meat, fish or seafood)",
   veg: "vegetarian (dairy is fine; no meat, fish, seafood or eggs)",
   vegan: "vegan (no meat, fish, eggs, dairy, ghee or honey)",
 };
-const ALLERGY_TEXT: Record<Allergy, string> = {
+export const ALLERGY_TEXT: Record<Allergy, string> = {
   peanut: "peanuts (incl. peanut oil, groundnut)",
   tree_nut: "tree nuts (almonds, cashews, walnuts, pistachios, etc.)",
   dairy: "dairy (milk, cheese, yogurt, butter, cream, whey, ghee)",

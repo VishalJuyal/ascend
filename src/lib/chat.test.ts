@@ -1,0 +1,49 @@
+import { expect, it } from "vitest";
+import { memberContext, plainText, trackRecord, type TrackDay } from "./chat";
+import { access } from "./plans";
+import type { Profile } from "./profile";
+
+const day = (d: string, meals: TrackDay["meals"], protein_g: number, kcal: number): TrackDay => ({ day: d, meals, protein_g, kcal });
+
+it("writes one line per day before today, newest first, and says when nothing was ticked", () => {
+  const rows = [day("2026-12-13", ["breakfast", "lunch", "snack", "dinner"], 150, 2100), day("2026-12-11", ["breakfast", "lunch"], 60, 1100)];
+  expect(trackRecord(rows, "2026-12-14", "2026-12-10", 150)).toEqual([
+    "Track record, newest first (meals ticked of 4, protein, calories):",
+    "- Sun 13 Dec: 4/4, 150 g protein, 2100 kcal",
+    "- Sat 12 Dec: nothing ticked",
+    "- Fri 11 Dec: 2/4 (skipped snack, dinner), 60 g protein, 1100 kcal",
+    "- Thu 10 Dec: nothing ticked",
+    "Last 4 days: 6 of 16 meals ticked (38%), protein target hit on 1 day, 1 full day in a row up to yesterday, most skipped: snack (3 times).",
+  ]);
+});
+
+it("keeps the track record to the last 14 days and says so when they joined today", () => {
+  expect(trackRecord([], "2026-12-30", "2026-11-01", 150)).toHaveLength(16); // heading, 14 days, summary
+  expect(trackRecord([], "2026-12-14", "2026-12-14", 150)).toEqual(["Track record: none yet, they joined today."]);
+});
+
+it("gives the AI the food rules, today's meals with what's ticked, and the time where the member lives", () => {
+  const meal = (name: string, protein_g: number, kcal: number) => ({ name, kcal, protein_g, carbs_g: 0, fat_g: 0, prep_min: 10, ingredients: [], steps: [] });
+  const plan = {
+    id: "p", starts_on: "2026-12-13",
+    library: { breakfast: [meal("Paneer bhurji", 28, 450)], lunch: [meal("Rajma chawal", 22, 600)], snack: [meal("Greek yogurt", 18, 250)], dinner: [meal("Tofu tikka", 32, 500)] },
+    schedule: Array.from({ length: 30 }, () => ({ breakfast: 0, lunch: 0, snack: 0, dinner: 0 })),
+    targets: { kcal: 2200, protein: 140, carbs: 250, fat: 65, maintain: 2500, floored: false },
+  };
+  const profile = {
+    name: "Asha Rao", sex: "female", age: 27, height_cm: 165, weight_kg: 62, activity: "moderate", goal: "lean", diet: "veg",
+    allergies: ["peanut"], meal_times: { breakfast: "08:00", lunch: "13:00", snack: "17:00", dinner: "20:00" },
+    workout_days: 4, workout_time: "18:00", timezone: "Asia/Kolkata", trial_started_at: "2026-12-13T04:00:00Z",
+  } as Profile;
+  const now = new Date("2026-12-14T14:10:00Z");
+  const text = memberContext({ profile, plan, today: 1, eaten: ["breakfast"], track: [], workout: null, access: access(profile.trial_started_at, null, now), now });
+  expect(text).toContain("Diet: vegetarian (dairy is fine; no meat, fish, seafood or eggs). Allergies: peanuts (incl. peanut oil, groundnut).");
+  expect(text).toContain("- 08:00 breakfast: Paneer bhurji, 28 g protein, 450 kcal (ticked: eaten)\n- 13:00 lunch: Rajma chawal, 22 g protein, 600 kcal\n");
+  expect(text).toContain("Now: Mon 14 Dec, 7:40 pm (Asia/Kolkata). Day 2 with Ascend; free trial, 2 days left.");
+  expect(text).toContain("Today is a rest day.\nTrack record");
+  expect(text).toContain("- Sun 13 Dec: nothing ticked\nLast 1 day: 0 of 4 meals ticked (0%), protein target hit on 0 days, yesterday wasn't a full day.\n</member>");
+});
+
+it("strips markdown the model slips in", () => {
+  expect(plainText("## Plan\n**Breakfast:** oats\n* eggs\n- dal")).toBe("Plan\nBreakfast: oats\n- eggs\n- dal");
+});

@@ -40,7 +40,7 @@ export default async function Image() {
               {bar(13.5, 12)}
               {bar(20, 18)}
             </div>
-            <div style={{ fontFamily: "Display", fontSize: 40 }}>Ascend</div>
+            <div style={{ display: "flex", fontFamily: "Display", fontSize: 40 }}>Ascend<span style={{ color: "#5B6068" }}>.ai</span></div>
           </div>
           <div style={{ fontFamily: "Display", fontSize: 84, lineHeight: 1, letterSpacing: -2, marginTop: 64 }}>
             Know exactly what to eat today.

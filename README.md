@@ -33,7 +33,9 @@ a normal supermarket.
    before each workout, in your time zone).
 4. **Train** has the week's gym plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise,
    plus the squat check: film a set or upload a video, and pose detection scores it on the phone.
-5. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
+5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
+   your week went, in real numbers, and what's next today. Ask it for a swap, a pre-gym meal or form tips.
+6. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
 
 ### Money
 
@@ -75,6 +77,11 @@ pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 
 - Users can't give themselves a role, a longer trial or a subscription: column grants and row-level security stop it,
   and only the Stripe webhook writes subscriptions.
 
+**Ascend AI** gets a short picture of the member with every message, a few hundred tokens: body, targets, food rules,
+today's meals and workout, and the last 14 days of their track record. `track_records` is a view over ticked meals (one
+row a day: which meals, protein, calories), so it can't drift from what they ticked. The prompt and the context are in
+`src/lib/chat.ts`; 30 messages a day per person keeps the AI bill small.
+
 All of this has unit tests: `pnpm test`.
 
 **The expert side:**
@@ -94,7 +101,7 @@ All of this has unit tests: `pnpm test`.
 
 **Fast, and fine on a bad connection:**
 
-- Each tab is its own route (`/app/today`, `/app/train`, `/app/experts`, `/app/me`), with its pages, actions and
+- Each tab is its own route (`/app/today`, `/app/train`, `/app/ai`, `/app/experts`, `/app/me`), with its pages, actions and
   components in that folder. A skeleton (`loading.tsx`) shows the moment a tab is tapped.
 - Offline, a tapped tab waits on its skeleton under a "You're offline" bar and loads by itself when the connection is
   back (Next's `useOffline`). A server error shows Try again, never the sign-up page.

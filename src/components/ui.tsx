@@ -19,7 +19,7 @@ export function Logo({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2 font-extrabold text-lg [font-stretch:112.5%] tracking-tight">
       <Mark />
-      Ascend
+      <span>Ascend<span className="text-ink-2">.ai</span></span>
     </Link>
   );
 }
