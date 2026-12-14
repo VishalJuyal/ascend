@@ -43,7 +43,7 @@ export function Intro({ onStart, onUpload, job }: { onStart: () => void; onUploa
   );
 }
 
-/** Picks a video from the phone, and turns away ones over 100 MB. Also on the Train tab's squat card. */
+/** Picks a video from the phone, and turns away ones over 100 MB. Also on the Train tab's form check card. */
 export function UploadButton({ onUpload, ...button }: { onUpload: (file: File) => void } & ComponentProps<typeof Button>) {
   const picker = useRef<HTMLInputElement>(null);
   const [tooBig, setTooBig] = useState(false);
@@ -58,7 +58,7 @@ export function UploadButton({ onUpload, ...button }: { onUpload: (file: File) =
           setTooBig(file.size > MAX_VIDEO_BYTES);
           if (file.size <= MAX_VIDEO_BYTES) onUpload(file);
         }} />
-      {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to the part where you squat and try again.</p>}
+      {tooBig && <p role="alert" className="mt-3 text-center text-sm text-alert">That video is over 100 MB. Trim it to just your set and try again.</p>}
     </>
   );
 }

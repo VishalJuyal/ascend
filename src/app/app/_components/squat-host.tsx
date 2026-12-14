@@ -7,8 +7,9 @@ import Loading from "../loading";
 
 const SquatCheck = dynamic(() => import("@/components/squat/squat-check").then((m) => m.SquatCheck), { loading: Loading });
 
-const Pick = createContext<(file: File) => void>(() => {});
-/** Checks a video picked on another page (the Train tab's card): the squat check opens with it. */
+type Picked = { file: File; exercise: string };
+const Pick = createContext<(file: File, exercise: string) => void>(() => {});
+/** Checks a video of a set picked on another page (the Train tab's card): the check opens with it. */
 export const usePickSquatVideo = () => useContext(Pick);
 
 // The squat check lives in the app shell, not in its page, so an uploaded video keeps being checked while people
@@ -18,18 +19,18 @@ export function SquatHost({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   // A video picked on another page waits here till the check opens with it. Each pick is a new check (the key).
-  const [picked, setPicked] = useState<{ file: File | null; n: number }>({ file: null, n: 0 });
-  const pick = useCallback((file: File) => {
-    setPicked((p) => ({ file, n: p.n + 1 }));
+  const [picked, setPicked] = useState<{ video: Picked | null; n: number }>({ video: null, n: 0 });
+  const pick = useCallback((file: File, exercise: string) => {
+    setPicked((p) => ({ video: { file, exercise }, n: p.n + 1 }));
     router.push("/app/train/squat");
   }, [router]);
   const onBusy = useCallback((b: boolean) => {
     setBusy(b);
-    if (b) setPicked((p) => (p.file ? { ...p, file: null } : p)); // the check has it now
+    if (b) setPicked((p) => (p.video ? { ...p, video: null } : p)); // the check has it now
   }, []);
   return (
     <Pick value={pick}>
-      {(here || busy) && <SquatCheck key={picked.n} inApp away={!here} picked={picked.file} onBusy={onBusy} />}
+      {(here || busy) && <SquatCheck key={picked.n} inApp away={!here} picked={picked.video} onBusy={onBusy} />}
       {!here && children}
     </Pick>
   );

@@ -4,11 +4,16 @@ import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import type { WrappedCanvas } from "mediabunny";
 import { ArrowLeft, ArrowRight, CircleNotch, Play, Stop, VideoCameraSlash, X } from "@phosphor-icons/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { checkForm } from "@/app/app/train/actions";
+import { countReps, frameTimes, jointAngles, personBox, type PoseSample } from "@/lib/reps";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
+import { canCheck, EXERCISES } from "@/lib/workouts";
 import { DoneMark } from "@/components/done-mark";
-import { Button } from "@/components/ui";
+import { Button, Logo } from "@/components/ui";
 import { drawPose, fit, visibleBounds } from "./draw";
+import { FormResult, type FormDone } from "./form-result";
 import { Intro } from "./intro";
 import { loadPoseLandmarker } from "./pose";
 import { cameraProblem, Problem, type ProblemKind } from "./problem";
@@ -29,12 +34,14 @@ type Step =
   | { kind: "compressing"; pct: number; from: number; to?: number } // to: the new size, once done
   | { kind: "frame"; framing: Framing }
   | { kind: "countdown"; n: number }
-  | { kind: "live"; reps: number; cue: Cue | null; left: number; pct: number };
+  | { kind: "live"; reps: number; cue: Cue | null; left: number; pct: number }
+  | { kind: "coach"; frames: number }; // the AI coach is looking at still frames of a gym exercise
 type Phase =
   | { name: "intro" }
   | { name: "camera"; step: Step }
   | { name: "problem"; kind: ProblemKind }
-  | { name: "result"; result: SquatResult };
+  | { name: "result"; result: SquatResult }
+  | { name: "form"; result: FormDone };
 type PoseRef = RefObject<Promise<PoseLandmarker> | null>;
 
 // One model per visit: "Try again" reuses it instead of downloading and compiling it again.
@@ -46,16 +53,19 @@ const ensurePose = (ref: PoseRef) =>
 
 // away: the app is on another tab. Only a bar about the upload shows (on top of that tab's page), and the upload
 // keeps being checked. onBusy: whether there's an upload being checked, or its result or problem not seen yet; the
-// app keeps this mounted on its other tabs while there is. picked: a video chosen on another page, checked straight away.
-export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; away?: boolean; picked?: File | null; onBusy?: (busy: boolean) => void }) {
+// app keeps this mounted on its other tabs while there is. picked: a video of a set chosen on the Train tab, checked
+// straight away. Its exercise, if not a squat, goes to the AI coach: the phone counts the reps and sends still frames.
+export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; away?: boolean; picked?: { file: File; exercise: string } | null; onBusy?: (busy: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>(picked ? { name: "camera", step: { kind: "loading" } } : { name: "intro" });
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const ringRef = useRef<SVGCircleElement>(null);
   const pose: PoseRef = useRef(null);
   const clock = useRef(0); // the model's last timestamp: they must keep rising across runs, and a hidden upload runs ahead of real time
   const stop = useRef<(() => void) | null>(null);
-  const [upload, setUpload] = useState<File | null>(picked ?? null); // a video picked from the phone instead of the camera
+  const [upload, setUpload] = useState<File | null>(picked?.file ?? null); // a video picked from the phone instead of the camera
+  const [exercise, setExercise] = useState(picked && canCheck(picked.exercise) ? picked.exercise : null); // null: the squat check
   const [hidden, setHidden] = useState(false); // an upload's full-screen view, hidden while it's checked in the background
   const hiddenNow = useRef(false); // the same, for the effect's frame pump
   const awayNow = useRef(false); // `away`, for the frame pump too
@@ -66,7 +76,8 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
     setHidden(v);
   };
   const job = !!upload && phase.name !== "intro"; // an upload being checked, or its result or problem
-  const seen = !away && (phase.name === "problem" || (phase.name === "result" && !hidden));
+  const done = phase.name === "result" || phase.name === "form";
+  const seen = !away && (phase.name === "problem" || (done && !hidden));
   useEffect(() => {
     awayNow.current = !!away;
   }, [away]);
@@ -76,6 +87,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
 
   function start() {
     setUpload(null);
+    setExercise(null);
     hide(false);
     if (!navigator.mediaDevices?.getUserMedia) {
       setPhase({ name: "problem", kind: window.isSecureContext ? "unsupported" : "insecure" });
@@ -85,14 +97,16 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
     setPhase({ name: "camera", step: { kind: "opening" } });
   }
 
-  function startUpload(file: File) {
+  function startUpload(file: File, ex: typeof exercise = null) {
     setUpload(file);
+    setExercise(ex);
     hide(false);
     setPhase({ name: "camera", step: { kind: "loading" } });
   }
   function cancel() {
     hide(false);
     setPhase({ name: "intro" });
+    if (exercise) router.push("/app/train"); // it was started there
   }
   const again = upload ? () => setPhase({ name: "intro" }) : start;
 
@@ -131,6 +145,10 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
     let reader: Awaited<ReturnType<typeof openFrames>> = null; // an upload's decoded frames
     let current: WrappedCanvas | null = null; // the newest of them
     let slept = false; // the phone was put away since: the browser may have taken back its video codecs
+    const poses: PoseSample[] = []; // a gym exercise's set: the pose in each frame, for counting reps
+    const stills: { t: number; url: string }[] = []; // and 4 small pictures a second, for the coach
+    const shrink = document.createElement("canvas");
+    let asked = false;
     const started = performance.now();
     const base = Math.max(started, clock.current + 1); // this run's timestamps start past the last run's
 
@@ -146,7 +164,35 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       alive = false;
       setPhase(next);
     };
-    const finish = () => leave({ name: "result", result: analyzer.result() });
+    const finish = () => (exercise ? void ask(exercise) : leave({ name: "result", result: analyzer.result() }));
+    // A gym exercise: count the reps here, then send the coach the start and far end of a few of them.
+    const ask = async (key: NonNullable<typeof exercise>) => {
+      if (!alive || asked) return;
+      asked = true;
+      cancelAnimationFrame(raf);
+      video.pause();
+      const ex: { name: string; timed?: true } = EXERCISES[key];
+      const reps = ex.timed ? [] : countReps(poses);
+      const seconds = Math.round(Math.max(0, lastFrame));
+      const near = (t: number) => stills.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
+      const frames = stills.length ? [...new Set(frameTimes(reps, seconds * 1000).map((t) => near(t).url))] : [];
+      if (!frames.length) return leave({ name: "problem", kind: "video" });
+      show({ kind: "coach", frames: frames.length });
+      const count = ex.timed ? null : reps.length;
+      const answer = await checkForm({ exercise: key, reps: count, seconds, frames }).catch(() => ({ error: "failed" as const }));
+      if ("error" in answer) return leave({ name: "problem", kind: answer.error === "failed" ? "coach" : answer.error });
+      leave({ name: "form", result: { ...answer, name: ex.name, reps: count, seconds, frames: frames.length } });
+    };
+    // Cropped to the person (a whole frame often shows them small), 384 px on the long side: plenty for the coach to
+    // see form, and about 20 KB a picture.
+    const still = (img: CanvasImageSource, w: number, h: number, box = { x0: 0, y0: 0, x1: 1, y1: 1 }) => {
+      const [sx, sy, sw, sh] = [box.x0 * w, box.y0 * h, (box.x1 - box.x0) * w, (box.y1 - box.y0) * h];
+      const k = Math.min(1, 384 / Math.max(sw, sh));
+      shrink.width = Math.max(1, Math.round(sw * k));
+      shrink.height = Math.max(1, Math.round(sh * k));
+      shrink.getContext("2d")?.drawImage(img, sx, sy, sw, sh, 0, 0, shrink.width, shrink.height);
+      return shrink.toDataURL("image/jpeg", 0.7);
+    };
     stop.current = () => (mode === "live" ? finish() : leave({ name: "intro" }));
 
     // Checks the newest frame: an upload's decoded one, or the video element's (the camera, and uploads this
@@ -194,15 +240,24 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       }
       if (mode === "countdown") show({ kind: "countdown", n: Math.ceil((COUNTDOWN_MS - (ts - t0)) / 1000) });
       if (mode === "live") {
-        const s = analyzer.push(frame, ts, bounds);
-        faults = s.faults;
-        if (s.reps > reps) navigator.vibrate?.(15);
-        reps = s.reps;
+        let s: LiveState | null = null;
+        if (exercise) {
+          const v = frame?.world && jointAngles(frame.world);
+          if (v) poses.push({ t: at * 1000, v });
+          if (!stills.length || at * 1000 - stills[stills.length - 1].t >= 250) {
+            stills.push({ t: at * 1000, url: still(current?.canvas ?? video, src.videoWidth, src.videoHeight, frame ? personBox(frame.image) : undefined) });
+          }
+        } else {
+          s = analyzer.push(frame, ts, bounds);
+          faults = s.faults;
+          if (s.reps > reps) navigator.vibrate?.(15);
+          reps = s.reps;
+        }
         const elapsed = ts - t0;
         const limit = upload ? (reader ? reader.end : Math.min(video.duration || Infinity, VIDEO_MAX_S)) * 1000 : SET_MS;
         ringRef.current?.style.setProperty("stroke-dashoffset", String(Math.max(0, 1 - elapsed / limit)));
         if (elapsed >= limit) return finish();
-        show({ kind: "live", reps, cue: s.cue, left: Math.ceil((limit - elapsed) / 1000), pct: Math.floor((elapsed / limit) * 100) });
+        show({ kind: "live", reps, cue: s?.cue ?? null, left: Math.ceil((limit - elapsed) / 1000), pct: Math.floor((elapsed / limit) * 100) });
       }
       drawPose(canvas, src, frame?.image ?? null, faults, current?.canvas);
     };
@@ -364,34 +419,45 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       window.removeEventListener("keydown", onKey);
       stop.current = null;
     };
-  }, [filming, upload]);
+  }, [filming, upload, exercise]);
 
   const step = phase.name === "camera" ? phase.step : null;
   const result = phase.name === "result" ? phase.result : null;
+  const form = phase.name === "form" ? phase.result : null;
+  const name = exercise && EXERCISES[exercise].name;
+  const text = jobText(step, result, form, name);
   // On another tab only the bar shows. While an upload is checked, the full-screen view below stays mounted, hidden.
-  const bar = away && job && <JobBar step={step} result={result} problem={phase.name === "problem"} onOpen={() => hide(!result)} />;
+  const bar = away && job && <JobBar text={text} done={done} problem={phase.name === "problem"} onOpen={() => hide(!done)} />;
   if (phase.name === "problem") {
     // Try again checks the same video again: a phone put away for long can still break a check.
-    const retry = upload && phase.kind === "video" ? () => startUpload(upload) : again;
-    return away ? bar : <Problem kind={phase.kind} onRetry={retry} onBack={() => setPhase({ name: "intro" })} />;
+    const retry = phase.kind === "limit" || phase.kind === "locked" ? undefined : upload && (phase.kind === "video" || phase.kind === "coach") ? () => startUpload(upload, exercise) : again;
+    const back = exercise ? () => router.push("/app/train") : () => setPhase({ name: "intro" });
+    return away ? bar : <Problem kind={phase.kind} onRetry={retry} onBack={back} />;
   }
   if (result && (away || !hidden)) return away ? bar : <Result result={result} onAgain={again} inApp={inApp} />;
+  if (form && (away || !hidden)) return away ? bar : <FormResult result={form} onAgain={(file) => startUpload(file, exercise)} />;
 
-  const intro = !away && (!step || hidden) && (
-    <Intro
-      onStart={start}
-      onUpload={startUpload}
-      job={phase.name !== "intro" && <VideoCard step={step} result={result} inApp={inApp} onShow={() => hide(false)} onCancel={cancel} />}
-    />
-  );
+  const card = phase.name !== "intro" && <VideoCard text={text} done={done} live={step?.kind === "live"} inApp={inApp} onShow={() => hide(false)} onCancel={cancel} />;
+  const intro = !away && (!step || hidden) && (exercise ? (
+    card && (
+      <div className="mx-auto w-full max-w-md flex-1">
+        <Logo />
+        <h1 className="mt-10 text-[32px] leading-tight">Form check</h1>
+        <p className="mt-2 text-lg text-ink-2">{name}</p>
+        {card}
+      </div>
+    )
+  ) : (
+    <Intro onStart={start} onUpload={startUpload} job={card} />
+  ));
   if (!step) return intro;
   const live = step.kind === "live";
-  const ring = live && <RepRing reps={step.reps} left={step.left} ring={ringRef} />;
+  const ring = live && !exercise && <RepRing reps={step.reps} left={step.left} ring={ringRef} />;
   return (
     <>
       {intro}
       {bar}
-      <section aria-label="Squat check" className={`fixed inset-0 z-50 overflow-hidden bg-ink text-paper ${hidden || away ? "hidden" : ""}`}>
+      <section aria-label={exercise ? "Form check" : "Squat check"} className={`fixed inset-0 z-50 overflow-hidden bg-ink text-paper ${hidden || away ? "hidden" : ""}`}>
         <div className={`absolute inset-0 ${upload ? "" : "-scale-x-100"}`}>
           <video ref={videoRef} playsInline muted aria-hidden="true" className="size-full object-cover" />
           <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
@@ -451,6 +517,14 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
           </div>
         )}
 
+        {step.kind === "coach" && (
+          <div role="status" className="pointer-events-none absolute inset-0 grid place-content-center p-8 text-center">
+            <CircleNotch size={32} aria-hidden="true" className="mx-auto motion-safe:animate-spin" />
+            <p className="mt-4 text-xl font-bold">Your AI coach is looking at your form</p>
+            <p className="mt-1 text-paper/70">{step.frames} still frames from your set. The video stays on your phone.</p>
+          </div>
+        )}
+
         {step.kind === "countdown" && (
           <div className="absolute inset-0 grid place-items-center">
             <p aria-live="assertive" className="text-center [text-shadow:0_4px_30px_rgb(20_22_26/0.6)]">
@@ -472,7 +546,12 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
               <p className="mt-3 text-paper/80">Stand 2 to 3 m back, facing the phone. It starts on its own.</p>
             </>
           )}
-          {live && (
+          {live && exercise && (
+            <p role="status" className="inline-flex items-center gap-3 rounded-full bg-ink/70 px-5 py-3 font-semibold backdrop-blur tnum">
+              Finding your reps · {step.pct}%
+            </p>
+          )}
+          {live && !exercise && (
             <div aria-live="polite" aria-atomic="true" className="flex min-h-16 items-end justify-center">
               {step.cue && (
                 <p
@@ -496,21 +575,25 @@ const ROUND =
 
 const repsText = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
 
+type JobText = [string, string, number | null];
 // What an upload's check is up to, for its card and for the bar on the app's other tabs: title, detail, % done.
-function jobText(step: Step | null, result: SquatResult | null): [string, string, number | null] {
+// name: the gym exercise the AI coach checks, if it's not the squat check.
+function jobText(step: Step | null, result: SquatResult | null, form: FormDone | null, name: string | null): JobText {
+  if (form) return ["Your form check is ready", form.visible ? `${name} · form score ${form.score}` : `${name} · see how to film it`, null];
   if (result) return ["Your squat check is ready", result.reps ? `${repsText(result.reps)} · form score ${result.score}` : "No full reps this time", null];
-  if (step?.kind === "live") return ["Checking your squats", `${repsText(step.reps)} so far`, step.pct];
+  if (step?.kind === "coach") return ["Your AI coach is looking", `${name} · ${step.frames} still frames`, null];
+  if (step?.kind === "live") return name ? ["Checking your form", `${name} · finding your reps`, step.pct] : ["Checking your squats", `${repsText(step.reps)} so far`, step.pct];
   if (step?.kind === "compressing") return [step.to ? "Video compressed" : "Compressing your video", `${formatMB(step.from)} → ${step.to ? formatMB(step.to) : "10 MB"}`, step.pct];
   return ["Getting your video ready", "It stays on your phone", null];
 }
 
 // On the app's other tabs, on top of the page: what the upload's check is up to, and the way back to it.
-function JobBar({ step, result, problem, onOpen }: { step: Step | null; result: SquatResult | null; problem: boolean; onOpen: () => void }) {
-  const [title, detail, pct] = problem ? ["We couldn't check your video", "Tap to see why and try again", null] : jobText(step, result);
+function JobBar({ text, done, problem, onOpen }: { text: JobText; done: boolean; problem: boolean; onOpen: () => void }) {
+  const [title, detail, pct] = problem ? ["We couldn't check your video", "Tap to see why and try again", null] : text;
   return (
     <Link href="/app/train/squat" onClick={onOpen}
       className="relative mb-5 flex animate-rise items-center gap-3 overflow-hidden rounded-2xl bg-ink p-3 pr-4 text-paper transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-      {result ? (
+      {done ? (
         <DoneMark size={36} className="shrink-0" />
       ) : (
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-paper/10">
@@ -532,19 +615,18 @@ function JobBar({ step, result, problem, onOpen }: { step: Step | null; result: 
 }
 
 // An upload being checked while its full-screen view is hidden, in place of the intro's buttons; then the way to its result.
-function VideoCard({ step, result, inApp, onShow, onCancel }: { step: Step | null; result: SquatResult | null; inApp?: boolean; onShow: () => void; onCancel: () => void }) {
+function VideoCard({ text, done, live, inApp, onShow, onCancel }: { text: JobText; done: boolean; live: boolean; inApp?: boolean; onShow: () => void; onCancel: () => void }) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Focus comes here from the hidden view's buttons; centred, so the app's tab bar can't cover the card.
     card.current?.scrollIntoView({ block: "center" });
     card.current?.focus({ preventScroll: true });
   }, []);
-  const live = step?.kind === "live";
-  const [title, detail, pct] = jobText(step, result);
+  const [title, detail, pct] = text;
   return (
     <div ref={card} tabIndex={-1} className="mt-8 rounded-3xl border border-line p-5 outline-none">
       <div className="flex items-center gap-4">
-        {result ? (
+        {done ? (
           <DoneMark size={44} className="shrink-0" />
         ) : (
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mist">
@@ -562,7 +644,7 @@ function VideoCard({ step, result, inApp, onShow, onCancel }: { step: Step | nul
           <div className="h-full rounded-full bg-volt transition-[width]" style={{ width: `${pct}%` }} />
         </div>
       )}
-      {result ? (
+      {done ? (
         <Button size="lg" className="mt-5 w-full" onClick={onShow}>
           See results <ArrowRight size={18} weight="bold" aria-hidden="true" />
         </Button>

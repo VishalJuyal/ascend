@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!subs?.length) return Response.json({ sent: 0 });
   const ids = [...new Set(subs.map((s) => s.user_id))];
   const [{ data: profiles }, { data: paid }, { data: plans }] = await Promise.all([
-    db.from("profiles").select("id, goal, meal_times, workout_days, workout_time, timezone, trial_started_at").in("id", ids),
+    db.from("profiles").select("id, sex, goal, meal_times, workout_days, workout_time, timezone, trial_started_at").in("id", ids),
     db.from("subscriptions").select("user_id, plan, status, current_period_end").in("user_id", ids),
     db.from("month_plans").select("user_id, starts_on, library, schedule").in("user_id", ids).order("starts_on", { ascending: false }),
   ]);
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
       }
     }
 
-    const workout = weekPlan(p.workout_days, p.goal)[weekday(today)];
+    const workout = weekPlan(p.workout_days, p.goal, p.sex)[weekday(today)];
     if (workout && isDue(p.workout_time, 30, p.timezone, now)) {
       await notify("workout", { title: "Workout in 30 minutes", body: `${workout.title}: ${workout.items.length} exercises, about ${workout.minutes} min. Time to get ready.`, url: "/app/train" });
     }

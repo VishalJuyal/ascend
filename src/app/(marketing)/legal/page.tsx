@@ -50,6 +50,14 @@ export default function Legal() {
           </li>
           <li>The squat check runs on your phone. Your camera video, or a video you upload, never leaves it.</li>
           <li>
+            The form check for other exercises counts your reps on your phone too. Up to 6 still frames from your video go to
+            an AI model through OpenRouter, which says what to fix. We don&apos;t keep the frames, only that you did a check.
+          </li>
+          <li>
+            Ascend AI, the chat, sends your messages and a short summary (your name, body numbers, goal, food rules,
+            today&apos;s meals and workout, and the meals you ticked) to an AI model through OpenRouter.
+          </li>
+          <li>
             Exercise videos are on YouTube. Their thumbnails load from YouTube, and the player loads from youtube-nocookie.com only
             when you tap play.
           </li>

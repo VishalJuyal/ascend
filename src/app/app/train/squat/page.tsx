@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { appData } from "@/lib/app-data";
 
-export const metadata: Metadata = { title: "Squat check" };
+export const metadata: Metadata = { title: "Form check" }; // the squat check, and the AI coach's check of any exercise
 
 export default async function SquatInAppPage() {
   const { access } = await appData();

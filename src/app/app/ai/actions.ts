@@ -28,7 +28,7 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
 
   const context = memberContext({
     profile, plan, today, eaten: eaten[today] ?? [], track: track.data as TrackDay[], access,
-    workout: weekPlan(profile.workout_days, profile.goal)[weekday(date)],
+    workout: weekPlan(profile.workout_days, profile.goal, profile.sex)[weekday(date)],
   });
   let reply: string;
   try {

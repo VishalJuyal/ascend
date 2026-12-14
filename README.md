@@ -32,8 +32,11 @@ a normal supermarket.
 3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal and 30 minutes
    before each workout, in your time zone). They're browser notifications; Safari on iPhone only allows those for
    Home Screen apps, so the card stays hidden there.
-4. **Train** has the week's gym plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise,
-   plus the squat check: film a set or upload a video, and pose detection scores it on the phone.
+4. **Train** has the week's gym plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise.
+   Women get their own weeks, with more glute and leg work, and every video in them shows a woman. Under the day's
+   workout is the form check: pick one of its exercises and upload a video of a set. The phone counts the reps and
+   sends up to 6 still frames (never the video, and they aren't kept) to an AI coach, which scores the form and says what to
+   fix, 5 checks a day. Or test squats live: pose detection scores them on the phone.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
    you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
    Ask it for a swap, a pre-gym meal or form tips.
@@ -65,7 +68,7 @@ a normal supermarket.
 ## How it's built
 
 Next.js 16 (App Router) on Vercel, Supabase (Postgres with row-level security, anonymous and Google sign-in,
-pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 5.5), Web Push, MediaPipe.
+pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 5.5; Haiku first for the form check's frames), Web Push, MediaPipe.
 
 **The AI writes dishes; code owns every number and every safety rule:**
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Workout } from "@/lib/workouts";
 import { ExerciseRow } from "./exercise-row";
+import { FormCheck } from "./form-check";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -58,6 +59,7 @@ export function Week({ week, today, first, muscles, gymDays }: { week: (Workout 
           <p className="mt-1 text-ink-2">Muscles grow while you rest. A walk, some stretching and a good night&apos;s sleep are enough today.</p>
         </section>
       )}
+      <FormCheck key={`check-${day}`} workout={workout} day={day === today ? "today's" : `${DAYS[day]}'s`} />
     </>
   );
 }

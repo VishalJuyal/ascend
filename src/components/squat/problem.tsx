@@ -1,10 +1,10 @@
 "use client";
 
-import { Browser, Camera, CameraSlash, VideoCameraSlash, LockSimple, WifiSlash, type Icon } from "@phosphor-icons/react";
+import { Browser, Camera, CameraSlash, Clock, VideoCameraSlash, LockSimple, WifiSlash, type Icon } from "@phosphor-icons/react";
 import { useEffect, useRef } from "react";
 import { Button, Logo } from "@/components/ui";
 
-export type ProblemKind = "denied" | "nocamera" | "busy" | "unsupported" | "insecure" | "model" | "stopped" | "video";
+export type ProblemKind = "denied" | "nocamera" | "busy" | "unsupported" | "insecure" | "model" | "stopped" | "video" | "coach" | "limit" | "locked";
 
 const COPY: Record<ProblemKind, { icon: Icon; title: string; body: string; steps?: [string, string][] }> = {
   denied: {
@@ -32,6 +32,9 @@ const COPY: Record<ProblemKind, { icon: Icon; title: string; body: string; steps
   },
   stopped: { icon: CameraSlash, title: "The camera stopped", body: "Another app may have taken it over. Try again." },
   video: { icon: VideoCameraSlash, title: "We couldn't play that video", body: "Try another video from your phone's camera with your whole body in view, from the front or the side." },
+  coach: { icon: WifiSlash, title: "Your coach couldn't look at it", body: "Check your connection and try again. Your video stays on your phone." },
+  limit: { icon: Clock, title: "That's 5 form checks today", body: "More tomorrow. The squat test with your camera has no limit." },
+  locked: { icon: LockSimple, title: "Your free days are up", body: "Form checks come with Pro and Coach." },
 };
 
 /** Maps a getUserMedia error to something we can explain. */
@@ -43,7 +46,8 @@ export function cameraProblem(e: unknown): ProblemKind {
   return "busy"; // NotReadableError, AbortError: something else holds the camera
 }
 
-export function Problem({ kind, onRetry, onBack }: { kind: ProblemKind; onRetry: () => void; onBack: () => void }) {
+// onRetry: left out where trying again can't help (the day's limit, a locked plan).
+export function Problem({ kind, onRetry, onBack }: { kind: ProblemKind; onRetry?: () => void; onBack: () => void }) {
   const { icon: I, title, body, steps } = COPY[kind];
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
@@ -67,7 +71,7 @@ export function Problem({ kind, onRetry, onBack }: { kind: ProblemKind; onRetry:
         </ul>
       )}
       <div className="mt-8 grid gap-3">
-        <Button size="lg" onClick={onRetry}>Try again</Button>
+        {onRetry && <Button size="lg" onClick={onRetry}>Try again</Button>}
         <Button size="lg" variant="ghost" onClick={onBack}>Back</Button>
       </div>
     </div>

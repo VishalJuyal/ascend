@@ -3,7 +3,6 @@ import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { localDate } from "@/lib/time";
 import { musclesOf, weekday, weekPlan } from "@/lib/workouts";
-import { FormCheck } from "./_components/form-check";
 import { Week } from "./_components/week";
 
 export const metadata: Metadata = { title: "Train" };
@@ -22,13 +21,12 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
 
   const today = weekday(localDate(profile.timezone));
   const asked = Number((await searchParams).day);
-  const week = weekPlan(profile.workout_days, profile.goal);
+  const week = weekPlan(profile.workout_days, profile.goal, profile.sex);
 
   return (
     <div className="stagger">
       <Week week={week} today={today} first={Number.isInteger(asked) && asked >= 0 && asked < 7 ? asked : today}
         muscles={musclesOf(week)} gymDays={profile.workout_days} />
-      <FormCheck />
     </div>
   );
 }
