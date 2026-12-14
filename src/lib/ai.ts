@@ -51,6 +51,7 @@ export async function askJson<T>(prompt: string, schema: z.ZodType<T>, name: str
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-// A chat reply in plain text. Someone is waiting on it, so it gets less time than a plan.
+// A chat reply in plain text. Someone is waiting on it, so it gets less time than a plan. Replies are meant to be a
+// few sentences; the token cap only stops a runaway one (a full day's plan still fits).
 export const askChat = (messages: ChatMessage[]) =>
-  withFallback("chat", (models) => complete({ models, messages, max_tokens: 900, temperature: 0.7 }, 25_000));
+  withFallback("chat", (models) => complete({ models, messages, max_tokens: 500, temperature: 0.7 }, 25_000));

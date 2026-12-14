@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { deletePush, savePush, sendTestPush } from "@/app/app/reminders";
 import { Button } from "@/components/ui";
 
-type State = "loading" | "unsupported" | "ios-install" | "blocked" | "off" | "on";
+type State = "loading" | "unsupported" | "blocked" | "off" | "on";
 
 const key = () => Uint8Array.from(atob(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -33,9 +33,9 @@ export function Reminders({ kind = "meals" }: { kind?: keyof typeof COPY }) {
 
   useEffect(() => {
     (async () => {
-      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-      const installed = matchMedia("(display-mode: standalone)").matches;
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return setState(ios && !installed ? "ios-install" : "unsupported");
+      // Browser notifications only. Where a browser has none (Safari on iPhone, apps' own browsers), there's no card,
+      // rather than asking people to install anything.
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState("unsupported");
       if (Notification.permission === "denied") return setState("blocked");
       const reg = await navigator.serviceWorker.register("/sw.js");
       setState((await reg.pushManager.getSubscription()) ? "on" : "off");
@@ -73,6 +73,7 @@ export function Reminders({ kind = "meals" }: { kind?: keyof typeof COPY }) {
   }
 
   if (state === "loading") return <div className="skeleton h-28" />;
+  if (state === "unsupported") return null;
   return (
     <section className="rounded-3xl border border-line p-5" aria-live="polite">
       <div className="flex items-start gap-3">
@@ -86,8 +87,6 @@ export function Reminders({ kind = "meals" }: { kind?: keyof typeof COPY }) {
               on: copy.on,
               off: copy.off,
               blocked: "Notifications are blocked. Allow them for this site in your browser settings, then reload.",
-              "ios-install": "On iPhone, tap Share, then Add to Home Screen, and open Ascend from there to turn them on.",
-              unsupported: "This browser can't show reminders. Try Chrome, Edge, Firefox or Safari.",
             }[state]}
           </p>
         </div>

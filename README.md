@@ -30,11 +30,13 @@ a normal supermarket.
 2. About 8 seconds later: today's 4 meals with recipes, a 30-day schedule, and today's workout on the same screen. No
    card. A guest trial runs on an anonymous account, and Google can save it later.
 3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal and 30 minutes
-   before each workout, in your time zone).
+   before each workout, in your time zone). They're browser notifications; Safari on iPhone only allows those for
+   Home Screen apps, so the card stays hidden there.
 4. **Train** has the week's gym plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise,
    plus the squat check: film a set or upload a video, and pose detection scores it on the phone.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
-   your week went, in real numbers, and what's next today. Ask it for a swap, a pre-gym meal or form tips.
+   you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
+   Ask it for a swap, a pre-gym meal or form tips.
 6. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
 
 ### Money
