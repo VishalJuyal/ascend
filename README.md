@@ -95,9 +95,9 @@ a normal supermarket.
 
 Next.js 16 (App Router) on Vercel, Supabase (Postgres with row-level security, anonymous and Google sign-in,
 pg_cron), Stripe, AI free first (`src/lib/ai.ts`): chat goes to Groq (gpt-oss and Qwen, keeps nothing), then Gemini's free
-plan (never gets the member's name, since it may train on what it's sent), then OpenRouter (DeepSeek, Claude Haiku) once
-it has credits. Meal plans and pictures skip to Gemini first: Groq's free plan allows about 100 requests a day and 8,000
-tokens a minute per model, and its Qwen reads 3 pictures at most. Each model's free limit passes to the next. Keys: `GROQ_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`; a missing one is skipped. Web Push, MediaPipe, PostHog (cookieless, through `/lift` on our own
+plan (never gets the member's name, since it may train on what it's sent). No paid AI: at a free limit a feature fails
+politely instead of charging. Meal plans and pictures skip to Gemini first: Groq's free plan allows about 100 requests a day and 8,000
+tokens a minute per model, and its Qwen reads 3 pictures at most. Each model's free limit passes to the next. Keys: `GROQ_API_KEY`, `GEMINI_API_KEY`; a missing one is skipped. Web Push, MediaPipe, PostHog (cookieless, through `/lift` on our own
 domain; set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and turn on cookieless tracking in the project).
 
 **The AI writes dishes; code owns every number and every safety rule:**

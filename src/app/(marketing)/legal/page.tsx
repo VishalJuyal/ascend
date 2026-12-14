@@ -50,8 +50,8 @@ export default function Legal() {
           </li>
           <li>Payments go through Stripe. We never see your card number, only your plan and whether it&apos;s active.</li>
           <li>
-            Our AI features use Groq, which doesn&apos;t keep what it&apos;s sent; Google Gemini&apos;s free plan, which may
-            keep what it&apos;s sent and use it to improve Google&apos;s models, so it never gets your name; and OpenRouter.
+            Our AI features use Groq, which doesn&apos;t keep what it&apos;s sent, and Google Gemini&apos;s free plan, which may
+            keep what it&apos;s sent and use it to improve Google&apos;s models, so it never gets your name.
             The chat goes to Groq first; meal plans and pictures go to Gemini first, moving on when one is busy. What they
             get is below.
           </li>

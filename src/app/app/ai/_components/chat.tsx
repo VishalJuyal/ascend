@@ -10,7 +10,7 @@ export type Message = { id: number; role: "user" | "assistant"; content: string 
 const STARTERS = ["Hi", "How am I doing this week?", "What should I eat before the gym?", "A quick high-protein snack?"];
 const MAX_PHOTO = 700_000; // characters of the data URL; scanMenu takes up to 750 kB
 
-// A menu photo, small enough for a Server Action but sharp enough to read: Claude looks at about 1,600 px anyway.
+// A menu photo, small enough for a Server Action but sharp enough to read: vision models look at about 1,600 px anyway.
 async function shrink(file: File) {
   const img = await createImageBitmap(file);
   try {

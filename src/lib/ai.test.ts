@@ -5,7 +5,6 @@ import { askChat, askJson } from "./ai";
 beforeEach(() => {
   vi.stubEnv("GROQ_API_KEY", "g");
   vi.stubEnv("GEMINI_API_KEY", "m");
-  vi.stubEnv("OPENROUTER_API_KEY", "");
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -36,11 +35,13 @@ it("sends a long answer, like a meal plan's dishes, past Groq's small free limit
 
 it("asks Gemini first for a picture, then only models that read images", async () => {
   const no = () => new Response("", { status: 400 });
-  const fetch = vi.fn().mockResolvedValueOnce(no()).mockResolvedValueOnce(no()).mockResolvedValueOnce(reply('{"n":2}'));
+  const fetch = vi.fn().mockResolvedValueOnce(no()).mockResolvedValueOnce(no()).mockResolvedValueOnce(no()).mockResolvedValueOnce(no()).mockResolvedValueOnce(reply('{"n":2}'));
   vi.stubGlobal("fetch", fetch);
   expect(await askJson("q", z.object({ n: z.number() }), "t", { images: ["data:image/jpeg;base64,AA=="], maxTokens: 1000 })).toEqual({ n: 2 });
   expect(sent(fetch).map((b) => [b.host, b.model])).toEqual([
     ["generativelanguage.googleapis.com", "gemini-3.5-flash-lite"],
+    ["generativelanguage.googleapis.com", "gemini-3.6-flash"],
+    ["generativelanguage.googleapis.com", "gemini-3.1-flash-lite"],
     ["generativelanguage.googleapis.com", "gemini-3.8-flash"],
     ["api.groq.com", "qwen/qwen3.8-27b"],
   ]);

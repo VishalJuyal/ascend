@@ -2,9 +2,9 @@ import { z } from "zod";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-// Free first, as in GlimTalk: Groq (keeps nothing it's sent), then Gemini's free plan (it may use what it's sent to
-// improve its models, so it never gets the member's name), then OpenRouter (paid; only once it has credits). A service
-// without its key in the env is skipped. Every model has its own free limits, so a model at its limit (429), one that
+// Free AI only, as in GlimTalk: Groq (keeps nothing it's sent), then Gemini's free plan (it may use what it's sent to
+// improve its models, so it never gets the member's name). Neither has a card on file, so at a limit they stop with an
+// error instead of charging. A service without its key in the env is skipped. Every model has its own free limits, so a model at its limit (429), one that
 // rejects the request (400) or one with an unusable answer passes to the next. Models come and go: update the lists
 // here (checked Dec 2026).
 type Service = {
@@ -17,7 +17,6 @@ type Service = {
   maxImages?: number; // a request with more images skips this service
   maxTokens?: number; // a request that may answer longer skips this service
   extra: (model: string) => Record<string, unknown>;
-  headers?: Record<string, string>;
 };
 const services = (): Service[] =>
   [
@@ -40,22 +39,11 @@ const services = (): Service[] =>
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       key: process.env.GEMINI_API_KEY,
       trains: true,
-      // Lite first: on the free plan it answers in about a second, Flash took 10 to 90 (Dec 2026).
-      text: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
-      vision: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
+      // Each model has its own free limit, so one that's busy (429/503) passes to the next. Lite first: a plan's meals in
+      // about 5 s; 3.6 Flash ~9 s, 3.1 Lite ~14 s; 3.8 Flash last, it took 10 to 90 s (Dec 2026). All read pictures.
+      text: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"],
+      vision: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"],
       extra: () => ({ reasoning_effort: "low" }),
-    },
-    {
-      name: "OpenRouter",
-      url: "https://openrouter.ai/api/v1/chat/completions",
-      key: process.env.OPENROUTER_API_KEY,
-      trains: false,
-      text: ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5"],
-      // For pictures, Claude first: it told squats from lateral raises every time, DeepSeek once scored squats as raises.
-      vision: ["anthropic/claude-haiku-5.5", "deepseek/deepseek-v4.1-flash"],
-      // Claude has no OpenRouter endpoint that declares json_schema, so requiring it would rule Claude out.
-      extra: (m: string) => ({ reasoning: { enabled: false }, ...(m.startsWith("anthropic/") ? {} : { provider: { require_parameters: true } }) }),
-      headers: { "X-Title": "Ascend" },
     },
   ].filter((s) => s.key);
 
@@ -73,14 +61,14 @@ async function ask<T>({ name, messages, anon = messages, images, body, timeoutMs
   const failed: string[] = [];
   // Pictures go to Gemini first: Groq's free Qwen reads 3 at most, about one a minute, and picks less reliably. Menu
   // photos and form-check frames carry no name.
-  const order = images ? ["Gemini", "Groq", "OpenRouter"] : ["Groq", "Gemini", "OpenRouter"];
+  const order = images ? ["Gemini", "Groq"] : ["Groq", "Gemini"];
   for (const s of services().sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))) {
     if (images > (s.maxImages ?? Infinity) || Number(body.max_tokens) > (s.maxTokens ?? Infinity)) continue;
     for (const model of images ? s.vision : s.text) {
       try {
         const res = await fetch(s.url, {
           method: "POST",
-          headers: { Authorization: `Bearer ${s.key}`, "Content-Type": "application/json", ...s.headers },
+          headers: { Authorization: `Bearer ${s.key}`, "Content-Type": "application/json" },
           body: JSON.stringify({ ...body, ...s.extra(model), model, messages: s.trains ? anon : messages }),
           signal: AbortSignal.timeout(timeoutMs),
         });
