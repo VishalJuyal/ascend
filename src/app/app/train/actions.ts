@@ -6,7 +6,8 @@ import { askJson, VISION_MODELS } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
 import { PART_NAMES } from "@/lib/form";
 import { currentUser } from "@/lib/supabase/server";
-import { canCheck, EXERCISES, PLACES } from "@/lib/workouts";
+import { addDays, localDate } from "@/lib/time";
+import { canCheck, EXERCISES, PLACES, weekday } from "@/lib/workouts";
 
 const DAILY_LIMIT = 5; // checks in 24 hours: each one sends a few images to the AI
 const Input = z.object({
@@ -91,4 +92,20 @@ export async function setWorkoutPlace(raw: string) {
   const { error } = await supabase.from("profiles").update({ workout_place: place.data }).eq("id", user.id);
   if (error) console.error("Workout place not saved", error);
   revalidatePath("/app", "layout");
+}
+
+/** A workout of this week marked done, or not: today or an earlier day of the week (Monday = 0), never ahead. */
+export async function setWorkoutDone(day: number, done: boolean) {
+  const { supabase, user } = await currentUser();
+  if (!user) throw new Error("Signed out");
+  const input = z.object({ day: z.number().int().min(0).max(6), done: z.boolean() }).parse({ day, done });
+  const { data: profile, error: missing } = await supabase.from("profiles").select("timezone").eq("id", user.id).single();
+  if (missing || !profile) throw new Error("Profile not found");
+  const today = localDate(profile.timezone);
+  const date = addDays(today, input.day - weekday(today));
+  if (date > today) throw new Error("That day hasn't come yet");
+  const row = { user_id: user.id, day: date };
+  const { error } = input.done ? await supabase.from("workout_logs").upsert(row) : await supabase.from("workout_logs").delete().match(row);
+  if (error) throw new Error("Couldn't save");
+  revalidatePath("/app/train");
 }

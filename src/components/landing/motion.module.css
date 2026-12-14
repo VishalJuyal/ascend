@@ -46,6 +46,60 @@
       animation-name: rise;
       animation-range: cover 30% cover 38%;
     }
+
+    /* The diet and allergy strip: its two rows slide opposite ways as it scrolls past. */
+    .slideLeft,
+    .slideRight {
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+    .slideLeft {
+      animation-name: slideLeft;
+    }
+    .slideRight {
+      animation-name: slideRight;
+    }
+
+    /* Progress example and the last band's plan: parts arrive one by one (--i) as their box scrolls up the screen. */
+    .seq {
+      view-timeline-name: --seq;
+    }
+    .seq [data-cell],
+    .seqRise {
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: --seq;
+    }
+    .seq [data-cell] {
+      animation-name: pop;
+      animation-range: cover calc(2% + var(--i) * 0.3%) cover calc(7% + var(--i) * 0.3%);
+    }
+    .seqRise {
+      animation-name: rise;
+      animation-range: cover calc(10% + var(--i) * 5%) cover calc(18% + var(--i) * 5%);
+    }
+    .seq figure {
+      view-timeline-name: --chart;
+    }
+    .seq [data-line] {
+      stroke-dasharray: 1;
+      animation-name: line;
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+      animation-timeline: --chart;
+      animation-range: entry 40% cover 50%;
+    }
+
+    /* Why it matters: each figure counts up from zero as it scrolls in. */
+    .count {
+      animation-name: count;
+      animation-fill-mode: both;
+      animation-timing-function: ease-out;
+      animation-timeline: view();
+      animation-range: entry 30% cover 45%;
+    }
   }
 
   /* Hero story: breakfast gets ticked, the day's bars fill, then the lunch reminder lands and takes turns with the
@@ -78,6 +132,26 @@
   }
   .typing > span:nth-child(3) {
     animation-delay: 0.3s;
+  }
+
+  /* Three that take turns, 3 s each (--i): the hero's word and its chip, and the muscle map's groups and lines. */
+  .turn,
+  .chip,
+  .lit {
+    animation-duration: 9s;
+    animation-delay: calc(var(--i) * 3s - 0.6s);
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+  }
+  .turn {
+    animation-name: turn;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .chip {
+    animation-name: chip;
+  }
+  .lit {
+    animation-name: lit;
   }
 }
 
@@ -149,5 +223,99 @@
   }
   70% {
     translate: 0 -3px;
+  }
+}
+
+/* The hero's rolling word: all three share one cell, clipped to the volt box they roll through. */
+.roll {
+  display: inline-grid;
+  justify-items: center;
+  clip-path: inset(0 round 0.18em);
+}
+.roll > span {
+  grid-area: 1 / 1;
+}
+
+/* A figure that counts: the numbers come from --count-a and --count-b, the unit from data-unit. */
+@property --count-a {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --count-b {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.count {
+  counter-reset: count-a var(--count-a) count-b var(--count-b);
+}
+.count::after {
+  content: counter(count-a) "–" counter(count-b) attr(data-unit);
+}
+
+/* On for 2.5 of every 9 seconds, so three can take turns. */
+@keyframes turn {
+  0% {
+    opacity: 0;
+    translate: 0 0.7em;
+  }
+  6%,
+  31% {
+    opacity: 1;
+    translate: 0;
+  }
+  37%,
+  100% {
+    opacity: 0;
+    translate: 0 -0.7em;
+  }
+}
+@keyframes chip {
+  0%,
+  37%,
+  100% {
+    background-color: var(--color-mist);
+    color: var(--color-ink-2);
+  }
+  6%,
+  31% {
+    background-color: var(--color-volt);
+    color: var(--color-ink);
+  }
+}
+@keyframes lit {
+  0%,
+  37%,
+  100% {
+    fill: color-mix(in oklab, var(--color-ink) 14%, transparent);
+  }
+  6%,
+  31% {
+    fill: var(--color-volt);
+  }
+}
+@keyframes slideLeft {
+  to {
+    translate: -30%;
+  }
+}
+@keyframes slideRight {
+  from {
+    translate: -30%;
+  }
+}
+@keyframes line {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes count {
+  from {
+    --count-a: 0;
+    --count-b: 0;
   }
 }

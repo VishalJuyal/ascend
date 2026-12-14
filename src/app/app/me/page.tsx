@@ -5,23 +5,51 @@ import Image from "next/image";
 import Link from "next/link";
 import { continueWithGoogle, signOut } from "@/app/auth/actions";
 import { OpenInBrowser } from "@/components/open-in-browser";
+import { ProgressBoard } from "@/components/progress";
 import { Reminders } from "@/components/reminders";
+import { Tabs } from "@/components/tabs";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { targets } from "@/lib/numbers";
 import { isSalesEmail, PLANS } from "@/lib/plans";
+import { progress } from "@/lib/progress";
 import { bodyOf, DIET_LABEL, GOAL_LABEL, googleEmail } from "@/lib/profile";
 import { isInAppBrowser } from "@/lib/site";
+import { addDays, localDate, localMinutes } from "@/lib/time";
+import { weekPlan } from "@/lib/workouts";
 import { openPortal } from "../upgrade/actions";
 import { BasicsForm } from "./_components/basics-form";
+import { WeightForm } from "./_components/weight-form";
 import { DeleteButton } from "@/components/delete-button";
 
 export const metadata: Metadata = { title: "Me" };
 
 export default async function MePage({ searchParams }: PageProps<"/app/me">) {
-  const { supabase, user, profile, access, sub } = await appData();
-  // Experts who also follow a plan switch to their expert app from here.
-  const [params, { data: expert }] = await Promise.all([searchParams, supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle()]);
+  const { supabase, user, profile, access, sub, mealsByDate, date } = await appData();
+  const [params, { data: expert }, workouts, weights, checks] = await Promise.all([
+    searchParams,
+    // Experts who also follow a plan switch to their expert app from here.
+    supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle(),
+    supabase.from("workout_logs").select("day").gte("day", addDays(date, -34)),
+    supabase.from("weight_logs").select("day, weight_kg").gte("day", addDays(date, -182)).order("day"),
+    supabase.from("form_checks").select("exercise, score").order("created_at", { ascending: false }).limit(12),
+  ]);
+  for (const r of [workouts, weights, checks]) if (r.error) throw new Error(r.error.message);
+  const kgs = (weights.data ?? []).map((w) => ({ day: w.day as string, kg: Number(w.weight_kg) }));
+  const p = progress({
+    today: date,
+    minutes: localMinutes(profile.timezone),
+    since: localDate(profile.timezone, new Date(profile.trial_started_at)),
+    startMinutes: localMinutes(profile.timezone, new Date(profile.trial_started_at)),
+    mealTimes: profile.meal_times,
+    meals: mealsByDate,
+    workouts: (workouts.data ?? []).map((w) => w.day as string),
+    week: weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place).map(Boolean),
+    weights: kgs,
+    checks: checks.data ?? [],
+    goal: profile.goal,
+    planKg: Number(profile.weight_kg),
+  });
   const authError = params.auth_error;
   const meta = user.user_metadata ?? {};
   const guest = user.is_anonymous;
@@ -29,10 +57,8 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
   const google = (fresh: boolean) => continueWithGoogle.bind(null, "/app/me", fresh);
   const inApp = guest && isInAppBrowser((await headers()).get("user-agent"));
 
-  return (
-    <div className="stagger space-y-5">
-      <h1 className="text-[30px] leading-tight">Me</h1>
-
+  const account = (
+    <div className="space-y-5">
       <section className="rounded-3xl border border-line p-5">
         <div className="flex items-center gap-3">
           {meta.avatar_url ? (
@@ -118,6 +144,16 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
         <DeleteButton />
         <p className="text-xs text-ink-3">Ascend gives general wellness guidance, not medical advice. 18+ only.</p>
       </section>
+    </div>
+  );
+
+  return (
+    <div className="stagger space-y-5">
+      <h1 className="text-[30px] leading-tight">Me</h1>
+      <Tabs label="Me" initial={params.tab === "account" || authError ? 1 : 0} tabs={[
+        { label: "Progress", content: <ProgressBoard p={p} weightForm={<WeightForm last={kgs.at(-1)?.kg ?? Number(profile.weight_kg)} />} /> },
+        { label: "Account", content: account },
+      ]} />
     </div>
   );
 }

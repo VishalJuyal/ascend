@@ -8,13 +8,22 @@ import {
   ClockIcon,
   ForkKnifeIcon,
   SparkleIcon,
+  TargetIcon,
   UserCircleIcon,
   WifiHighIcon,
 } from "@phosphor-icons/react/dist/ssr";
+import type { CSSProperties } from "react";
 import { ButtonLink } from "@/components/ui";
 import { Notification, Tick } from "./mockups";
 import motion from "./motion.module.css";
 import { container, display } from "./section";
+
+// The headline's rolling word and the chip that lights with it.
+const ROLL = [
+  ["eat", "Meals", ForkKnifeIcon],
+  ["lift", "Workouts", BarbellIcon],
+  ["fix", "Form check", TargetIcon],
+] as const;
 
 type Meal = { time: string; slot: string; dish: string; kcal: number; protein: number; min: number; done?: boolean; next?: boolean };
 
@@ -36,16 +45,33 @@ export function Hero() {
         className={`${container} grid items-center gap-16 pt-12 pb-20 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 lg:pt-20 lg:pb-24`}
       >
         <div className="max-w-xl">
-          <p className="inline-flex items-center gap-2 rounded-full bg-mist px-3.5 py-1.5 text-[13px] font-semibold text-ink-2">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-volt ring-[3px] ring-volt/35" />
-            Meal plans for fat loss and muscle
-          </p>
+          <ul aria-label="What you get" className="flex flex-wrap gap-2">
+            {ROLL.map(([, label, Icon], i) => (
+              <li key={label} style={{ "--i": i } as CSSProperties}
+                className={`inline-flex items-center gap-1.5 rounded-full bg-mist px-3.5 py-1.5 text-[13px] font-semibold text-ink-2 ${motion.chip}`}>
+                <Icon aria-hidden="true" weight="bold" className="size-3.5" />
+                {label}
+              </li>
+            ))}
+          </ul>
           <h1 id="hero-title" className="mt-6 text-[2.75rem] leading-[1.02] sm:text-6xl lg:text-7xl">
-            Know exactly what to eat today.
+            <span className="sr-only">Know exactly what to eat, lift and fix today.</span>
+            {/* The word rolls with its chip above; with reduced motion it stays "eat". */}
+            <span aria-hidden="true">
+              Know exactly what to{" "}
+              <span className={`rounded-[0.18em] bg-volt px-[0.12em] ${motion.roll}`}>
+                {ROLL.map(([word], i) => (
+                  <span key={word} style={{ "--i": i } as CSSProperties} className={`${motion.turn} ${i ? "invisible motion-safe:visible" : ""}`}>
+                    {word}
+                  </span>
+                ))}
+              </span>{" "}
+              today.
+            </span>
           </h1>
           <p className="mt-6 max-w-lg text-lg text-pretty text-ink-2 sm:text-xl">
-            Tell us your goal and your body. In under a minute you get a full day of meals that fit your calories and
-            protein, with simple recipes. Your phone nudges you an hour before each one.
+            Tell us your goal and your body. In under a minute you get meals that fit your calories and protein, workouts
+            for the gym or home, and a form check that watches every rep. Your phone nudges you before each one.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
             <ButtonLink href="/start" size="lg">

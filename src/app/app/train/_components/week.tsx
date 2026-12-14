@@ -1,20 +1,41 @@
 "use client";
 
-import { Barbell, House } from "@phosphor-icons/react";
+import { Barbell, Check, House } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition } from "react";
 import { PLACES, type Place, type Workout } from "@/lib/workouts";
-import { setWorkoutPlace } from "../actions";
+import { DoneMark } from "@/components/done-mark";
+import { Button } from "@/components/ui";
+import { setWorkoutDone, setWorkoutPlace } from "../actions";
 import { ExerciseRow } from "./exercise-row";
 import { FormCheck } from "./form-check";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 // Days switch in the browser: the whole week is already here, so no request (or prefetch) per day. Gym or home is
-// saved to the profile, and the page comes back with that week.
-type Props = { week: (Workout | null)[]; today: number; first: number; muscles: string[]; days: number; place: Place };
-export function Week({ week, today, first, muscles, days, place }: Props) {
+// saved to the profile, and the page comes back with that week. done: weekdays of this week marked done.
+type Props = { week: (Workout | null)[]; today: number; first: number; muscles: string[]; days: number; place: Place; done: number[] };
+export function Week({ week, today, first, muscles, days, place, done }: Props) {
   const [day, setDay] = useState(first);
+  const [doneDays, setDoneDays] = useState(done);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function toggleDone(d: number) {
+    const on = !doneDays.includes(d);
+    const before = doneDays;
+    setDoneDays(on ? [...doneDays, d] : doneDays.filter((x) => x !== d));
+    setSaving(true);
+    setError("");
+    if (on) navigator.vibrate?.(12);
+    try {
+      await setWorkoutDone(d, on);
+    } catch {
+      setDoneDays(before);
+      setError("Couldn't save that. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
   const [shown, setShown] = useOptimistic(place);
   const [switching, start] = useTransition();
   const pick = (p: Place) => p !== shown && start(async () => (setShown(p), await setWorkoutPlace(p)));
@@ -23,7 +44,7 @@ export function Week({ week, today, first, muscles, days, place }: Props) {
     <>
       <header>
         <p className="text-sm text-ink-3">
-          {days} workout days a week · <Link href="/app/me" className="underline">change</Link>
+          {days} workout days a week · <Link href="/app/me?tab=account" className="underline">change</Link>
         </p>
         <h1 className="mt-1 text-[30px] leading-tight">{day === today ? "Today's workout" : `${DAYS[day]}'s workout`}</h1>
       </header>
@@ -40,11 +61,15 @@ export function Week({ week, today, first, muscles, days, place }: Props) {
 
       <div role="group" aria-label="This week" className={`mt-4 grid grid-cols-7 gap-1.5 transition-opacity ${switching ? "opacity-50" : ""}`}>
         {week.map((w, i) => (
-          <button key={i} type="button" onClick={() => setDay(i)} aria-pressed={i === day} aria-label={`${DAYS[i]}: ${w ? w.title : "rest"}`}
+          <button key={i} type="button" onClick={() => setDay(i)} aria-pressed={i === day} aria-label={`${DAYS[i]}: ${w ? w.title : "rest"}${doneDays.includes(i) ? ", done" : ""}`}
             className={`flex flex-col items-center rounded-2xl py-2 transition active:scale-95 ${i === day ? "bg-ink text-paper" : "bg-mist text-ink-2 hover:bg-line"}`}>
             <span className="text-[11px] uppercase tracking-wide opacity-70">{DAYS[i].slice(0, 2)}</span>
             <span className="mt-0.5 text-[11px] font-semibold">{w ? w.short : "Rest"}</span>
-            <span className={`mt-1 size-1.5 rounded-full ${i === today ? "bg-current" : "bg-transparent"}`} />
+            <span className="mt-1 grid h-3 place-items-center">
+              {doneDays.includes(i)
+                ? <Check weight="bold" className={`size-3 ${i === day ? "text-volt" : "text-ink"}`} />
+                : <span className={`size-1.5 rounded-full ${i === today ? "bg-current" : "bg-transparent"}`} />}
+            </span>
           </button>
         ))}
       </div>
@@ -71,6 +96,21 @@ export function Week({ week, today, first, muscles, days, place }: Props) {
           <ol className="mt-4 space-y-3">
             {workout.items.map((item) => <ExerciseRow key={item.key} item={item} />)}
           </ol>
+          {day <= today && (doneDays.includes(day) ? (
+            <div className="mt-5 flex items-center gap-3 rounded-3xl bg-mist p-4">
+              <DoneMark size={40} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">Workout done</p>
+                <p className="text-sm text-ink-2">It counts in your progress on Me.</p>
+              </div>
+              <button type="button" onClick={() => toggleDone(day)} disabled={saving} className="text-sm font-semibold underline disabled:opacity-50">Undo</button>
+            </div>
+          ) : (
+            <Button type="button" variant="ink" size="lg" onClick={() => toggleDone(day)} disabled={saving} className="mt-5 w-full">
+              Mark {day === today ? "today's" : `${DAYS[day]}'s`} workout done
+            </Button>
+          ))}
+          {error && <p role="alert" className="mt-2 text-sm text-alert">{error}</p>}
         </section>
       ) : (
         <section key={day} className="mt-6 animate-rise rounded-3xl border border-line p-5">

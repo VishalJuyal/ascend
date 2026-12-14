@@ -46,7 +46,11 @@ a normal supermarket.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
    you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
    Ask it for a swap, a pre-gym meal or form tips.
-6. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
+6. **Me** opens on Progress: a streak of days on track, the last 4 weeks of ticked meals and finished workouts (Train
+   has a Done button for each day), the newest form score, and a weight chart from a weekly weigh-in. Under it, up to
+   3 next steps written from those numbers, like "Lunch is the meal you miss most" or "1 of 3 workouts done this week".
+   A slow start gets the same steps and a kind word, not a red mark. The rules are code, not AI (`src/lib/progress.ts`).
+7. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
 
 ### Money
 
@@ -98,6 +102,9 @@ domain; set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and turn on cookieless tracking 
 today's meals and workout, and the last 14 days of their track record. `track_records` is a view over ticked meals (one
 row a day: which meals, protein, calories), so it can't drift from what they ticked. The prompt and the context are in
 `src/lib/chat.ts`; 30 messages a day per person keeps the AI bill small.
+
+The home page's Progress example runs a made-up member through that same code, and its calculator uses
+`src/lib/numbers.ts`, so neither can show a number the app wouldn't.
 
 All of this has unit tests: `pnpm test`.
 

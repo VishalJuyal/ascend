@@ -1,4 +1,5 @@
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr";
+import type { CSSProperties } from "react";
 import motion from "./motion.module.css";
 import { container, display, SectionHeading, textLink } from "./section";
 
@@ -40,11 +41,16 @@ export function WhyItMatters() {
         <ul className="mt-12 grid gap-10 border-t border-line pt-10 sm:mt-16 md:grid-cols-3 md:gap-8">
           {FACTS.map((f) => {
             const lastSpace = f.source.lastIndexOf(" ");
+            const [, a, b, unit] = /^(\d+)–(\d+)(.*)$/.exec(f.figure)!;
             return (
               <li key={f.topic} className={`flex flex-col ${motion.reveal}`}>
                 <h3 className="text-sm font-semibold tracking-normal text-ink-2 [font-stretch:100%]">{f.topic}</h3>
                 <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-                  <span className={`text-4xl tnum lg:text-5xl ${display}`}>{f.figure}</span>
+                  <span className={`text-4xl tnum lg:text-5xl ${display}`}>
+                    <span className="sr-only">{f.figure}</span>
+                    {/* Counts up as it scrolls in; the CSS draws the same figure. */}
+                    <span aria-hidden="true" data-unit={unit} style={{ "--count-a": a, "--count-b": b } as CSSProperties} className={motion.count} />
+                  </span>
                   {f.unit && <span className="text-lg font-semibold">{f.unit}</span>}
                 </p>
                 <p className="mt-3 text-pretty text-ink-2">{f.text}</p>

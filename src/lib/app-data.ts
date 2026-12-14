@@ -31,18 +31,25 @@ export const appData = cache(async () => {
     redirect(expert ? "/app/expert/calls" : "/start");
   }
 
+  const date = localDate(profile.timezone);
+  // The plan's month, plus the 5 weeks before today for Progress (a new month starts a new plan).
+  const from = [plan.starts_on, addDays(date, -34)].sort()[0];
   const { data: logs, error } = await supabase
     .from("meal_logs")
     .select("day, slot")
-    .gte("day", plan.starts_on)
+    .gte("day", from)
     .lte("day", addDays(plan.starts_on, 29));
   failed(error);
-  const eaten: Record<number, Slot[]> = {};
-  for (const l of logs ?? []) (eaten[daysBetween(plan.starts_on, l.day)] ??= []).push(l.slot as Slot);
+  const eaten: Record<number, Slot[]> = {}; // by plan day
+  const mealsByDate: Record<string, Slot[]> = {};
+  for (const l of logs ?? []) {
+    (mealsByDate[l.day] ??= []).push(l.slot as Slot);
+    if (l.day >= plan.starts_on) (eaten[daysBetween(plan.starts_on, l.day)] ??= []).push(l.slot as Slot);
+  }
 
   return {
-    supabase, user, profile, plan, sub, eaten,
-    today: daysBetween(plan.starts_on, localDate(profile.timezone)),
+    supabase, user, profile, plan, sub, eaten, mealsByDate, date,
+    today: daysBetween(plan.starts_on, date),
     access: access(profile.trial_started_at, sub as Sub),
   };
 });
