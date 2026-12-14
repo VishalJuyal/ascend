@@ -30,7 +30,8 @@ a normal supermarket.
    TikTok, where Google refuses sign-in, it says to open the browser and puts the guest start first.
 2. About 8 seconds later: today's 4 meals with recipes, a 30-day schedule, and today's workout on the same screen. No
    card. A guest trial runs on an anonymous account, and Google can save it later.
-3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal and 30 minutes
+3. Tick meals as you eat, swap a dish you don't fancy, open the **grocery list** (every ingredient of the next 7
+   days of meals added up, by aisle, to tick off in the shop or share), turn on reminders (1 hour before each meal and 30 minutes
    before each workout, in your time zone). They're browser notifications; Safari on iPhone only allows those for
    Home Screen apps, so the card stays hidden there.
 4. **Train** has the week's plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise, at
@@ -51,6 +52,8 @@ a normal supermarket.
    has a Done button for each day), the newest form score, and a weight chart from a weekly weigh-in. Under it, up to
    3 next steps written from those numbers, like "Lunch is the meal you miss most" or "1 of 3 workouts done this week".
    A slow start gets the same steps and a kind word, not a red mark. The rules are code, not AI (`src/lib/progress.ts`).
+   The same numbers go out as a **weekly report** email on Sunday evening in your time zone, with the grocery list for
+   the week ahead (Resend, via an hourly pg_cron call; stop link in every email, switch in Me).
 7. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
 
 ### Money

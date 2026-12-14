@@ -19,6 +19,7 @@ import { addDays, localDate, localMinutes } from "@/lib/time";
 import { weekPlan } from "@/lib/workouts";
 import { openPortal } from "../upgrade/actions";
 import { BasicsForm } from "./_components/basics-form";
+import { WeeklyReport } from "./_components/weekly-report";
 import { WeightForm } from "./_components/weight-form";
 import { DeleteButton } from "@/components/delete-button";
 
@@ -131,6 +132,8 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
       </section>
 
       <Reminders />
+
+      {!guest && user.email && <WeeklyReport on={profile.weekly_email} email={user.email} />}
 
       <section className="rounded-3xl border border-line p-5">
         <h2 className="mb-4 text-lg">Name, meals and workouts</h2>

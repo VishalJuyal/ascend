@@ -36,6 +36,11 @@ export default function Legal() {
           <li>If you link Google, we get your name, email and photo from Google. You can edit your name anytime.</li>
           <li>If you turn on reminders, we keep your browser&apos;s push address so we can send them.</li>
           <li>
+            Once you save your plan with Google, we email you a weekly report on Sunday evening: your week in numbers and
+            your grocery list. It goes through Resend, which gets your email address and the report. Every email has a
+            link to stop them, and you can turn them off or on in Me.
+          </li>
+          <li>
             If you book an expert, we keep the booking and the rating you give. Your expert sees your first name, goal, diet,
             allergies, age and weight, so the call is about you.
           </li>

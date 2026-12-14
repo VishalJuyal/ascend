@@ -33,6 +33,13 @@ export type ProgressInput = {
 export type Mood = "new" | "slow" | "building" | "great";
 export type CalendarDay = { date: string; meals: number; workout: boolean; state: "before" | "past" | "today" | "future" };
 export type Tip = { text: string; href?: string; action?: string };
+/** The headline and line under it for each mood: on the Progress board and in the weekly email. */
+export const MOOD = {
+  new: ["Your first week starts now", "Tick meals as you eat them and mark workouts done. This page fills in as you go."],
+  slow: ["Slow start? That's normal", "Every day is a fresh chance. Start with the first step below."],
+  building: ["You're building the habit", "A few more days on track and it starts to feel easy."],
+  great: ["You're on a roll", "Keep the streak going. Small days add up."],
+} as const;
 export type Progress = {
   mood: Mood;
   streak: number;

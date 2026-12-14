@@ -2,15 +2,9 @@ import type { Icon } from "@phosphor-icons/react";
 import { ArrowRightIcon, BarbellIcon, ForkKnifeIcon, ScalesIcon, TargetIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import type { CalendarDay, Progress } from "@/lib/progress";
+import { MOOD, type CalendarDay, type Progress } from "@/lib/progress";
 
 // The Progress board: on Me with the member's own numbers, and on the home page with an example member's.
-const MOOD = {
-  new: ["Your first week starts now", "Tick meals as you eat them and mark workouts done. This page fills in as you go."],
-  slow: ["Slow start? That's normal", "Every day is a fresh chance. Start with the first step below."],
-  building: ["You're building the habit", "A few more days on track and it starts to feel easy."],
-  great: ["You're on a roll", "Keep the streak going. Small days add up."],
-} as const;
 const display = "font-extrabold [font-stretch:112.5%] tracking-tight tnum";
 const short = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
