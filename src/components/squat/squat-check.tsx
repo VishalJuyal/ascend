@@ -2,7 +2,8 @@
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import type { WrappedCanvas } from "mediabunny";
-import { ArrowLeft, ArrowRight, CircleNotch, Play, Stop, X } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, CircleNotch, Play, Stop, VideoCameraSlash, X } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { createSquatAnalyzer, framing, FRAMING_TIP, inView, type Cue, type Framing, type LiveState, type SquatResult } from "@/lib/squat";
 import { DoneMark } from "@/components/done-mark";
@@ -43,7 +44,10 @@ const ensurePose = (ref: PoseRef) =>
     throw e;
   }));
 
-export function SquatCheck({ inApp }: { inApp?: boolean }) {
+// away: the app is on another tab. Only a bar about the upload shows (on top of that tab's page), and the upload
+// keeps being checked. onBusy: whether there's an upload being checked, or its result or problem not seen yet; the
+// app keeps this mounted on its other tabs while there is.
+export function SquatCheck({ inApp, away, onBusy }: { inApp?: boolean; away?: boolean; onBusy?: (busy: boolean) => void }) {
   const [phase, setPhase] = useState<Phase>({ name: "intro" });
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -54,12 +58,21 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
   const [upload, setUpload] = useState<File | null>(null); // a video picked from the phone instead of the camera
   const [hidden, setHidden] = useState(false); // an upload's full-screen view, hidden while it's checked in the background
   const hiddenNow = useRef(false); // the same, for the effect's frame pump
+  const awayNow = useRef(false); // `away`, for the frame pump too
   const closeBtn = useRef<HTMLButtonElement>(null);
   const filming = phase.name === "camera";
   const hide = (v: boolean) => {
     hiddenNow.current = v;
     setHidden(v);
   };
+  const job = !!upload && phase.name !== "intro"; // an upload being checked, or its result or problem
+  const seen = !away && (phase.name === "problem" || (phase.name === "result" && !hidden));
+  useEffect(() => {
+    awayNow.current = !!away;
+  }, [away]);
+  useEffect(() => {
+    onBusy?.(job && !seen);
+  }, [onBusy, job, seen]);
 
   function start() {
     setUpload(null);
@@ -117,6 +130,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     const abort = new AbortController();
     let reader: Awaited<ReturnType<typeof openFrames>> = null; // an upload's decoded frames
     let current: WrappedCanvas | null = null; // the newest of them
+    let slept = false; // the phone was put away since: the browser may have taken back its video codecs
     const started = performance.now();
     const base = Math.max(started, clock.current + 1); // this run's timestamps start past the last run's
 
@@ -199,24 +213,36 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     };
 
     // An upload's frames are checked one by one, none skipped. With its view up they go out in real time, like
-    // playback; hidden, one per screen refresh, which is faster.
-    const play = async (frames: AsyncGenerator<WrappedCanvas>) => {
+    // playback; hidden or on another tab, one per screen refresh, which is faster.
+    const play = async (r: NonNullable<typeof reader>) => {
       const tick = () => new Promise<number>(requestAnimationFrame);
+      const unseen = () => hiddenNow.current || awayNow.current;
       let zero = performance.now(); // when the video's 0 s was on screen
-      try {
-        for await (const f of frames) {
-          const at = f.timestamp * 1000;
-          let now = await tick();
-          while (alive && !hiddenNow.current && now < zero + at) now = await tick();
+      let failedAt = -2;
+      let fails = 0;
+      for (;;) {
+        try {
+          // After a failure, from the last frame checked (check() skips it the second time round).
+          for await (const f of r.frames(Math.max(0, lastFrame))) {
+            const at = f.timestamp * 1000;
+            let now = await tick();
+            // No landmarker while recover() rebuilds it on the CPU: wait, so no frame goes unchecked.
+            while (alive && (!landmarker || (!unseen() && now < zero + at))) now = await tick();
+            if (!alive) return;
+            // Hidden, or back from another app: go on from this frame instead of rushing to catch up.
+            if (unseen() || now > zero + at + 250) zero = now - at;
+            current = f;
+            check(now);
+          }
+          return finish();
+        } catch {
           if (!alive) return;
-          // Hidden, or back from another app: go on from this frame instead of rushing to catch up.
-          if (hiddenNow.current || now > zero + at + 250) zero = now - at;
-          current = f;
-          check(now);
+          // A decoder the browser took back while the phone was put away fails once and goes on with a new one; only
+          // a failure that keeps coming back at the same frame is the video's.
+          fails = lastFrame === failedAt ? fails + 1 : 1;
+          failedAt = lastFrame;
+          if (fails > 2) return leave({ name: "problem", kind: "video" });
         }
-        finish();
-      } catch {
-        leave({ name: "problem", kind: "video" });
       }
     };
 
@@ -244,8 +270,14 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       video.muted = true;
       if (upload) {
         ensurePose(pose).catch(() => {}); // download the model while the video compresses
-        const clip = await compressVideo(upload, (p) => show({ kind: "compressing", pct: Math.round(p * 100), from: upload.size }), abort.signal);
+        const squeeze = () => {
+          slept = false;
+          return compressVideo(upload, (p) => show({ kind: "compressing", pct: Math.round(p * 100), from: upload.size }), abort.signal).catch(() => null);
+        };
+        let clip = await squeeze();
+        if (!clip && slept && alive) clip = await squeeze(); // the phone was put away part-way: start it again
         if (!alive) return;
+        clip ??= upload; // it can't be re-encoded here: the model reads the original
         if (clip !== upload) {
           show({ kind: "compressing", pct: 100, from: upload.size, to: clip.size });
           await new Promise((r) => setTimeout(r, 1500)); // long enough to read the new size
@@ -275,6 +307,9 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       show({ kind: "loading" });
       try {
         landmarker = await ensurePose(pose);
+        // An upload is counted from its first frame, so the model starts afresh: what it tracked last time (a check
+        // cut off mid-squat, say) would skew the first frames. setOptions rebuilds its graph.
+        if (upload) await landmarker.setOptions({ runningMode: "VIDEO" });
       } catch {
         return leave({ name: "problem", kind: "model" });
       }
@@ -284,7 +319,7 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
         mode = "live";
         t0 = base;
         analyzer.start(base);
-        if (reader) void play(reader.frames);
+        if (reader) void play(reader);
         else {
           try {
             await video.play();
@@ -304,7 +339,11 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
       if (!reader) raf = requestAnimationFrame(loop); // an upload's frames are checked by play()
     })();
 
-    const onHide = () => document.hidden && !upload && stop.current?.(); // an upload just pauses while the phone is away
+    const onHide = () => {
+      if (!document.hidden) return;
+      slept = true;
+      if (!upload) stop.current?.(); // the camera stops; an upload just pauses while the phone is away
+    };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeBtn.current?.click();
     document.addEventListener("visibilitychange", onHide);
     window.addEventListener("keydown", onKey);
@@ -327,15 +366,22 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
     };
   }, [filming, upload]);
 
-  if (phase.name === "problem") return <Problem kind={phase.kind} onRetry={again} onBack={() => setPhase({ name: "intro" })} />;
-  if (phase.name === "result" && !hidden) return <Result result={phase.result} onAgain={again} inApp={inApp} />;
-
   const step = phase.name === "camera" ? phase.step : null;
-  const intro = (!step || hidden) && (
+  const result = phase.name === "result" ? phase.result : null;
+  // On another tab only the bar shows. While an upload is checked, the full-screen view below stays mounted, hidden.
+  const bar = away && job && <JobBar step={step} result={result} problem={phase.name === "problem"} onOpen={() => hide(!result)} />;
+  if (phase.name === "problem") {
+    // Try again checks the same video again: a phone put away for long can still break a check.
+    const retry = upload && phase.kind === "video" ? () => startUpload(upload) : again;
+    return away ? bar : <Problem kind={phase.kind} onRetry={retry} onBack={() => setPhase({ name: "intro" })} />;
+  }
+  if (result && (away || !hidden)) return away ? bar : <Result result={result} onAgain={again} inApp={inApp} />;
+
+  const intro = !away && (!step || hidden) && (
     <Intro
       onStart={start}
       onUpload={startUpload}
-      job={phase.name !== "intro" && <VideoCard step={step} result={phase.name === "result" ? phase.result : null} onShow={() => hide(false)} onCancel={cancel} />}
+      job={phase.name !== "intro" && <VideoCard step={step} result={result} inApp={inApp} onShow={() => hide(false)} onCancel={cancel} />}
     />
   );
   if (!step) return intro;
@@ -344,7 +390,8 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
   return (
     <>
       {intro}
-      <section aria-label="Squat check" className={`fixed inset-0 z-50 overflow-hidden bg-ink text-paper ${hidden ? "hidden" : ""}`}>
+      {bar}
+      <section aria-label="Squat check" className={`fixed inset-0 z-50 overflow-hidden bg-ink text-paper ${hidden || away ? "hidden" : ""}`}>
         <div className={`absolute inset-0 ${upload ? "" : "-scale-x-100"}`}>
           <video ref={videoRef} playsInline muted aria-hidden="true" className="size-full object-cover" />
           <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 size-full" />
@@ -447,25 +494,53 @@ export function SquatCheck({ inApp }: { inApp?: boolean }) {
 const ROUND =
   "inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-ink/55 px-4 font-semibold backdrop-blur transition hover:bg-ink/75 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper";
 
+const repsText = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
+
+// What an upload's check is up to, for its card and for the bar on the app's other tabs: title, detail, % done.
+function jobText(step: Step | null, result: SquatResult | null): [string, string, number | null] {
+  if (result) return ["Your squat check is ready", result.reps ? `${repsText(result.reps)} · form score ${result.score}` : "No full reps this time", null];
+  if (step?.kind === "live") return ["Checking your squats", `${repsText(step.reps)} so far`, step.pct];
+  if (step?.kind === "compressing") return [step.to ? "Video compressed" : "Compressing your video", `${formatMB(step.from)} → ${step.to ? formatMB(step.to) : "10 MB"}`, step.pct];
+  return ["Getting your video ready", "It stays on your phone", null];
+}
+
+// On the app's other tabs, on top of the page: what the upload's check is up to, and the way back to it.
+function JobBar({ step, result, problem, onOpen }: { step: Step | null; result: SquatResult | null; problem: boolean; onOpen: () => void }) {
+  const [title, detail, pct] = problem ? ["We couldn't check your video", "Tap to see why and try again", null] : jobText(step, result);
+  return (
+    <Link href="/app/train/squat" onClick={onOpen}
+      className="relative mb-5 flex animate-rise items-center gap-3 overflow-hidden rounded-2xl bg-ink p-3 pr-4 text-paper transition active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+      {result ? (
+        <DoneMark size={36} className="shrink-0" />
+      ) : (
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-paper/10">
+          {problem ? <VideoCameraSlash size={18} aria-hidden="true" /> : <CircleNotch size={18} aria-hidden="true" className="motion-safe:animate-spin" />}
+        </span>
+      )}
+      <span role="status" className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{title}</span>
+        <span className="block truncate text-sm text-paper/70 tnum">{detail}</span>
+      </span>
+      {pct != null ? <span className="font-semibold tnum">{pct}%</span> : <ArrowRight size={18} weight="bold" aria-hidden="true" />}
+      {pct != null && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-paper/15">
+          <span className="block h-full bg-volt transition-[width]" style={{ width: `${pct}%` }} />
+        </span>
+      )}
+    </Link>
+  );
+}
+
 // An upload being checked while its full-screen view is hidden, in place of the intro's buttons; then the way to its result.
-function VideoCard({ step, result, onShow, onCancel }: { step: Step | null; result: SquatResult | null; onShow: () => void; onCancel: () => void }) {
+function VideoCard({ step, result, inApp, onShow, onCancel }: { step: Step | null; result: SquatResult | null; inApp?: boolean; onShow: () => void; onCancel: () => void }) {
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Focus comes here from the hidden view's buttons; centred, so the app's tab bar can't cover the card.
     card.current?.scrollIntoView({ block: "center" });
     card.current?.focus({ preventScroll: true });
   }, []);
-  const live = step?.kind === "live" ? step : null;
-  const squeeze = step?.kind === "compressing" ? step : null;
-  const pct = result ? null : (live ?? squeeze)?.pct;
-  const reps = (n: number) => `${n} ${n === 1 ? "rep" : "reps"}`;
-  const [title, detail] = result
-    ? ["Your squat check is ready", result.reps ? `${reps(result.reps)} · form score ${result.score}` : "No full reps this time"]
-    : live
-      ? ["Checking your squats", `${reps(live.reps)} so far`]
-      : squeeze
-        ? [squeeze.to ? "Video compressed" : "Compressing your video", `${formatMB(squeeze.from)} → ${squeeze.to ? formatMB(squeeze.to) : "10 MB"}`]
-        : ["Getting your video ready", "It stays on your phone"];
+  const live = step?.kind === "live";
+  const [title, detail, pct] = jobText(step, result);
   return (
     <div ref={card} tabIndex={-1} className="mt-8 rounded-3xl border border-line p-5 outline-none">
       <div className="flex items-center gap-4">
@@ -503,7 +578,9 @@ function VideoCard({ step, result, onShow, onCancel }: { step: Step | null; resu
               <X size={16} weight="bold" aria-hidden="true" /> Cancel
             </Button>
           </div>
-          <p className="mt-3 text-center text-xs text-ink-3">Keep this page open till it&apos;s done.</p>
+          <p className="mt-3 text-center text-xs text-ink-3">
+            {inApp ? "It keeps going while you use the rest of the app." : "Keep this page open till it's done."}
+          </p>
         </>
       )}
     </div>

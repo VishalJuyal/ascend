@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { SquatCheck } from "@/components/squat/squat-check";
 import { appData } from "@/lib/app-data";
 
 export const metadata: Metadata = { title: "Squat check" };
@@ -8,5 +7,5 @@ export const metadata: Metadata = { title: "Squat check" };
 export default async function SquatInAppPage() {
   const { access } = await appData();
   if (access.locked) redirect("/app/train");
-  return <SquatCheck inApp />;
+  return null; // the check itself is in the app shell (SquatHost), so an upload keeps going on the other tabs
 }
