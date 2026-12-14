@@ -14,8 +14,8 @@
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Loading animations: half Tailwind's speed (1s spin and 2s pulse felt rushed). */
-  --animate-spin: spin 2s linear infinite;
+  /* Loading animations, slower than Tailwind's (a 1s spin and 2s pulse felt rushed; a 2s spin still did). */
+  --animate-spin: spin 3s linear infinite;
   --animate-pulse: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
