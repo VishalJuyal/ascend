@@ -24,7 +24,7 @@ export function Paywall({ stats, currency, trialOver, guest, demo }: { stats?: S
   return (
     <div className="stagger">
       <h1 className="text-[30px] leading-tight">
-        {!trialOver ? "Pick your plan" : steady ? "You've been consistent. Keep it going." : "Your 3 free days are up."}
+        {!trialOver ? "Pick your plan" : steady ? "You've been consistent. Keep it going." : "Your free days are up."}
       </h1>
       {trialOver && stats && (
         <>

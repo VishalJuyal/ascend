@@ -10,7 +10,7 @@ export default async function AiPage() {
   if (access.locked) {
     return (
       <div className="stagger">
-        <h1 className="text-[30px] leading-tight">Your 3 free days are up</h1>
+        <h1 className="text-[30px] leading-tight">Your free days are up</h1>
         <p className="mt-2 text-ink-2">Ascend AI, like your meal plan, workouts and reminders, comes with Pro and Coach.</p>
         <ButtonLink href="/app/upgrade" size="lg" className="mt-6 w-full">See plans</ButtonLink>
       </div>

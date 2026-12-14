@@ -75,8 +75,8 @@ a normal supermarket.
 1. **Creator videos on 8x.** "I let AI plan my meals for a week", with the creator's short link (`/c/<name>`): their
    followers get 7 days free instead of 3, and the creator earns 20% of each referred user's first month. Creators
    apply like experts (links instead of certificates) and can take calls too.
-2. **Search:** public plan pages (`/plans/<slug>`) built from real app output, like a vegetarian high-protein day and
-   a home workout week for women, with a sitemap.
+2. **Search:** public plan pages (`/plans/<slug>`) built from real app output, like a home workout week for women,
+   with a sitemap.
 3. **Experts bring their clients.** A dietitian with 50 clients moves them onto Coach: we handle booking, billing and
    the daily plan, and they get paid per call.
 4. **India pricing from day one:** ₹299 a month for Pro, ₹999 for Coach.

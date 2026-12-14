@@ -10,7 +10,6 @@ export const metadata: Metadata = { title: "Page not found" };
 
 const PLACES = [
   { href: "/sample", title: "A sample day", text: "See a real meal plan" },
-  { href: "/plans/veg-high-protein-diet-plan", title: "Veg high-protein diet", text: "130 g protein, no meat" },
   { href: "/plans/home-workout-for-women", title: "Home workout for women", text: "4 days, no equipment" },
   { href: "/plans/gym-workout-plan-for-men", title: "Gym plan for men", text: "5 days to build muscle" },
 ];

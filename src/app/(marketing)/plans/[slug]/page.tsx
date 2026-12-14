@@ -6,11 +6,8 @@ import { SiteFooter } from "@/components/landing/footer";
 import { SiteHeader } from "@/components/landing/header";
 import { container } from "@/components/landing/section";
 import { ButtonLink } from "@/components/ui";
-import { SLOTS, type Slot } from "@/lib/numbers";
-import type { Library } from "@/lib/plan";
 import { weekPlan, type Workout } from "@/lib/workouts";
 import { PAGES } from "./pages";
-import veg from "./veg-plan.json";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(PAGES).map((slug) => ({ slug }));
@@ -40,7 +37,7 @@ export default async function PlanPage({ params }: PageProps<"/plans/[slug]">) {
           Build mine free <ArrowRight aria-hidden="true" weight="bold" className="size-4.5" />
         </ButtonLink>
 
-        {page.kind === "diet" ? <DietDay /> : <WorkoutWeek week={weekPlan(page.days, page.goal, page.sex, page.place)} />}
+        <WorkoutWeek week={weekPlan(page.days, page.goal, page.sex, page.place)} />
 
         <section aria-labelledby="faq-title" className="mt-16">
           <h2 id="faq-title" className="text-3xl">Questions</h2>
@@ -72,47 +69,6 @@ export default async function PlanPage({ params }: PageProps<"/plans/[slug]">) {
       <SiteFooter />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faq).replace(/</g, "\\u003c") }} />
     </>
-  );
-}
-
-const SLOT_NAME: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
-
-function DietDay() {
-  const lib = veg.library as Library;
-  const day = SLOTS.map((s) => [s, lib[s][veg.day[s]]] as const);
-  const total = (k: "kcal" | "protein_g") => day.reduce((a, [, m]) => a + m[k], 0);
-  return (
-    <section aria-labelledby="day-title" className="mt-16">
-      <h2 id="day-title" className="text-3xl">One day of meals</h2>
-      <p className="mt-2 text-ink-2 tnum">
-        {total("kcal").toLocaleString("en-US")} kcal and {total("protein_g")} g protein. Her targets, worked out in code: {veg.targets.kcal.toLocaleString("en-US")} kcal and {veg.targets.protein} g protein.
-      </p>
-      <ol className="mt-6 space-y-4">
-        {day.map(([slot, m]) => (
-          <li key={slot} className="rounded-3xl border border-line p-5">
-            <p className="text-sm font-semibold text-ink-2">{SLOT_NAME[slot]}</p>
-            <h3 className="mt-1 text-xl">{m.name}</h3>
-            <p className="mt-1 text-sm text-ink-2 tnum">
-              {m.kcal} kcal · {m.protein_g} g protein · {m.carbs_g} g carbs · {m.fat_g} g fat · {m.prep_min} min
-            </p>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] marker:text-ink-3">
-              {m.ingredients.map((i, n) => <li key={n}>{i.qty} {i.item}</li>)}
-            </ul>
-            <details className="mt-3">
-              <summary className="cursor-pointer text-sm font-semibold">How to make it</summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-ink-2">{m.steps.map((s, n) => <li key={n}>{s}</li>)}</ol>
-            </details>
-          </li>
-        ))}
-      </ol>
-      <h3 className="mt-10 text-xl">More dishes from the same plan</h3>
-      <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-[15px] sm:grid-cols-2">
-        {SLOTS.flatMap((s) => lib[s].filter((_, i) => i !== veg.day[s]).map((m) => (
-          <li key={`${s}-${m.name}`}>{m.name} <span className="text-ink-3 tnum">· {m.protein_g} g protein</span></li>
-        )))}
-      </ul>
-      <p className="mt-4 text-xs text-ink-3">Calories and protein per dish are estimates. Check the labels on packaged food.</p>
-    </section>
   );
 }
 

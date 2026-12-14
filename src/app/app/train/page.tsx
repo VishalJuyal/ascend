@@ -14,7 +14,7 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
   if (access.locked) {
     return (
       <div className="stagger">
-        <h1 className="text-[30px] leading-tight">Your 3 free days are up</h1>
+        <h1 className="text-[30px] leading-tight">Your free days are up</h1>
         <p className="mt-2 text-ink-2">Workouts and squat checks, like your meal plan and reminders, come with Pro and Coach.</p>
         <ButtonLink href="/app/upgrade" size="lg" className="mt-6 w-full">See plans</ButtonLink>
       </div>
