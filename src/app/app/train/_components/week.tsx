@@ -10,6 +10,7 @@ import { setWorkoutDone, setWorkoutPlace } from "../actions";
 import { ExerciseRow } from "./exercise-row";
 import { FormCheck } from "./form-check";
 
+const SQUATS = ["back_squat", "goblet_squat", "bw_squat"];
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 // Days switch in the browser: the whole week is already here, so no request (or prefetch) per day. Gym or home is
@@ -17,6 +18,8 @@ const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
 type Props = { week: (Workout | null)[]; today: number; first: number; muscles: string[]; days: number; place: Place; done: number[] };
 export function Week({ week, today, first, muscles, days, place, done }: Props) {
   const [day, setDay] = useState(first);
+  // This week's squat (in women's plans its video shows a woman), for a squat video uploaded from the squat test.
+  const squat = week.flatMap((w) => w?.items ?? []).find((i) => SQUATS.includes(i.key)) ?? null;
   const [doneDays, setDoneDays] = useState(done);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -118,7 +121,7 @@ export function Week({ week, today, first, muscles, days, place, done }: Props) 
           <p className="mt-1 text-ink-2">Muscles grow while you rest. A walk, some stretching and a good night&apos;s sleep are enough today.</p>
         </section>
       )}
-      <FormCheck key={`check-${place}-${day}`} workout={workout} day={day === today ? "today's" : `${DAYS[day]}'s`} />
+      <FormCheck key={`check-${place}-${day}`} workout={workout} day={day === today ? "today's" : `${DAYS[day]}'s`} squat={squat} />
     </>
   );
 }

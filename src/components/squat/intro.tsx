@@ -5,8 +5,9 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import { Button, Logo } from "@/components/ui";
 import { MAX_VIDEO_BYTES } from "./upload";
 
-// job: an upload being checked in the background, shown in place of the buttons.
-export function Intro({ onStart, onUpload, job }: { onStart: () => void; onUpload: (file: File) => void; job?: ReactNode }) {
+// job: an upload being checked in the background, shown in place of the buttons. saves: in the app, an uploaded video
+// gets the full form check and is kept in Train's history.
+export function Intro({ onStart, onUpload, job, saves }: { onStart: () => void; onUpload: (file: File) => void; job?: ReactNode; saves?: boolean }) {
   return (
     // Sized by its container, not the window, so it stays one column inside the app.
     <div className="@container flex flex-1 flex-col">
@@ -25,7 +26,7 @@ export function Intro({ onStart, onUpload, job }: { onStart: () => void; onUploa
           <ul className="mt-7 space-y-3.5 text-[15px] leading-snug">
             <Item icon={DeviceMobile}>Lean your phone against something on the floor.</Item>
             <Item icon={PersonSimple}>Step 2 to 3 m back and face it straight on, head to feet in view.</Item>
-            <Item icon={LockSimple}>Runs on your phone. Video never leaves it.</Item>
+            <Item icon={LockSimple}>{saves ? "The live test runs on your phone. An uploaded video gets the full check, with a replay, and is saved privately to your History." : "Runs on your phone. Video never leaves it."}</Item>
           </ul>
           {job || (
             <>

@@ -4,12 +4,12 @@ import { Camera, UploadSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import { UploadButton } from "@/components/squat/intro";
 import { ButtonLink } from "@/components/ui";
-import { canCheck, type Workout } from "@/lib/workouts";
+import { canCheck, type Workout, type WorkoutItem } from "@/lib/workouts";
 import { usePickSquatVideo } from "../../_components/squat-host";
 
 // Under the day's workout: film a set of one of its exercises for the AI coach, or test squats live right now.
 // day: "today's" or "Monday's", for the workout that's on screen.
-export function FormCheck({ workout, day }: { workout: Workout | null; day: string }) {
+export function FormCheck({ workout, day, squat }: { workout: Workout | null; day: string; squat: WorkoutItem | null }) {
   const pick = usePickSquatVideo();
   const items = workout?.items.filter((i) => canCheck(i.key)) ?? [];
   const [chosen, setChosen] = useState(items[0]?.key);
@@ -44,7 +44,7 @@ export function FormCheck({ workout, day }: { workout: Workout | null; day: stri
       <p className="mt-6 text-sm text-ink-2">
         <span className="font-semibold text-ink">Or test your squats right now.</span> It&apos;s easy: we track you live and tell you if you&apos;re doing it right.
       </p>
-      <ButtonLink href="/app/train/workout-check" variant="paper" className="mt-4 w-full">
+      <ButtonLink href={squat ? `/app/train/workout-check?squat=${squat.key}&video=${squat.video}` : "/app/train/workout-check"} variant="paper" className="mt-4 w-full">
         <Camera size={18} weight="bold" aria-hidden="true" /> Test now
       </ButtonLink>
     </section>

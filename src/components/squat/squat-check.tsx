@@ -58,7 +58,11 @@ const ensurePose = (ref: PoseRef) =>
 // app keeps this mounted on its other tabs while there is. picked: a video of a set chosen on the Train tab, checked
 // straight away, and the video of an expert doing that exercise. Its exercise, if not a squat, is measured on every
 // frame here, then the AI coach gets the measurements and a few still frames.
-export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; away?: boolean; picked?: { file: File; exercise: string; video?: string } | null; onBusy?: (busy: boolean) => void }) {
+// squat: in the app, an uploaded squat video is checked as this exercise (saved to Train's history, played back with its
+// marks); the live camera test and the public squat page stay the squat check.
+export function SquatCheck({ inApp, away, picked, squat, onBusy }: {
+  inApp?: boolean; away?: boolean; picked?: { file: File; exercise: string; video?: string } | null; squat?: { key: string; video?: string }; onBusy?: (busy: boolean) => void;
+}) {
   const [phase, setPhase] = useState<Phase>(picked ? { name: "camera", step: { kind: "loading" } } : { name: "intro" });
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -69,7 +73,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
   const stop = useRef<(() => void) | null>(null);
   const [upload, setUpload] = useState<File | null>(picked?.file ?? null); // a video picked from the phone instead of the camera
   const [exercise, setExercise] = useState(picked && canCheck(picked.exercise) ? picked.exercise : null); // null: the squat check
-  const [demo] = useState(picked?.video); // the exercise done right, for the result
+  const [demo, setDemo] = useState(picked?.video); // the exercise done right, for the result
   const [hidden, setHidden] = useState(false); // an upload's full-screen view, hidden while it's checked in the background
   const hiddenNow = useRef(false); // the same, for the effect's frame pump
   const awayNow = useRef(false); // `away`, for the frame pump too
@@ -101,9 +105,10 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
     setPhase({ name: "camera", step: { kind: "opening" } });
   }
 
-  function startUpload(file: File, ex: typeof exercise = null) {
+  function startUpload(file: File, ex: typeof exercise = null, video?: string) {
     setUpload(file);
     setExercise(ex);
+    if (video) setDemo(video);
     hide(false);
     setPhase({ name: "camera", step: { kind: "loading" } });
   }
@@ -207,8 +212,8 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
         keep(id, result);
         return leave({ name: "form", result });
       }
-      // No answer from the coach: what the phone measured is still a result, without the coach's words.
-      if (answer.error === "failed" && report.score != null) {
+      // No answer from the coach (or none left today): what the phone measured is still a result, without the coach's words.
+      if ((answer.error === "failed" || answer.error === "limit") && report.score != null) {
         const headline = report.moments[0]?.label ?? (reps == null ? "Held right the whole time" : "Every rep measured right");
         return own({ ...set, visible: true, score: report.score, headline, good: [], fixes: report.moments.slice(0, 3).map((m) => m.fix), safety: "", extra: [], shots: [] });
       }
@@ -471,6 +476,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
   if (result && (away || !hidden)) return away ? bar : <Result result={result} onAgain={again} inApp={inApp} />;
   if (form && (away || !hidden)) return away ? bar : <FormResult result={form} onAgain={(file) => startUpload(file, exercise)} />;
 
+  const squatKey = squat && canCheck(squat.key) ? squat.key : null;
   const card = phase.name !== "intro" && <VideoCard text={text} done={done} live={step?.kind === "live"} inApp={inApp} onShow={() => hide(false)} onCancel={cancel} />;
   const intro = !away && (!step || hidden) && (exercise ? (
     card && (
@@ -482,7 +488,7 @@ export function SquatCheck({ inApp, away, picked, onBusy }: { inApp?: boolean; a
       </div>
     )
   ) : (
-    <Intro onStart={start} onUpload={startUpload} job={card} />
+    <Intro onStart={start} onUpload={squatKey ? (file) => startUpload(file, squatKey, squat?.video) : startUpload} saves={!!squatKey} job={card} />
   ));
   if (!step) return intro;
   const live = step.kind === "live";

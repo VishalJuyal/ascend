@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { createContext, Suspense, useCallback, useContext, useState, type ComponentProps, type ReactNode } from "react";
+import { canCheck } from "@/lib/workouts";
 import Loading from "../loading";
 
 const SquatCheck = dynamic(() => import("@/components/squat/squat-check").then((m) => m.SquatCheck), { loading: Loading });
@@ -30,8 +31,21 @@ export function SquatHost({ children }: { children: ReactNode }) {
   }, []);
   return (
     <Pick value={pick}>
-      {(here || busy) && <SquatCheck key={picked.n} inApp away={!here} picked={picked.video} onBusy={onBusy} />}
+      {(here || busy) && (
+        <Suspense>
+          <Check key={picked.n} away={!here} picked={picked.video} onBusy={onBusy} />
+        </Suspense>
+      )}
       {!here && children}
     </Pick>
   );
+}
+
+// A squat video uploaded on the check's own page is checked as this squat (Train's link says which, for gym or home).
+function Check(p: Omit<ComponentProps<typeof SquatCheck>, "squat" | "inApp">) {
+  const params = useSearchParams();
+  const key = params.get("squat") ?? "";
+  const video = params.get("video") ?? "";
+  const squat = { key: key.includes("squat") && canCheck(key) ? key : "bw_squat", video: /^[\w-]{11}$/.test(video) ? video : undefined };
+  return <SquatCheck inApp squat={squat} {...p} />;
 }
