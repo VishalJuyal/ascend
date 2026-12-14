@@ -3,6 +3,9 @@ import { EXPERT_APPLY_HREF } from "./experts";
 import { container, textLink } from "./section";
 
 const LINKS = [
+  { href: "/plans/veg-high-protein-diet-plan", label: "Veg high-protein diet" },
+  { href: "/plans/home-workout-for-women", label: "Home workout for women" },
+  { href: "/plans/gym-workout-plan-for-men", label: "Gym plan for men" },
   { href: "/legal#privacy", label: "Privacy" },
   { href: "/legal#terms", label: "Terms" },
   { href: "/legal#refunds", label: "Refunds" },

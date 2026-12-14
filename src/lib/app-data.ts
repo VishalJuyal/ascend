@@ -50,7 +50,7 @@ export const appData = cache(async () => {
   return {
     supabase, user, profile, plan, sub, eaten, mealsByDate, date,
     today: daysBetween(plan.starts_on, date),
-    access: access(profile.trial_started_at, sub as Sub),
+    access: access(profile, sub as Sub),
   };
 });
 

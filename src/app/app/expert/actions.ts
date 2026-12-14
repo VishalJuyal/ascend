@@ -39,6 +39,7 @@ export async function closeCall(bookingId: string, outcome: "done" | "no_show"):
 const time = z.string().regex(/^(([01]\d|2[0-3]):[03]0|24:00)$/);
 const Profile = z.object({
   name: z.string().trim().min(2, { error: "Add your name." }).max(60),
+  handle: z.string().trim().toLowerCase().regex(/^$|^[a-z0-9_]{3,30}$/, { error: "Short link: 3 to 30 letters, numbers or _." }),
   headline: z.string().trim().min(5, { error: "Add a headline, like “Strength coach for busy people”." }).max(80, { error: "Keep the headline under 80 characters." }),
   bio: z.string().trim().min(40, { error: "Write a bio of at least 40 characters: who you help and how." }).max(1500, { error: "Keep the bio under 1,500 characters." }),
   languages: z.array(z.string().trim().min(2).max(30)).min(1, { error: "Add at least one language." }).max(6, { error: "Up to 6 languages." }),
@@ -54,9 +55,11 @@ export async function saveExpertProfile(raw: unknown): Promise<{ error?: string 
   if (!user) return { error: "Please sign in again." };
   const { hours, ...p } = parsed.data;
   const availability = Object.fromEntries(Object.entries(hours).map(([day, h]) => [day, rangeToSlots(h.from, h.to)]));
-  const { data, error } = await admin().from("experts").update({ ...p, availability }).eq("user_id", user.id).select("id").maybeSingle();
+  const { data, error } = await admin().from("experts").update({ ...p, handle: p.handle || null, availability }).eq("user_id", user.id).select("id").maybeSingle();
+  if (error?.code === "23505") return { error: "That short link is taken. Try another." };
   if (error || !data) return { error: "Couldn't save. Please try again." };
   revalidatePath("/app/expert/profile");
-  revalidatePath(`/experts/${data.id}`); // the public page is static
+  revalidatePath(`/experts/${data.id}`); // the public pages are static
+  if (p.handle) revalidatePath(`/c/${p.handle}`);
   return {};
 }

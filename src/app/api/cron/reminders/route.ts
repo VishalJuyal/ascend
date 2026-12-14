@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!subs?.length) return Response.json({ sent: 0 });
   const ids = [...new Set(subs.map((s) => s.user_id))];
   const [{ data: profiles }, { data: paid }, { data: plans }] = await Promise.all([
-    db.from("profiles").select("id, sex, goal, meal_times, workout_days, workout_place, workout_time, timezone, trial_started_at").in("id", ids),
+    db.from("profiles").select("id, sex, goal, meal_times, workout_days, workout_place, workout_time, timezone, trial_started_at, trial_days").in("id", ids),
     db.from("subscriptions").select("user_id, plan, status, current_period_end").in("user_id", ids),
     db.from("month_plans").select("user_id, starts_on, library, schedule").in("user_id", ids).order("starts_on", { ascending: false }).order("created_at", { ascending: false }),
   ]);
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   const now = new Date();
   let sent = 0;
   for (const p of profiles ?? []) {
-    if (access(p.trial_started_at, (paid?.find((s) => s.user_id === p.id) ?? null) as Sub, now).locked) continue;
+    if (access(p, (paid?.find((s) => s.user_id === p.id) ?? null) as Sub, now).locked) continue;
     const today = localDate(p.timezone, now);
     const notify = async (slot: string, msg: { title: string; body: string; url: string }) => {
       // The insert is the lock: if a row already exists, this reminder went out.

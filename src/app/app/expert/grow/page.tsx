@@ -46,9 +46,11 @@ export default async function GrowPage() {
 
       <section className="rounded-3xl border border-line p-5">
         <h2 className="text-lg">Your page</h2>
-        <p className="mt-1 text-sm text-ink-2">People see your profile, start a free AI meal plan, and book calls with you on Coach.</p>
+        <p className="mt-1 text-sm text-ink-2">People see your profile, get 7 days free instead of 3, and can book calls with you on Coach.</p>
         {!live && <p className="mt-3 rounded-2xl bg-volt/30 px-3 py-2 text-sm">Add your hours in Profile first, so people who open it can book you.</p>}
-        <ShareLink url={`${origin}/experts/${expert.id}`} text="Book a 30-minute video call with me on Ascend. You also get an AI meal plan built for your goal." />
+        {!expert.handle && <p className="mt-3 text-sm text-ink-2">Want a shorter link, like /c/yourname? Add it in Profile.</p>}
+        <ShareLink url={expert.handle ? `${origin}/c/${expert.handle}` : `${origin}/experts/${expert.id}`}
+          text="Get 7 days free on Ascend with my link: an AI meal plan and workouts built for your goal." />
       </section>
 
       <dl className="grid grid-cols-3 gap-2">

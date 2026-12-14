@@ -29,14 +29,14 @@ export function Experts() {
               <SealCheckIcon aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <div>
                 <h3 className="text-lg">Verified before you go live</h3>
-                <p className="mt-1 text-paper/70">We check your ID and certificate. Doctors also need a valid licence.</p>
+                <p className="mt-1 text-paper/70">We check your ID and certificate, or a creator’s channels. Doctors also need a valid licence.</p>
               </div>
             </li>
             <li className="flex gap-4">
               <UsersThreeIcon aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <div>
                 <h3 className="text-lg">Bring your audience</h3>
-                <p className="mt-1 text-paper/70">Creators who bring people to Ascend earn 20% of each referred user’s first month.</p>
+                <p className="mt-1 text-paper/70">Creators get their own short link. Their followers get 7 days free, and they earn 20% of each referred user’s first month.</p>
               </div>
             </li>
           </ul>

@@ -43,11 +43,12 @@ export type Initial = {
 
 type Props = {
   defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; signedIn?: boolean;
-  name?: string; email?: string; photo?: string; authError?: boolean; refId?: string; inApp?: boolean;
+  name?: string; email?: string; photo?: string; authError?: boolean; refId?: string; partner?: string; inApp?: boolean;
 };
 
 // Step 0 is sign-up (Google fills the form), then 1 = goal and body, 2 = food. Editing skips sign-up.
-export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError, refId, inApp }: Props) {
+export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError, refId, partner, inApp }: Props) {
+  const freeDays = partner ? 7 : 3; // creditExpert gives 7 through a creator's or expert's link
   const [step, setStep] = useState<0 | 1 | 2>(edit ? 1 : 0);
   const [back, setBack] = useState(false);
   const [fullName, setFullName] = useState(name ?? "");
@@ -126,6 +127,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
       </header>
 
       <div key={step} className={back ? "step-back" : "step-next"}>
+        {partner && step === 0 && <p className="mt-6 rounded-2xl bg-volt/30 px-4 py-3 text-sm font-semibold">{partner}&apos;s link: 7 days free instead of 3</p>}
         {step === 0 ? (
           signedIn ? (
             <>
@@ -165,7 +167,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
                 <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
               </div>
-              <Button size="lg" variant={inApp ? "ink" : "ghost"} className="w-full" onClick={() => go(1)}>Try 3 days without an account</Button>
+              <Button size="lg" variant={inApp ? "ink" : "ghost"} className="w-full" onClick={() => go(1)}>Try {freeDays} days without an account</Button>
               <p className="mt-2 text-center text-xs text-ink-3">No card. You can save it with Google later.</p>
             </>
           )
@@ -295,7 +297,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               <Button size="lg" className="w-full" disabled={!t || !workoutPlace} onClick={submit}>
                 {!workoutPlace ? "Pick gym or home" : edit ? "Save and rebuild my plan" : "Build my plan"}
               </Button>
-              <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : "3 days free · no card · 18+"}</p>
+              <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : `${freeDays} days free · no card · 18+`}</p>
             </Footer>
           </>
         )}

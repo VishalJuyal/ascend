@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   for (const p of due) {
     const user = list.users.find((u) => u.id === p.id);
     if (!user?.email || user.is_anonymous) continue; // a guest has no email yet
-    if (access(p.trial_started_at, (subs?.find((s) => s.user_id === p.id) ?? null) as Sub, now).locked) continue;
+    if (access(p, (subs?.find((s) => s.user_id === p.id) ?? null) as Sub, now).locked) continue;
     // The insert is the lock: if the row exists, this week's report went out.
     const { error: taken } = await db.from("reminder_sends").insert({ user_id: p.id, day: localDate(p.timezone, now), slot: "weekly-email" });
     if (taken) continue;

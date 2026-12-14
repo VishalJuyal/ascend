@@ -25,13 +25,16 @@ export function typeOf(file: { name: string; type: string }) {
   return Object.keys(EXT).find((t) => EXT[t] === ext || (ext === "jpeg" && t === "image/jpeg")) ?? "";
 }
 
+// Creators prove their audience with links, so certificates are optional for them.
+export const minDocs = (kind: DocKind, applicant: string) => (kind === "certificate" && applicant === "creator" ? 0 : DOC_RULES[kind].min);
+
 // The first problem as a sentence for the applicant, or null when the set is fine.
-export function checkDocs(docs: DocMeta[]): string | null {
+export function checkDocs(docs: DocMeta[], applicant: string): string | null {
   if (docs.some((d) => !(d.kind in DOC_RULES))) return "Something went wrong with your files. Please pick them again.";
   for (const kind of Object.keys(DOC_RULES) as DocKind[]) {
     const rule = DOC_RULES[kind];
     const mine = docs.filter((d) => d.kind === kind);
-    if (mine.length < rule.min) return `Please add your ${rule.noun}.`;
+    if (mine.length < minDocs(kind, applicant)) return `Please add your ${rule.noun}.`;
     if (mine.length > rule.max) return `${rule.label}: up to ${rule.max} ${rule.max === 1 ? "file" : "files"}.`;
     for (const d of mine) {
       if (!(rule.types as readonly string[]).includes(d.type)) return `${rule.label}: please use ${rule.formats}.`;

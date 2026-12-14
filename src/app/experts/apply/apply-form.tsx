@@ -4,7 +4,7 @@ import { FileArrowUp, X } from "@phosphor-icons/react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
 import { DoneMark } from "@/components/done-mark";
-import { checkDocs, DOC_RULES, MAX_DOC_BYTES, typeOf, type DocKind } from "@/lib/expert-docs";
+import { checkDocs, DOC_RULES, MAX_DOC_BYTES, minDocs, typeOf, type DocKind } from "@/lib/expert-docs";
 import { startApplication, submitApplication } from "./actions";
 
 const field = "mt-1.5 w-full rounded-xl border border-line px-3.5 outline-none focus:border-ink";
@@ -31,6 +31,7 @@ export function ApplyForm({ name, email, again }: { name: string; email: string;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [sent, setSent] = useState(false);
+  const [applicant, setApplicant] = useState("coach");
 
   async function add(kind: DocKind, input: HTMLInputElement) {
     const rule = DOC_RULES[kind];
@@ -53,7 +54,7 @@ export function ApplyForm({ name, email, again }: { name: string; email: string;
     const fields = Object.fromEntries(form);
     const all = KINDS.flatMap((kind) => files[kind].map((file) => ({ kind, file, type: typeOf(file) })));
     const meta = all.map(({ kind, type, file }) => ({ kind, type, size: file.size }));
-    const bad = checkDocs(meta);
+    const bad = checkDocs(meta, applicant);
     if (bad) return setError(bad);
     setError("");
     try {
@@ -100,16 +101,18 @@ export function ApplyForm({ name, email, again }: { name: string; email: string;
       </label>
       <label className="block">
         <span className="text-sm font-medium text-ink-2">I am a</span>
-        <select name="kind" required className={`${field} h-12 bg-paper`} defaultValue="coach">
+        <select name="kind" required className={`${field} h-12 bg-paper`} value={applicant} onChange={(e) => setApplicant(e.target.value)}>
           <option value="coach">Coach or trainer</option>
           <option value="dietitian">Dietitian or nutritionist</option>
           <option value="doctor">Doctor</option>
+          <option value="creator">Fitness creator (Instagram, YouTube)</option>
         </select>
       </label>
       <label className="block"><span className="text-sm font-medium text-ink-2">Country you practise in</span><input name="country" required autoComplete="country-name" maxLength={60} className={`${field} h-12`} /></label>
       <label className="block">
-        <span className="text-sm font-medium text-ink-2">Certifications and experience</span>
-        <textarea name="credentials" required rows={4} maxLength={1500} className={`${field} py-3`} placeholder="e.g. NASM CPT, 6 years coaching. Doctors: licence number and issuing body." />
+        <span className="text-sm font-medium text-ink-2">{applicant === "creator" ? "Your audience and what you post" : "Certifications and experience"}</span>
+        <textarea name="credentials" required rows={4} maxLength={1500} className={`${field} py-3`}
+          placeholder={applicant === "creator" ? "e.g. 40k on Instagram, home workouts and Indian meal ideas, posting 3 years." : "e.g. NASM CPT, 6 years coaching. Doctors: licence number and issuing body."} />
       </label>
       <label className="block"><span className="text-sm font-medium text-ink-2">Links (Instagram, YouTube, website)</span><input name="links" maxLength={500} className={`${field} h-12`} /></label>
 
@@ -117,7 +120,7 @@ export function ApplyForm({ name, email, again }: { name: string; email: string;
         const rule = DOC_RULES[kind];
         return (
           <fieldset key={kind}>
-            <legend className="text-sm font-medium text-ink-2">{rule.label}{rule.min ? "" : " (optional)"}</legend>
+            <legend className="text-sm font-medium text-ink-2">{rule.label}{minDocs(kind, applicant) ? "" : " (optional)"}</legend>
             <p className="text-xs text-ink-3">
               {rule.formats}, 2 MB or smaller{rule.max > 1 ? `, up to ${rule.max} files` : ""}.{kind === "id" ? " Add the back too if it has two sides." : ""}
             </p>

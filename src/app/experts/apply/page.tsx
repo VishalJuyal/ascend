@@ -12,7 +12,7 @@ import { ApplyForm } from "./apply-form";
 
 export const metadata: Metadata = { title: "Become an expert", description: "Coaches, dietitians and doctors: get paid for every 30-minute call." };
 
-const STEPS = ["Apply with your certificates and ID card. It takes 2 minutes.", "Our team checks them and calls you.", "Add your hours, share your page, and take calls."];
+const STEPS = ["Apply with your ID card and certificates (creators: your links). It takes 2 minutes.", "Our team checks them and calls you.", "Add your hours, share your page, and take calls."];
 
 export default async function ApplyPage({ searchParams }: PageProps<"/experts/apply">) {
   const authError = (await searchParams).auth_error;
@@ -44,8 +44,8 @@ export default async function ApplyPage({ searchParams }: PageProps<"/experts/ap
         ))}
       </dl>
       <p className="mt-3 text-xs text-ink-3">
-        Per completed call. New: your first 20 calls. Rising: 20+ calls, 4.3+ rating. Top: 100+ calls, 4.7+. Creators also earn 20% of each
-        referred member&apos;s first month.
+        Per completed call. New: your first 20 calls. Rising: 20+ calls, 4.3+ rating. Top: 100+ calls, 4.7+. Everyone also earns 20% of each
+        referred member&apos;s first month. Fitness creators get a short link like /c/yourname, and their followers get 7 days free.
       </p>
       <ol className="mt-6 space-y-2">
         {STEPS.map((s, i) => (

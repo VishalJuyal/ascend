@@ -3,7 +3,6 @@ import type { Slot } from "./numbers";
 export type MealTimes = Record<Slot, string>; // "HH:MM" in the user's timezone
 export const DEFAULT_MEAL_TIMES: MealTimes = { breakfast: "08:00", lunch: "13:00", snack: "17:00", dinner: "20:00" };
 
-const TRIAL_MS = 3 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function validTimezone(tz: string) {
@@ -32,9 +31,10 @@ export const daysBetween = (from: string, to: string) => Math.round((Date.parse(
 export const addDays = (date: string, n: number) => new Date(Date.parse(date) + n * DAY_MS).toISOString().slice(0, 10);
 export const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-export function trial(startedAt: string | Date, now = new Date()) {
+// 3 days, or 7 for someone who joined through a creator's or expert's link (profiles.trial_days).
+export function trial(startedAt: string | Date, now = new Date(), days = 3) {
   const elapsed = now.getTime() - new Date(startedAt).getTime();
-  return { active: elapsed < TRIAL_MS, day: Math.min(3, Math.floor(elapsed / DAY_MS) + 1), endsAt: new Date(new Date(startedAt).getTime() + TRIAL_MS) };
+  return { active: elapsed < days * DAY_MS, day: Math.min(days, Math.floor(elapsed / DAY_MS) + 1), endsAt: new Date(new Date(startedAt).getTime() + days * DAY_MS) };
 }
 
 // True when `lead` minutes before `hhmm` fell in the last `windowMin` minutes (cron runs every 5).

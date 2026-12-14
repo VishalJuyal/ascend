@@ -39,6 +39,7 @@ export type Profile = {
   workout_time: string; // "HH:MM"
   timezone: string;
   trial_started_at: string;
+  trial_days: number; // 7 when they joined through a creator's or expert's link
   weekly_email: boolean;
   role: "user" | "expert" | "admin";
   referred_by: string | null; // the expert whose link they signed up through

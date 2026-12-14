@@ -33,10 +33,10 @@ it("gives the AI the food rules, today's meals with what's ticked, and the time 
   const profile = {
     name: "Asha Rao", sex: "female", age: 27, height_cm: 165, weight_kg: 62, activity: "moderate", goal: "lean", diet: "veg",
     allergies: ["peanut"], meal_times: { breakfast: "08:00", lunch: "13:00", snack: "17:00", dinner: "20:00" },
-    workout_days: 4, workout_time: "18:00", timezone: "Asia/Kolkata", trial_started_at: "2026-12-13T04:00:00Z",
+    workout_days: 4, workout_time: "18:00", timezone: "Asia/Kolkata", trial_started_at: "2026-12-13T04:00:00Z", trial_days: 3,
   } as Profile;
   const now = new Date("2026-12-14T14:10:00Z");
-  const text = memberContext({ profile, plan, today: 1, eaten: ["breakfast"], track: [], workout: null, access: access(profile.trial_started_at, null, now), now });
+  const text = memberContext({ profile, plan, today: 1, eaten: ["breakfast"], track: [], workout: null, access: access(profile, null, now), now });
   expect(text).toContain("Diet: vegetarian (dairy is fine; no meat, fish, seafood or eggs). Allergies: peanuts (incl. peanut oil, groundnut).");
   expect(text).toContain("- 08:00 breakfast: Paneer bhurji, 28 g protein, 450 kcal (ticked: eaten)\n- 13:00 lunch: Rajma chawal, 22 g protein, 600 kcal\n");
   expect(text).toContain("Now: Mon 14 Dec, 7:40 pm (Asia/Kolkata). Day 2 with Ascend; free trial, 2 days left.");

@@ -25,7 +25,7 @@ async function applicant() {
 const Fields = z.object({
   name: z.string().trim().min(2, { error: "Please add your full name." }).max(80),
   phone: z.string().trim().max(24).regex(/^$|^\+?[\d\s().-]{7,}$/, { error: "That phone number doesn't look right. Leave it empty if you prefer email." }),
-  kind: z.enum(["coach", "dietitian", "doctor"]),
+  kind: z.enum(["coach", "dietitian", "doctor", "creator"]),
   country: z.string().trim().min(2, { error: "Please add the country you practise in." }).max(60),
   timezone: z.string().refine(validTimezone).catch("UTC"),
   credentials: z.string().trim().min(10, { error: "Tell us about your certifications and experience in a few words." }).max(1500),
@@ -42,7 +42,7 @@ export async function startApplication(raw: unknown, fields: unknown): Promise<F
   if (!f.success) return { error: f.error.issues[0].message };
   const docs = Docs.safeParse(raw);
   if (!docs.success) return { error: "Something went wrong with your files. Please pick them again." };
-  const bad = checkDocs(docs.data);
+  const bad = checkDocs(docs.data, f.data.kind);
   if (bad) return { error: bad };
   const a = await applicant();
   if (!a.user) return { error: a.error };
@@ -69,7 +69,7 @@ export async function submitApplication(appId: string, raw: unknown): Promise<{ 
     path: `${a.user.id}/${o.name}`, kind: o.name.slice(id.data.length + 1).split("-")[0] as DocKind,
     type: String(o.metadata?.mimetype ?? ""), size: Number(o.metadata?.size ?? 0),
   }));
-  const bad = checkDocs(docs);
+  const bad = checkDocs(docs, f.data.kind);
   if (bad) return { error: bad };
   const paths = (kind: DocKind) => docs.filter((d) => d.kind === kind).map((d) => d.path);
   const { error: saveError } = await a.db.from("expert_applications").insert({

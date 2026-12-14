@@ -12,14 +12,14 @@ export type Sub = { plan: string; status: string; current_period_end: string | n
 
 const PAID = ["active", "trialing", "past_due"]; // past_due keeps access while Stripe retries the card
 
-export function access(trialStartedAt: string, sub: Sub, now = new Date()) {
+export function access(p: { trial_started_at: string; trial_days: number }, sub: Sub, now = new Date()) {
   const paid = !!sub && PAID.includes(sub.status) && isPlanKey(sub.plan);
-  const t = trial(trialStartedAt, now);
+  const t = trial(p.trial_started_at, now, p.trial_days);
   return {
     paid,
     plan: paid ? (sub!.plan as PlanKey) : null,
     trialActive: t.active,
-    trialDaysLeft: paid || !t.active ? 0 : 4 - t.day,
+    trialDaysLeft: paid || !t.active ? 0 : p.trial_days + 1 - t.day,
     locked: !paid && !t.active,
     callsPerMonth: paid ? PLANS[sub!.plan as PlanKey].calls : 0,
   };

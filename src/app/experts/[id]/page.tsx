@@ -39,7 +39,7 @@ export default async function PublicExpertPage({ params }: PageProps<"/experts/[
         </p>
         {/* ref credits the signup to this expert */}
         <ButtonLink href={`/start?ref=${e.id}`} size="lg" className="mt-4 w-full">Start free</ButtonLink>
-        <p className="mt-2 text-center text-xs text-ink-3">3 days free. No card.</p>
+        <p className="mt-2 text-center text-xs text-ink-3">7 days free with {first}&apos;s link. No card.</p>
       </section>
       {e.kind === "doctor" && <p className="mt-4 text-xs text-ink-2">Doctors on Ascend give general wellness advice in their licensed country. No diagnosis or prescriptions on calls.</p>}
     </main>

@@ -1,6 +1,6 @@
 import { addDays, localDate } from "./time";
 
-export type ExpertKind = "coach" | "dietitian" | "doctor";
+export type ExpertKind = "coach" | "dietitian" | "doctor" | "creator";
 export type Tier = "new" | "rising" | "top" | "doctor";
 export type ExpertStats = { kind: ExpertKind; calls_done: number; rating_sum: number; rating_count: number };
 
@@ -67,12 +67,12 @@ export function periodStart(currentPeriodEnd: string | null, now = new Date()) {
 
 export type Expert = ExpertStats & {
   id: string; user_id: string | null; name: string; headline: string; bio: string; photo_url: string | null; country: string;
-  languages: string[]; timezone: string; availability: Availability; verified: boolean;
+  languages: string[]; timezone: string; availability: Availability; verified: boolean; handle: string | null;
 };
 
-export const KIND: Record<ExpertKind, string> = { coach: "Coach", dietitian: "Dietitian", doctor: "Doctor" };
+export const KIND: Record<ExpertKind, string> = { coach: "Coach", dietitian: "Dietitian", doctor: "Doctor", creator: "Creator" };
 // A first headline on approval; experts rewrite it in their profile.
-export const HEADLINE: Record<ExpertKind, string> = { coach: "Certified coach", dietitian: "Registered dietitian", doctor: "Doctor (wellness advice)" };
+export const HEADLINE: Record<ExpertKind, string> = { coach: "Certified coach", dietitian: "Registered dietitian", doctor: "Doctor (wellness advice)", creator: "Fitness creator" };
 
 // "Tue, 16 Dec, 6:30 PM" in the viewer's own timezone.
 export const callTime = (iso: string, tz: string) =>

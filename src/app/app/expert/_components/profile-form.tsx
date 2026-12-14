@@ -7,7 +7,7 @@ import { saveExpertProfile } from "../actions";
 
 type Day = (typeof WEEK)[number];
 export type Hours = Record<Day, { from: string; to: string } | null>;
-type Fields = { name: string; headline: string; bio: string; languages: string; timezone: string; hours: Hours };
+type Fields = { name: string; handle: string; headline: string; bio: string; languages: string; timezone: string; hours: Hours };
 
 const DAY: Record<Day, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
 const ENDS = [...HALF_HOURS.slice(1), "24:00"];
@@ -40,6 +40,15 @@ export function ProfileForm({ initial, zones }: { initial: Fields; zones: string
       <label className="block">
         <span className="text-sm font-medium text-ink-2">Name</span>
         <input value={f.name} onChange={(e) => set({ name: e.target.value })} maxLength={60} autoComplete="name" className={`${field} h-12`} />
+      </label>
+      <label className="block">
+        <span className="text-sm font-medium text-ink-2">Your short link (optional)</span>
+        <span className={`${field} flex h-12 items-center focus-within:border-ink`}>
+          <span className="text-ink-3">/c/</span>
+          <input value={f.handle} onChange={(e) => set({ handle: e.target.value.toLowerCase() })} maxLength={30} placeholder="yourname"
+            autoCapitalize="none" autoCorrect="off" spellCheck={false} className="min-w-0 flex-1 bg-transparent outline-none" />
+        </span>
+        <span className="mt-1 block text-xs text-ink-3">For your bio. People who join through it get 7 days free.</span>
       </label>
       <label className="block">
         <span className="text-sm font-medium text-ink-2">Headline</span>

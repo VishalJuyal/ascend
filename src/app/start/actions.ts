@@ -41,12 +41,12 @@ export async function startPlan(raw: unknown, ref?: string): Promise<{ error: st
   redirect("/app/today");
 }
 
-// Someone who signed up through an expert's page becomes that expert's member: they show first on the Experts tab,
-// and the expert earns 20% of their first paid month. Set once, never by the user (profiles.referred_by isn't granted).
+// Someone who signed up through an expert's or creator's page becomes their member: 7 free days instead of 3, that expert
+// shows first on the Experts tab and earns 20% of the first paid month. Set once, never by the user (neither column is granted).
 async function creditExpert(userId: string, ref?: string) {
   const id = z.uuid().safeParse(ref);
   if (!id.success) return;
   const db = admin();
   const { data: e } = await db.from("experts").select("user_id").eq("id", id.data).eq("verified", true).maybeSingle();
-  if (e && e.user_id !== userId) await db.from("profiles").update({ referred_by: id.data }).eq("id", userId).is("referred_by", null);
+  if (e && e.user_id !== userId) await db.from("profiles").update({ referred_by: id.data, trial_days: 7 }).eq("id", userId).is("referred_by", null);
 }

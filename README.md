@@ -72,12 +72,15 @@ a normal supermarket.
 
 ### First 100 paying users
 
-1. **Creator videos on 8x.** "I let AI plan my meals for a week", with a referral link. Creators earn 20% of a
-   referred user's first month, and can join as experts to earn per call.
-2. **Experts bring their clients.** A dietitian with 50 clients moves them onto Coach: we handle booking, billing and
+1. **Creator videos on 8x.** "I let AI plan my meals for a week", with the creator's short link (`/c/<name>`): their
+   followers get 7 days free instead of 3, and the creator earns 20% of each referred user's first month. Creators
+   apply like experts (links instead of certificates) and can take calls too.
+2. **Search:** public plan pages (`/plans/<slug>`) built from real app output, like a vegetarian high-protein day and
+   a home workout week for women, with a sitemap.
+3. **Experts bring their clients.** A dietitian with 50 clients moves them onto Coach: we handle booking, billing and
    the daily plan, and they get paid per call.
-3. **India pricing from day one:** ₹299 a month for Pro, ₹999 for Coach.
-4. **Gyms:** a "3 days free" QR code at the front desk, paid in referrals.
+4. **India pricing from day one:** ₹299 a month for Pro, ₹999 for Coach.
+5. **Gyms:** a "3 days free" QR code at the front desk, paid in referrals.
 
 ## How it's built
 
@@ -123,8 +126,9 @@ All of this has unit tests: `pnpm test`.
 - Experts get their own app under `/app/expert` with no meals or workouts: Calls (join, cancel, mark done to get paid,
   what each member is working on), Grow (their shareable page, sign-ups and paying members it brought, the next pay
   tier) and Profile (bio and weekly hours). Members only see an expert once they've set hours.
-- People who sign up through an expert's page (`/experts/<id>`, then `/start?ref=…`) become that expert's members: they
-  see them first as "Your coach", and the expert earns 20% of their first paid month (written by the Stripe webhook).
+- People who sign up through an expert's page (`/experts/<id>` or their short link `/c/<handle>`, then `/start?ref=…`)
+  become that expert's members: a 7-day trial instead of 3 (`profiles.trial_days`), they see them first as "Your
+  coach", and the expert earns 20% of their first paid month (written by the Stripe webhook).
 - Both sides get a push when a call is booked or cancelled and an hour before it starts.
 
 **Fast, and fine on a bad connection:**

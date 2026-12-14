@@ -1,0 +1,1220 @@
+{
+ "body": {
+  "age": 29,
+  "sex": "female",
+  "activity": "low",
+  "heightCm": 162,
+  "weightKg": 68
+ },
+ "goal": "lose",
+ "targets": {
+  "fat": 46,
+  "kcal": 1520,
+  "carbs": 146,
+  "floored": false,
+  "protein": 131,
+  "maintain": 1906
+ },
+ "day": {
+  "breakfast": 1,
+  "lunch": 5,
+  "snack": 3,
+  "dinner": 0
+ },
+ "library": {
+  "lunch": [
+   {
+    "kcal": 530,
+    "name": "Cottage cheese potato plate",
+    "fat_g": 14,
+    "steps": [
+     "Cut potatoes into chunks and boil in salted water for 12 minutes. Add broccoli for the last 4 minutes.",
+     "Drain well and return to the hot pot for 1 minute to dry out.",
+     "Mash roughly with olive oil, garlic powder, salt and pepper.",
+     "Spoon cold cottage cheese over the hot potatoes and broccoli.",
+     "Season again and serve."
+    ],
+    "carbs_g": 52,
+    "prep_min": 20,
+    "protein_g": 48,
+    "ingredients": [
+     {
+      "qty": "300 g",
+      "item": "potatoes"
+     },
+     {
+      "qty": "250 g",
+      "item": "low-fat cottage cheese (2%)"
+     },
+     {
+      "qty": "200 g",
+      "item": "broccoli"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "garlic powder"
+     },
+     {
+      "qty": "to taste",
+      "item": "salt and black pepper"
+     }
+    ]
+   },
+   {
+    "kcal": 535,
+    "name": "Tofu rice vegetable bowl",
+    "fat_g": 15,
+    "steps": [
+     "Cook brown rice in 150 ml water for about 20 minutes until tender.",
+     "Press tofu, cube it, and fry in oil over high heat until golden on all sides.",
+     "Add sliced carrot and zucchini, stir-fry 5 minutes.",
+     "Pour in soy sauce and rice vinegar, toss for 1 minute.",
+     "Serve the tofu and vegetables over the rice."
+    ],
+    "carbs_g": 54,
+    "prep_min": 25,
+    "protein_g": 47,
+    "ingredients": [
+     {
+      "qty": "250 g",
+      "item": "firm tofu"
+     },
+     {
+      "qty": "70 g",
+      "item": "brown rice (dry)"
+     },
+     {
+      "qty": "100 g",
+      "item": "carrot"
+     },
+     {
+      "qty": "150 g",
+      "item": "zucchini"
+     },
+     {
+      "qty": "2 tbsp",
+      "item": "soy sauce"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "vegetable oil"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "rice vinegar"
+     }
+    ]
+   },
+   {
+    "kcal": 535,
+    "name": "Lentil soup with bread",
+    "fat_g": 12,
+    "steps": [
+     "Chop onion and carrot, soften in olive oil for 5 minutes.",
+     "Add rinsed lentils, tomatoes, spices and 500 ml water.",
+     "Simmer 20 minutes until lentils fall apart.",
+     "Stir in Greek yogurt off the heat.",
+     "Serve with the wholegrain bread on the side."
+    ],
+    "carbs_g": 58,
+    "prep_min": 30,
+    "protein_g": 50,
+    "ingredients": [
+     {
+      "qty": "110 g",
+      "item": "red lentils (dry)"
+     },
+     {
+      "qty": "150 g",
+      "item": "low-fat Greek yogurt"
+     },
+     {
+      "qty": "100 g",
+      "item": "carrot"
+     },
+     {
+      "qty": "80 g",
+      "item": "onion"
+     },
+     {
+      "qty": "200 g",
+      "item": "canned chopped tomatoes"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "60 g",
+      "item": "wholegrain bread"
+     },
+     {
+      "qty": "1 tsp each",
+      "item": "cumin and paprika"
+     }
+    ]
+   },
+   {
+    "kcal": 530,
+    "name": "Chickpea couscous salad",
+    "fat_g": 14,
+    "steps": [
+     "Pour 100 ml boiling water over the couscous, cover and stand 5 minutes, then fluff with a fork.",
+     "Dice cucumber and halve the tomatoes.",
+     "Combine couscous, chickpeas, cucumber and tomatoes.",
+     "Crumble in the feta, add olive oil and lemon juice.",
+     "Toss well and season with salt and pepper."
+    ],
+    "carbs_g": 57,
+    "prep_min": 15,
+    "protein_g": 46,
+    "ingredients": [
+     {
+      "qty": "250 g",
+      "item": "chickpeas (canned, drained)"
+     },
+     {
+      "qty": "70 g",
+      "item": "couscous (dry)"
+     },
+     {
+      "qty": "150 g",
+      "item": "cucumber"
+     },
+     {
+      "qty": "150 g",
+      "item": "cherry tomatoes"
+     },
+     {
+      "qty": "60 g",
+      "item": "feta cheese"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "lemon juice"
+     }
+    ]
+   },
+   {
+    "kcal": 530,
+    "name": "Black bean quinoa bowl",
+    "fat_g": 12,
+    "steps": [
+     "Rinse quinoa and simmer in 150 ml water for 15 minutes.",
+     "Fry diced pepper in olive oil for 5 minutes.",
+     "Add beans, sweetcorn and chili powder, heat through.",
+     "Fold quinoa into the pan and season.",
+     "Top with Greek yogurt before eating."
+    ],
+    "carbs_g": 60,
+    "prep_min": 25,
+    "protein_g": 47,
+    "ingredients": [
+     {
+      "qty": "240 g",
+      "item": "black beans (canned, drained)"
+     },
+     {
+      "qty": "70 g",
+      "item": "quinoa (dry)"
+     },
+     {
+      "qty": "150 g",
+      "item": "bell pepper"
+     },
+     {
+      "qty": "100 g",
+      "item": "frozen sweetcorn"
+     },
+     {
+      "qty": "100 g",
+      "item": "low-fat Greek yogurt"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "chili powder"
+     }
+    ]
+   },
+   {
+    "kcal": 535,
+    "name": "Paneer potato hash",
+    "fat_g": 17,
+    "steps": [
+     "Dice potatoes and boil 8 minutes, then drain.",
+     "Fry onion in oil for 3 minutes, add potatoes and green beans.",
+     "Cook 8 minutes, turning, until edges brown.",
+     "Add cubed paneer and spices, fry 4 minutes more.",
+     "Season and serve hot."
+    ],
+    "carbs_g": 50,
+    "prep_min": 25,
+    "protein_g": 46,
+    "ingredients": [
+     {
+      "qty": "180 g",
+      "item": "paneer"
+     },
+     {
+      "qty": "250 g",
+      "item": "potatoes"
+     },
+     {
+      "qty": "200 g",
+      "item": "green beans"
+     },
+     {
+      "qty": "80 g",
+      "item": "onion"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "vegetable oil"
+     },
+     {
+      "qty": "1 tsp each",
+      "item": "turmeric and black pepper"
+     }
+    ]
+   },
+   {
+    "kcal": 535,
+    "name": "Tempeh sweet potato tray",
+    "fat_g": 16,
+    "steps": [
+     "Heat oven to 200 C. Cube sweet potato and cauliflower, toss with oil and paprika.",
+     "Roast on a tray for 15 minutes.",
+     "Cut tempeh into strips, brush with soy sauce, add to the tray.",
+     "Roast 12 more minutes until tempeh is browned and vegetables tender.",
+     "Serve straight from the tray."
+    ],
+    "carbs_g": 51,
+    "prep_min": 30,
+    "protein_g": 48,
+    "ingredients": [
+     {
+      "qty": "200 g",
+      "item": "tempeh"
+     },
+     {
+      "qty": "250 g",
+      "item": "sweet potato"
+     },
+     {
+      "qty": "200 g",
+      "item": "cauliflower"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "soy sauce"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "smoked paprika"
+     }
+    ]
+   }
+  ],
+  "snack": [
+   {
+    "kcal": 150,
+    "name": "Cottage cheese cucumber salad",
+    "fat_g": 5,
+    "steps": [
+     "Dice the cucumber and halve the tomatoes.",
+     "Chop the onion finely.",
+     "Toss vegetables with olive oil, oregano, salt and pepper.",
+     "Spoon cottage cheese on top and serve."
+    ],
+    "carbs_g": 10,
+    "prep_min": 5,
+    "protein_g": 15,
+    "ingredients": [
+     {
+      "qty": "150 g",
+      "item": "low-fat cottage cheese"
+     },
+     {
+      "qty": "100 g",
+      "item": "cucumber, diced"
+     },
+     {
+      "qty": "60 g",
+      "item": "cherry tomatoes, halved"
+     },
+     {
+      "qty": "15 g",
+      "item": "red onion, finely chopped"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "to taste",
+      "item": "dried oregano, salt, black pepper"
+     }
+    ]
+   },
+   {
+    "kcal": 150,
+    "name": "Hummus vegetable plate",
+    "fat_g": 7,
+    "steps": [
+     "Cut all vegetables into sticks or strips.",
+     "Spoon hummus into a small bowl.",
+     "Dust with paprika.",
+     "Arrange vegetables around the bowl and dip."
+    ],
+    "carbs_g": 14,
+    "prep_min": 5,
+    "protein_g": 13,
+    "ingredients": [
+     {
+      "qty": "60 g",
+      "item": "hummus (chickpea)"
+     },
+     {
+      "qty": "80 g",
+      "item": "carrot sticks"
+     },
+     {
+      "qty": "80 g",
+      "item": "bell pepper strips"
+     },
+     {
+      "qty": "50 g",
+      "item": "celery sticks"
+     },
+     {
+      "qty": "1 pinch",
+      "item": "smoked paprika"
+     }
+    ]
+   },
+   {
+    "kcal": 150,
+    "name": "Whey cocoa shake",
+    "fat_g": 3,
+    "steps": [
+     "Put all ingredients in a blender.",
+     "Blend 30 seconds until smooth.",
+     "Pour into a glass and drink cold."
+    ],
+    "carbs_g": 8,
+    "prep_min": 2,
+    "protein_g": 26,
+    "ingredients": [
+     {
+      "qty": "30 g",
+      "item": "whey protein powder (unflavoured or vanilla)"
+     },
+     {
+      "qty": "1 tsp (3 g)",
+      "item": "unsweetened cocoa powder"
+     },
+     {
+      "qty": "250 ml",
+      "item": "unsweetened almond milk"
+     },
+     {
+      "qty": "4 pieces",
+      "item": "ice cubes"
+     },
+     {
+      "qty": "1 pinch",
+      "item": "ground cinnamon"
+     }
+    ]
+   },
+   {
+    "kcal": 155,
+    "name": "Edamame yogurt dip",
+    "fat_g": 6,
+    "steps": [
+     "Mash edamame with a fork until coarse.",
+     "Stir in yogurt, lemon juice and garlic.",
+     "Add olive oil, salt and pepper.",
+     "Serve with a spoon or as a dip for raw vegetables."
+    ],
+    "carbs_g": 12,
+    "prep_min": 5,
+    "protein_g": 14,
+    "ingredients": [
+     {
+      "qty": "80 g",
+      "item": "shelled edamame, cooked and cooled"
+     },
+     {
+      "qty": "60 g",
+      "item": "plain Greek yogurt"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "lemon juice"
+     },
+     {
+      "qty": "1 small clove",
+      "item": "garlic, minced"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "to taste",
+      "item": "salt and black pepper"
+     }
+    ]
+   },
+   {
+    "kcal": 155,
+    "name": "Ricotta tomato toast",
+    "fat_g": 5,
+    "steps": [
+     "Spread ricotta on the crispbread.",
+     "Top with chopped tomatoes.",
+     "Drizzle with olive oil.",
+     "Season with basil, salt and pepper and eat immediately."
+    ],
+    "carbs_g": 14,
+    "prep_min": 5,
+    "protein_g": 13,
+    "ingredients": [
+     {
+      "qty": "100 g",
+      "item": "part-skim ricotta"
+     },
+     {
+      "qty": "2 pieces (20 g)",
+      "item": "wholegrain crispbread"
+     },
+     {
+      "qty": "80 g",
+      "item": "cherry tomatoes, chopped"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "to taste",
+      "item": "dried basil, salt, black pepper"
+     }
+    ]
+   },
+   {
+    "kcal": 150,
+    "name": "Savoury feta yogurt bowl",
+    "fat_g": 7,
+    "steps": [
+     "Spoon the yogurt into a bowl and smooth the top.",
+     "Scatter the diced cucumber and cherry tomatoes over the yogurt.",
+     "Crumble the feta on top.",
+     "Sprinkle with oregano and drizzle with olive oil."
+    ],
+    "carbs_g": 8,
+    "prep_min": 5,
+    "protein_g": 14,
+    "ingredients": [
+     {
+      "qty": "150 g",
+      "item": "plain Greek yogurt (2% fat)"
+     },
+     {
+      "qty": "25 g",
+      "item": "feta cheese, crumbled"
+     },
+     {
+      "qty": "80 g",
+      "item": "cucumber, diced"
+     },
+     {
+      "qty": "60 g",
+      "item": "cherry tomatoes, halved"
+     },
+     {
+      "qty": "1 pinch",
+      "item": "dried oregano"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "olive oil"
+     }
+    ]
+   }
+  ],
+  "dinner": [
+   {
+    "kcal": 460,
+    "name": "Tofu vegetable stir-fry",
+    "fat_g": 14,
+    "steps": [
+     "Press tofu 10 minutes, then cube.",
+     "Heat sesame oil in a wok; stir-fry tofu 5 minutes until golden. Set aside.",
+     "Add garlic, ginger, and all vegetables; stir-fry 5 minutes.",
+     "Return tofu, add soy sauce and sesame seeds; toss 1 minute.",
+     "Serve over warm brown rice."
+    ],
+    "carbs_g": 34,
+    "prep_min": 20,
+    "protein_g": 39,
+    "ingredients": [
+     {
+      "qty": "200 g",
+      "item": "firm tofu (pressed)"
+     },
+     {
+      "qty": "150 g",
+      "item": "broccoli florets"
+     },
+     {
+      "qty": "1 piece (80 g)",
+      "item": "carrot, sliced"
+     },
+     {
+      "qty": "1 piece (120 g)",
+      "item": "red bell pepper, sliced"
+     },
+     {
+      "qty": "2 tbsp (30 ml)",
+      "item": "low-sodium soy sauce"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "toasted sesame oil"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "grated fresh ginger"
+     },
+     {
+      "qty": "2 cloves",
+      "item": "garlic, minced"
+     },
+     {
+      "qty": "100 g",
+      "item": "cooked brown rice"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "sesame seeds"
+     }
+    ]
+   },
+   {
+    "kcal": 460,
+    "name": "Red lentil soup",
+    "fat_g": 13,
+    "steps": [
+     "Sauté onion and carrot in olive oil 3 minutes.",
+     "Add cumin, paprika, lentils, tomatoes, and broth; simmer 15 minutes.",
+     "Add zucchini; cook 5 minutes more.",
+     "Stir in spinach until wilted. Season and serve."
+    ],
+    "carbs_g": 41,
+    "prep_min": 25,
+    "protein_g": 39,
+    "ingredients": [
+     {
+      "qty": "80 g",
+      "item": "red lentils"
+     },
+     {
+      "qty": "400 ml",
+      "item": "low-sodium vegetable broth"
+     },
+     {
+      "qty": "200 g",
+      "item": "canned chopped tomatoes"
+     },
+     {
+      "qty": "1 piece (70 g)",
+      "item": "onion, diced"
+     },
+     {
+      "qty": "1 piece (80 g)",
+      "item": "carrot, diced"
+     },
+     {
+      "qty": "1 piece (150 g)",
+      "item": "zucchini, diced"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "ground cumin"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "smoked paprika"
+     },
+     {
+      "qty": "60 g",
+      "item": "spinach"
+     }
+    ]
+   },
+   {
+    "kcal": 465,
+    "name": "Chickpea feta salad",
+    "fat_g": 16,
+    "steps": [
+     "Combine chickpeas, cucumber, tomatoes, onion, and quinoa in a bowl.",
+     "Whisk olive oil, lemon juice, and oregano.",
+     "Toss dressing with salad.",
+     "Top with feta and serve."
+    ],
+    "carbs_g": 36,
+    "prep_min": 12,
+    "protein_g": 40,
+    "ingredients": [
+     {
+      "qty": "200 g",
+      "item": "canned chickpeas, drained"
+     },
+     {
+      "qty": "150 g",
+      "item": "cucumber, chopped"
+     },
+     {
+      "qty": "150 g",
+      "item": "cherry tomatoes, halved"
+     },
+     {
+      "qty": "40 g",
+      "item": "red onion, sliced"
+     },
+     {
+      "qty": "60 g",
+      "item": "feta cheese, crumbled"
+     },
+     {
+      "qty": "1 tbsp (15 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "2 tbsp (30 ml)",
+      "item": "lemon juice"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "dried oregano"
+     },
+     {
+      "qty": "80 g",
+      "item": "cooked quinoa"
+     }
+    ]
+   },
+   {
+    "kcal": 465,
+    "name": "Halloumi sheet-pan dinner",
+    "fat_g": 15,
+    "steps": [
+     "Preheat oven to 200°C. Toss vegetables with oil, thyme, and vinegar on a sheet pan.",
+     "Roast 15 minutes.",
+     "Add halloumi and white beans; roast 10 minutes more.",
+     "Serve hot."
+    ],
+    "carbs_g": 33,
+    "prep_min": 30,
+    "protein_g": 39,
+    "ingredients": [
+     {
+      "qty": "100 g",
+      "item": "halloumi, sliced"
+     },
+     {
+      "qty": "150 g",
+      "item": "zucchini, sliced"
+     },
+     {
+      "qty": "150 g",
+      "item": "eggplant, cubed"
+     },
+     {
+      "qty": "120 g",
+      "item": "red bell pepper, chunks"
+     },
+     {
+      "qty": "100 g",
+      "item": "cherry tomatoes"
+     },
+     {
+      "qty": "1 tbsp (15 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "dried thyme"
+     },
+     {
+      "qty": "1 tbsp (15 ml)",
+      "item": "balsamic vinegar"
+     },
+     {
+      "qty": "100 g",
+      "item": "cooked white beans"
+     }
+    ]
+   },
+   {
+    "kcal": 460,
+    "name": "Tempeh green bean stir-fry",
+    "fat_g": 14,
+    "steps": [
+     "Heat sesame oil; stir-fry tempeh 5 minutes until browned.",
+     "Add garlic, green beans, mushrooms, and bok choy; stir-fry 5 minutes.",
+     "Add soy sauce and vinegar; toss 1 minute.",
+     "Serve over soba noodles."
+    ],
+    "carbs_g": 38,
+    "prep_min": 18,
+    "protein_g": 40,
+    "ingredients": [
+     {
+      "qty": "150 g",
+      "item": "tempeh, cubed"
+     },
+     {
+      "qty": "150 g",
+      "item": "green beans, trimmed"
+     },
+     {
+      "qty": "100 g",
+      "item": "mushrooms, sliced"
+     },
+     {
+      "qty": "100 g",
+      "item": "bok choy, chopped"
+     },
+     {
+      "qty": "2 tbsp (30 ml)",
+      "item": "low-sodium soy sauce"
+     },
+     {
+      "qty": "1 tbsp (15 ml)",
+      "item": "rice vinegar"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "sesame oil"
+     },
+     {
+      "qty": "2 cloves",
+      "item": "garlic, minced"
+     },
+     {
+      "qty": "80 g",
+      "item": "cooked soba noodles"
+     }
+    ]
+   },
+   {
+    "kcal": 460,
+    "name": "Stuffed portobello mushrooms",
+    "fat_g": 17,
+    "steps": [
+     "Preheat oven to 190°C. Brush mushrooms with oil.",
+     "Mix ricotta, spinach, garlic, and basil; stuff into mushrooms.",
+     "Top with mozzarella; bake 15 minutes.",
+     "Serve with side salad."
+    ],
+    "carbs_g": 32,
+    "prep_min": 25,
+    "protein_g": 39,
+    "ingredients": [
+     {
+      "qty": "2 pieces (200 g)",
+      "item": "large portobello mushrooms"
+     },
+     {
+      "qty": "100 g",
+      "item": "ricotta cheese"
+     },
+     {
+      "qty": "80 g",
+      "item": "spinach, wilted"
+     },
+     {
+      "qty": "40 g",
+      "item": "grated mozzarella"
+     },
+     {
+      "qty": "1 tsp (5 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 clove",
+      "item": "garlic, minced"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "dried basil"
+     },
+     {
+      "qty": "100 g",
+      "item": "side salad (mixed greens + lemon)"
+     }
+    ]
+   },
+   {
+    "kcal": 465,
+    "name": "Curried tofu sheet-pan",
+    "fat_g": 14,
+    "steps": [
+     "Preheat oven to 200°C. Toss tofu, cauliflower, tomatoes, onion, and chickpeas with oil and curry powder.",
+     "Spread on sheet pan; roast 20 minutes.",
+     "Drizzle with lemon juice and sprinkle parsley.",
+     "Serve warm."
+    ],
+    "carbs_g": 35,
+    "prep_min": 30,
+    "protein_g": 41,
+    "ingredients": [
+     {
+      "qty": "150 g",
+      "item": "extra-firm tofu, cubed"
+     },
+     {
+      "qty": "150 g",
+      "item": "cauliflower florets"
+     },
+     {
+      "qty": "100 g",
+      "item": "cherry tomatoes"
+     },
+     {
+      "qty": "50 g",
+      "item": "red onion, wedges"
+     },
+     {
+      "qty": "1 tbsp (15 ml)",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "curry powder"
+     },
+     {
+      "qty": "100 g",
+      "item": "canned chickpeas, drained"
+     },
+     {
+      "qty": "1 tbsp (15 ml)",
+      "item": "lemon juice"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "fresh parsley, chopped"
+     }
+    ]
+   }
+  ],
+  "breakfast": [
+   {
+    "kcal": 385,
+    "name": "Cottage cheese veggie scramble",
+    "fat_g": 18,
+    "steps": [
+     "Dice the bell pepper and roughly chop the spinach.",
+     "Heat the olive oil in a pan and soften the pepper for 3 minutes.",
+     "Add spinach and cook until wilted, about 1 minute.",
+     "Stir in the cottage cheese and cook 2 minutes until warm, season well.",
+     "Serve with the toast on the side."
+    ],
+    "carbs_g": 18,
+    "prep_min": 10,
+    "protein_g": 35,
+    "ingredients": [
+     {
+      "qty": "200 g",
+      "item": "cottage cheese (low-fat)"
+     },
+     {
+      "qty": "80 g",
+      "item": "bell pepper"
+     },
+     {
+      "qty": "60 g",
+      "item": "spinach"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1 slice (35 g)",
+      "item": "wholegrain toast"
+     },
+     {
+      "qty": "to taste",
+      "item": "salt and pepper"
+     }
+    ]
+   },
+   {
+    "kcal": 390,
+    "name": "Greek yogurt berry bowl",
+    "fat_g": 12,
+    "steps": [
+     "Thaw the berries briefly in the microwave or overnight in the fridge.",
+     "Spoon the yogurt into a bowl.",
+     "Top with berries, oats and chia seeds.",
+     "Drizzle with honey and stir before eating."
+    ],
+    "carbs_g": 34,
+    "prep_min": 5,
+    "protein_g": 34,
+    "ingredients": [
+     {
+      "qty": "250 g",
+      "item": "Greek yogurt (0% fat)"
+     },
+     {
+      "qty": "100 g",
+      "item": "mixed berries (frozen)"
+     },
+     {
+      "qty": "30 g",
+      "item": "rolled oats"
+     },
+     {
+      "qty": "1 tbsp",
+      "item": "chia seeds"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "honey"
+     }
+    ]
+   },
+   {
+    "kcal": 395,
+    "name": "Overnight oats with protein",
+    "fat_g": 10,
+    "steps": [
+     "Mix oats, milk, protein powder and cinnamon in a jar.",
+     "Stir in the grated carrot and raisins.",
+     "Cover and refrigerate overnight, at least 6 hours.",
+     "Stir well and add a splash of milk if too thick."
+    ],
+    "carbs_g": 45,
+    "prep_min": 5,
+    "protein_g": 33,
+    "ingredients": [
+     {
+      "qty": "50 g",
+      "item": "rolled oats"
+     },
+     {
+      "qty": "150 ml",
+      "item": "milk (semi-skimmed)"
+     },
+     {
+      "qty": "25 g",
+      "item": "whey protein powder"
+     },
+     {
+      "qty": "60 g",
+      "item": "grated carrot"
+     },
+     {
+      "qty": "1/2 tsp",
+      "item": "ground cinnamon"
+     },
+     {
+      "qty": "10 g",
+      "item": "raisins"
+     }
+    ]
+   },
+   {
+    "kcal": 385,
+    "name": "Banana protein smoothie",
+    "fat_g": 9,
+    "steps": [
+     "Peel the banana and break into chunks.",
+     "Add all ingredients to a blender.",
+     "Blend 45 seconds until smooth.",
+     "Pour into a glass and drink immediately."
+    ],
+    "carbs_g": 44,
+    "prep_min": 5,
+    "protein_g": 36,
+    "ingredients": [
+     {
+      "qty": "1 medium (120 g)",
+      "item": "banana"
+     },
+     {
+      "qty": "250 ml",
+      "item": "milk (semi-skimmed)"
+     },
+     {
+      "qty": "30 g",
+      "item": "whey protein powder"
+     },
+     {
+      "qty": "50 g",
+      "item": "spinach"
+     },
+     {
+      "qty": "20 g",
+      "item": "rolled oats"
+     },
+     {
+      "qty": "4",
+      "item": "ice cubes"
+     }
+    ]
+   },
+   {
+    "kcal": 390,
+    "name": "Oat cottage cheese pancakes",
+    "fat_g": 13,
+    "steps": [
+     "Blend oats, cottage cheese, milk, flour and baking powder into a batter.",
+     "Rest the batter 5 minutes.",
+     "Heat the oil in a nonstick pan over medium heat.",
+     "Cook 3 small pancakes, 2 minutes per side.",
+     "Serve topped with blueberries."
+    ],
+    "carbs_g": 36,
+    "prep_min": 15,
+    "protein_g": 35,
+    "ingredients": [
+     {
+      "qty": "40 g",
+      "item": "rolled oats"
+     },
+     {
+      "qty": "180 g",
+      "item": "cottage cheese (low-fat)"
+     },
+     {
+      "qty": "60 ml",
+      "item": "milk (semi-skimmed)"
+     },
+     {
+      "qty": "20 g",
+      "item": "whole wheat flour"
+     },
+     {
+      "qty": "1/2 tsp",
+      "item": "baking powder"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "60 g",
+      "item": "blueberries"
+     }
+    ]
+   },
+   {
+    "kcal": 380,
+    "name": "Avocado cottage cheese toast",
+    "fat_g": 17,
+    "steps": [
+     "Toast the bread until crisp.",
+     "Mash avocado with lemon juice and spread on the toast.",
+     "Spoon cottage cheese over the top.",
+     "Halve the tomatoes and scatter over with chili flakes."
+    ],
+    "carbs_g": 28,
+    "prep_min": 8,
+    "protein_g": 34,
+    "ingredients": [
+     {
+      "qty": "2 slices (70 g)",
+      "item": "wholegrain bread"
+     },
+     {
+      "qty": "150 g",
+      "item": "cottage cheese (low-fat)"
+     },
+     {
+      "qty": "50 g",
+      "item": "avocado"
+     },
+     {
+      "qty": "80 g",
+      "item": "cherry tomatoes"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "lemon juice"
+     },
+     {
+      "qty": "1 pinch",
+      "item": "chili flakes"
+     }
+    ]
+   },
+   {
+    "kcal": 385,
+    "name": "Tofu veggie scramble",
+    "fat_g": 19,
+    "steps": [
+     "Drain and crumble the tofu. Slice mushrooms and dice tomato.",
+     "Heat oil in a pan and cook mushrooms 3 minutes.",
+     "Add tofu and turmeric, cook 4 minutes, breaking it up.",
+     "Add tomato and cook 2 minutes more, season.",
+     "Serve with the toast."
+    ],
+    "carbs_g": 20,
+    "prep_min": 12,
+    "protein_g": 34,
+    "ingredients": [
+     {
+      "qty": "200 g",
+      "item": "firm tofu"
+     },
+     {
+      "qty": "100 g",
+      "item": "mushrooms"
+     },
+     {
+      "qty": "80 g",
+      "item": "tomato"
+     },
+     {
+      "qty": "1 tsp",
+      "item": "olive oil"
+     },
+     {
+      "qty": "1/4 tsp",
+      "item": "turmeric"
+     },
+     {
+      "qty": "1 slice (35 g)",
+      "item": "wholegrain toast"
+     }
+    ]
+   }
+  ]
+ }
+}

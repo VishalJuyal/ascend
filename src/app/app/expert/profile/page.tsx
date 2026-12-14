@@ -23,7 +23,7 @@ export default async function ExpertProfilePage() {
       {hasPlan && <PlanSwitch />}
       <header className="flex items-start justify-between gap-3">
         <h1 className="text-[30px] leading-tight">Profile</h1>
-        <ButtonLink href={`/experts/${expert.id}`} variant="ghost">See my page</ButtonLink>
+        <ButtonLink href={expert.handle ? `/c/${expert.handle}` : `/experts/${expert.id}`} variant="ghost">See my page</ButtonLink>
       </header>
 
       <section className="rounded-3xl border border-line p-5">
@@ -32,7 +32,7 @@ export default async function ExpertProfilePage() {
       </section>
 
       <ProfileForm zones={zones} initial={{
-        name: expert.name, headline: expert.headline, bio: expert.bio, languages: expert.languages.join(", "), timezone: expert.timezone, hours,
+        name: expert.name, handle: expert.handle ?? "", headline: expert.headline, bio: expert.bio, languages: expert.languages.join(", "), timezone: expert.timezone, hours,
       }} />
 
       <section className="space-y-3 px-1">

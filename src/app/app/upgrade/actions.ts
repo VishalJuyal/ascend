@@ -15,10 +15,10 @@ export async function startCheckout(plan: string) {
   if (user.is_anonymous) redirect("/app/upgrade");
   const [{ data: sub }, { data: profile }] = await Promise.all([
     supabase.from("subscriptions").select("plan, status, current_period_end, stripe_customer_id").maybeSingle(),
-    supabase.from("profiles").select("trial_started_at").single(),
+    supabase.from("profiles").select("trial_started_at, trial_days").single(),
   ]);
   // Already paying: plan changes happen in the billing portal, so nobody ends up with two subscriptions.
-  if (profile && access(profile.trial_started_at, sub as Sub).paid) return openPortal();
+  if (profile && access(profile, sub as Sub).paid) return openPortal();
 
   const s = stripe();
   const price = (await s.prices.list({ lookup_keys: [plan], limit: 1 })).data[0];
