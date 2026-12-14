@@ -25,15 +25,17 @@ a normal supermarket.
 ### The first minute
 
 1. Landing page, then **Build my plan**: a sign-up screen where Google fills in your name, email and photo (all
-   editable), or **Try 3 days without an account**. Then 2 short screens: goal and body, then food, allergies and gym
-   days a week. The calorie and protein targets update as you type.
+   editable), or **Try 3 days without an account**. Then 2 short screens: goal and body, then food, allergies, gym or
+   home, and workouts a week. The calorie and protein targets update as you type. Inside Instagram, Facebook or
+   TikTok, where Google refuses sign-in, it says to open the browser and puts the guest start first.
 2. About 8 seconds later: today's 4 meals with recipes, a 30-day schedule, and today's workout on the same screen. No
    card. A guest trial runs on an anonymous account, and Google can save it later.
 3. Tick meals as you eat, swap a dish you don't fancy, turn on reminders (1 hour before each meal and 30 minutes
    before each workout, in your time zone). They're browser notifications; Safari on iPhone only allows those for
    Home Screen apps, so the card stays hidden there.
-4. **Train** has the week's gym plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise.
-   Women get their own weeks, with more glute and leg work, and every video in them shows a woman. Under the day's
+4. **Train** has the week's plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise, at
+   the gym or at home with no equipment (a switch at the top). Women get their own weeks, with more glute and leg
+   work, and every video in them shows a woman. Under the day's
    workout is the form check: pick one of its exercises and upload a video of a set. The phone counts the reps and
    sends up to 6 still frames (never the video, and they aren't kept) to an AI coach, which scores the form and says what to
    fix, 5 checks a day. Or test squats live: pose detection scores them on the phone.
@@ -72,15 +74,20 @@ pg_cron), Stripe, OpenRouter (DeepSeek V4.1 Flash, falling back to Claude Haiku 
 
 **The AI writes dishes; code owns every number and every safety rule:**
 
-- Calories (Mifflin-St Jeor), protein per kilo, and calorie floors are computed in `src/lib/numbers.ts`.
+- Calories (Mifflin-St Jeor), protein per kilo, and calorie floors are computed in `src/lib/numbers.ts`. Someone
+  underweight never gets a calorie cut: onboarding only offers Build muscle, and the server checks it.
+- A dish's calories and protein are added up in code from each ingredient's own numbers, so they're never written to
+  match the target. A dish far off its meal's target is asked for again (`src/lib/plan.ts`).
 - Every ingredient is checked against the user's allergies and diet in `src/lib/food-rules.ts`. A dish that fails is
-  replaced before anyone sees it.
+  replaced before anyone sees it. Ascend AI's replies go through the same check: a reply that names a food they
+  can't eat is rewritten, and gets a warning if it still does.
 - The 30-day schedule never repeats a dish within 3 days (`src/lib/schedule.ts`). Swaps follow the same rule.
 - Reminders handle time zones and daylight saving (`src/lib/time.ts`). A database cron job calls the app every 5 minutes.
 - Expert tiers, ratings (a Bayesian average, so 3 five-star reviews can't beat a long record), slot times, credits and
   payouts live in `src/lib/experts.ts`. Booking is one locked database function, so 2 taps can't double-book a slot.
 - Users can't give themselves a role, a longer trial or a subscription: column grants and row-level security stop it,
-  and only the Stripe webhook writes subscriptions.
+  and only the Stripe webhook writes subscriptions. A guest saves the account with Google before paying, so a new
+  phone can't lose what they paid for.
 
 **Ascend AI** gets a short picture of the member with every message, a few hundred tokens: body, targets, food rules,
 today's meals and workout, and the last 14 days of their track record. `track_records` is a view over ticked meals (one

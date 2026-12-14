@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { Paywall } from "@/components/paywall";
 import { Reminders } from "@/components/reminders";
 import { Today } from "@/components/today";
@@ -6,12 +5,13 @@ import { appData } from "@/lib/app-data";
 import { SLOTS } from "@/lib/numbers";
 import { trialStats } from "@/lib/progress";
 import { weekPlan } from "@/lib/workouts";
+import { paywallProps } from "../upgrade/paywall-props";
 import { NewMonth } from "./_components/new-month";
 import { Refresh } from "./_components/refresh";
 import { swapMeal, toggleMeal } from "./actions";
 
 export default async function TodayPage({ searchParams }: PageProps<"/app/today">) {
-  const { profile, plan, eaten, today, access } = await appData();
+  const { user, profile, plan, eaten, today, access } = await appData();
   const upgraded = (await searchParams).upgraded === "1";
 
   const waiting = upgraded && !access.paid && (
@@ -20,11 +20,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
     </p>
   );
   if (access.locked) {
-    const currency = (await headers()).get("x-vercel-ip-country") === "IN" ? "inr" : "usd";
     return (
       <>
         {waiting}
-        <Paywall currency={currency} trialOver stats={trialStats(plan, eaten)} />
+        <Paywall {...await paywallProps(user)} trialOver stats={trialStats(plan, eaten)} />
       </>
     );
   }
@@ -38,7 +37,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
         </p>
       )}
       <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten}
-        workouts={weekPlan(profile.workout_days, profile.goal, profile.sex)} workoutTime={profile.workout_time}
+        workouts={weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)} workoutTime={profile.workout_time}
         trialLeft={access.paid ? null : access.trialDaysLeft} actions={{ toggleMeal, swapMeal }} />
       <div className="mt-5"><Reminders /></div>
     </>

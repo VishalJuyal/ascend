@@ -5,11 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { CountUp } from "@/components/count-up";
+import { OpenInBrowser } from "@/components/open-in-browser";
 import { Button, Mark } from "@/components/ui";
 import { FACTS } from "@/lib/facts";
 import { ALLERGIES, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
-import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, type Activity, type Goal, type Sex } from "@/lib/numbers";
-import { WORKOUT_DAYS } from "@/lib/workouts";
+import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, underweight, type Activity, type Goal, type Sex } from "@/lib/numbers";
+import { WORKOUT_DAYS, type Place } from "@/lib/workouts";
 import { continueWithGoogle } from "@/app/auth/actions";
 import { startPlan } from "./actions";
 import { whoosh } from "./whoosh";
@@ -36,16 +37,16 @@ const within = (n: number, lo: number, hi: number) => n >= lo && n <= hi;
 
 export type Initial = {
   goal: Goal; sex: Sex; age: number; heightCm: number; weightKg: number; activity: Activity; diet: Diet; allergies: Allergy[];
-  workoutDays: number;
+  workoutDays: number; workoutPlace: Place;
 };
 
 type Props = {
   defaultUnits: "metric" | "us"; initial?: Initial; edit?: boolean; signedIn?: boolean;
-  name?: string; email?: string; photo?: string; authError?: boolean; refId?: string;
+  name?: string; email?: string; photo?: string; authError?: boolean; refId?: string; inApp?: boolean;
 };
 
 // Step 0 is sign-up (Google fills the form), then 1 = goal and body, 2 = food. Editing skips sign-up.
-export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError, refId }: Props) {
+export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email, photo, authError, refId, inApp }: Props) {
   const [step, setStep] = useState<0 | 1 | 2>(edit ? 1 : 0);
   const [back, setBack] = useState(false);
   const [fullName, setFullName] = useState(name ?? "");
@@ -65,6 +66,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
   const [diet, setDiet] = useState<Diet>(initial?.diet ?? "nonveg");
   const [allergies, setAllergies] = useState<Allergy[]>(initial?.allergies ?? []);
   const [workoutDays, setWorkoutDays] = useState(initial?.workoutDays ?? 5);
+  const [workoutPlace, setWorkoutPlace] = useState<Place | null>(initial?.workoutPlace ?? null); // asked, never assumed
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -78,7 +80,9 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
   };
   const bodyReady = sex && ok.age && ok.height && ok.weight;
   const body = bodyReady ? { sex, age: ageN, heightCm, weightKg, activity } : null;
-  const t = body && goal ? targets(body, goal) : null;
+  // Underweight: no calorie cut, so Build muscle is the only goal on offer (the server checks it too).
+  const under = !!body && underweight(heightCm, weightKg);
+  const t = body && goal && !(under && goal !== "gain") ? targets(body, goal) : null;
   const b = body ? bmi(heightCm, weightKg) : null;
 
   // Each step slides in from the side it comes from, with a whoosh.
@@ -93,7 +97,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
     setError("");
     startTransition(async () => {
       const res = await startPlan({
-        name: fullName, goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, workoutDays,
+        name: fullName, goal, sex, age: ageN, heightCm, weightKg, activity, diet, allergies, workoutDays, workoutPlace,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       }, refId);
       if (res?.error) setError(res.error);
@@ -147,14 +151,20 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               <h1 className="mt-8 text-[32px] leading-tight">Create your account</h1>
               <p className="mt-2 text-ink-2">Your plan stays saved and opens on any device.</p>
               {authError && <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>}
-              <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)} className="mt-8">
-                <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
-              </form>
-              <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>
+              {inApp ? (
+                <OpenInBrowser then="sign in with Google there" className="mt-8" />
+              ) : (
+                <>
+                  <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)} className="mt-8">
+                    <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
+                  </form>
+                  <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>
+                </>
+              )}
               <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
                 <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
               </div>
-              <Button size="lg" variant="ghost" className="w-full" onClick={() => go(1)}>Try 3 days without an account</Button>
+              <Button size="lg" variant={inApp ? "ink" : "ghost"} className="w-full" onClick={() => go(1)}>Try 3 days without an account</Button>
               <p className="mt-2 text-center text-xs text-ink-3">No card. You can save it with Google later.</p>
             </>
           )
@@ -168,8 +178,8 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
             <fieldset className="mt-6 space-y-3">
               <legend className="sr-only">Goal</legend>
               {GOALS.map(({ id, title, line, Icon }) => (
-                <label key={id} className="group block cursor-pointer">
-                  <input type="radio" name="goal" checked={goal === id} onChange={() => setGoal(id)} className="sr-only" />
+                <label key={id} className="group block cursor-pointer has-disabled:cursor-not-allowed has-disabled:opacity-40">
+                  <input type="radio" name="goal" checked={goal === id} disabled={under && id !== "gain"} onChange={() => setGoal(id)} className="sr-only" />
                   <span className="flex items-center gap-4 rounded-2xl border-2 border-line p-4 transition group-has-checked:border-ink group-has-focus-visible:outline-2 group-has-focus-visible:outline-offset-2 group-has-focus-visible:outline-ink active:scale-[0.99]">
                     <span className="grid size-11 place-items-center rounded-xl bg-mist transition group-has-checked:bg-volt">
                       <Icon size={24} weight={goal === id ? "fill" : "regular"} />
@@ -209,6 +219,12 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               )}
             </div>
 
+            {under && (
+              <p role="note" className="mt-6 rounded-2xl bg-mist px-4 py-3 text-sm text-ink-2">
+                Your BMI is {b}, under the healthy range, so we won&apos;t plan a calorie cut. <strong className="text-ink">Build muscle</strong> is
+                the healthy goal for you: enough food to get stronger.
+              </p>
+            )}
             {t && b && (
               <section aria-live="polite" className="mt-6 rounded-3xl bg-ink p-5 text-paper">
                 <p className="text-sm text-paper/60">Your daily target</p>
@@ -229,7 +245,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
 
             <Footer>
               <Button size="lg" className="w-full" disabled={!t} onClick={() => go(2)}>
-                {t ? "Next: your food" : goal ? "Add your details" : "Pick a goal"}
+                {t ? "Next: your food" : under && goal ? "Pick Build muscle" : goal ? "Add your details" : "Pick a goal"}
               </Button>
             </Footer>
           </>
@@ -257,7 +273,12 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
             </div>
             <div className="mt-7">
-              <Segmented legend="Gym workouts a week" name="workoutDays" value={String(workoutDays)} onChange={(v) => setWorkoutDays(Number(v))}
+              <Segmented legend="Where do you work out?" name="workoutPlace" value={workoutPlace} onChange={setWorkoutPlace}
+                options={[{ id: "gym", label: "At the gym" }, { id: "home", label: "At home" }]} />
+              {workoutPlace === "home" && <p className="mt-2 text-sm text-ink-3">No equipment needed: your body and a few things at home, like a chair and a towel.</p>}
+            </div>
+            <div className="mt-7">
+              <Segmented legend="Workouts a week" name="workoutDays" value={String(workoutDays)} onChange={(v) => setWorkoutDays(Number(v))}
                 options={WORKOUT_DAYS.map((d) => ({ id: String(d), label: String(d) }))} />
             </div>
 
@@ -270,7 +291,9 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
 
             <Footer>
               {error && <p role="alert" className="mb-3 text-center text-sm text-alert">{error}</p>}
-              <Button size="lg" className="w-full" disabled={!t} onClick={submit}>{edit ? "Save and rebuild my plan" : "Build my plan"}</Button>
+              <Button size="lg" className="w-full" disabled={!t || !workoutPlace} onClick={submit}>
+                {!workoutPlace ? "Pick gym or home" : edit ? "Save and rebuild my plan" : "Build my plan"}
+              </Button>
               <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : "3 days free · no card · 18+"}</p>
             </Footer>
           </>

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Profile } from "@/lib/profile";
+import { isInAppBrowser } from "@/lib/site";
 import { currentUser } from "@/lib/supabase/server";
 import { Onboarding, type Initial } from "./onboarding";
 
@@ -23,15 +24,16 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
       supabase.from("month_plans").select("id", { count: "exact", head: true }),
     ]);
     if (count && !edit) redirect(ref ? `/app/experts/${ref}` : "/app/today");
-    if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies, workoutDays: p.workout_days };
+    if (p) initial = { goal: p.goal, sex: p.sex, age: p.age, heightCm: Number(p.height_cm), weightKg: Number(p.weight_kg), activity: p.activity, diet: p.diet, allergies: p.allergies, workoutDays: p.workout_days, workoutPlace: p.workout_place };
     if (p?.name) name = p.name;
   }
   // Vercel's country header; metric everywhere else (many non-US browsers say en-US).
-  const us = !initial && (await headers()).get("x-vercel-ip-country") === "US";
+  const h = await headers();
+  const us = !initial && h.get("x-vercel-ip-country") === "US";
   const signedIn = !!user && !user.is_anonymous;
   return (
     <Onboarding defaultUnits={us ? "us" : "metric"} initial={initial} edit={edit && !!initial} name={name}
       signedIn={signedIn} email={signedIn ? user.email : undefined} photo={user?.user_metadata?.avatar_url}
-      authError={!!params.auth_error} refId={edit ? undefined : ref} />
+      authError={!!params.auth_error} refId={edit ? undefined : ref} inApp={isInAppBrowser(h.get("user-agent"))} />
   );
 }

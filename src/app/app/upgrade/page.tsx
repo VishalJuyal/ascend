@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { Paywall } from "@/components/paywall";
 import { Button } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { PLANS } from "@/lib/plans";
 import { trialStats } from "@/lib/progress";
 import { openPortal } from "./actions";
+import { paywallProps } from "./paywall-props";
 
 export const metadata: Metadata = { title: "Plans" };
 
-export default async function UpgradePage() {
-  const { access, plan, eaten, sub } = await appData();
+export default async function UpgradePage({ searchParams }: PageProps<"/app/upgrade">) {
+  const [{ user, access, plan, eaten, sub }, { auth_error }] = await Promise.all([appData(), searchParams]);
   if (access.paid) {
     return (
       <div className="stagger">
@@ -26,6 +26,5 @@ export default async function UpgradePage() {
       </div>
     );
   }
-  const currency = (await headers()).get("x-vercel-ip-country") === "IN" ? "inr" : "usd";
-  return <Paywall currency={currency} trialOver={access.locked} stats={access.locked ? trialStats(plan, eaten) : undefined} />;
+  return <Paywall {...await paywallProps(user, auth_error)} trialOver={access.locked} stats={access.locked ? trialStats(plan, eaten) : undefined} />;
 }

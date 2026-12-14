@@ -29,7 +29,7 @@ export function BasicsForm({ name, times, workoutDays, workoutTime }: { name: st
         </div>
       </fieldset>
       <fieldset>
-        <legend className="text-sm font-medium text-ink-2">Gym workouts (reminder comes 30 min before)</legend>
+        <legend className="text-sm font-medium text-ink-2">Workouts (reminder comes 30 min before)</legend>
         <div className="mt-1.5 grid grid-cols-2 gap-3">
           <label className="flex h-12 items-center justify-between rounded-xl border border-line px-3.5 focus-within:border-ink">
             <span className="text-sm text-ink-2">Days a week</span>

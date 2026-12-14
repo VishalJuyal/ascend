@@ -19,7 +19,8 @@ export const appData = cache(async () => {
   if (!user) redirect("/start");
   const rows = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
-    supabase.from("month_plans").select("*").order("starts_on", { ascending: false }).limit(1).maybeSingle<MonthPlan>(),
+    // newest first: rebuilding on the day a plan started makes a second plan with the same starts_on
+    supabase.from("month_plans").select("*").order("starts_on", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle<MonthPlan>(),
     supabase.from("subscriptions").select("plan, status, current_period_end, stripe_customer_id").maybeSingle(),
   ]);
   failed(rows.find((r) => r.error)?.error);

@@ -1,9 +1,11 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { askJson, VISION_MODELS } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
-import { canCheck, EXERCISES } from "@/lib/workouts";
+import { currentUser } from "@/lib/supabase/server";
+import { canCheck, EXERCISES, PLACES } from "@/lib/workouts";
 
 const DAILY_LIMIT = 5; // checks in 24 hours: each one sends a few images to the AI
 const Input = z.object({
@@ -34,7 +36,7 @@ export async function checkForm(raw: z.input<typeof Input>): Promise<FormVerdict
 
   const { exercise, reps, seconds, frames } = input.data;
   const e = EXERCISES[exercise as keyof typeof EXERCISES];
-  const prompt = `You are an experienced strength coach. A gym member filmed one set of ${e.name} (it works the ${e.muscles.join(", ").toLowerCase()}) and wants to know if their form is right.
+  const prompt = `You are an experienced strength coach. A member filmed one set of ${e.name} (it works the ${e.muscles.join(", ").toLowerCase()}) and wants to know if their form is right.
 The ${frames.length} images are still frames from that video, in time order, each cropped around the person${reps ? `: the start and the far end of a few of the ${reps} reps the app counted` : ""}. The set took about ${Math.round(seconds)} seconds.
 Judge only what the frames show. Talk to them as "you", kindly, in plain everyday English: short sentences, no jargon, no em dashes.
 - visible: false only if no frame shows the moving parts of the body, or the person clearly does a different movement (squats when the set should be lateral raises). A blurry or covered frame is fine when others are clear. Equipment never makes it false: a squat with dumbbells or no weight still counts for a barbell squat. Score the movement, not the equipment: if the equipment differs, say so in one fix, but don't take points off for it.
@@ -63,4 +65,14 @@ If it's not visible, the headline says what went wrong (like "Can't see your leg
   const saved = await supabase.from("form_checks").insert({ user_id: user.id, exercise, score: verdict.visible ? verdict.score : null });
   if (saved.error) console.error("Form check not counted", saved.error);
   return verdict;
+}
+
+/** The Train tab's gym or home switch. Today's workout, its reminder and Ascend AI follow it. */
+export async function setWorkoutPlace(raw: string) {
+  const place = z.enum(PLACES).safeParse(raw);
+  const { supabase, user } = await currentUser();
+  if (!place.success || !user) return;
+  const { error } = await supabase.from("profiles").update({ workout_place: place.data }).eq("id", user.id);
+  if (error) console.error("Workout place not saved", error);
+  revalidatePath("/app", "layout");
 }

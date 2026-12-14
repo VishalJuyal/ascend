@@ -11,6 +11,8 @@ export async function startCheckout(plan: string) {
   if (!isPlanKey(plan)) throw new Error("Unknown plan");
   const { supabase, user } = await currentUser();
   if (!user) redirect("/start");
+  // A guest pays only once the account is saved with Google: otherwise a new phone or cleared cookies lose what they paid for.
+  if (user.is_anonymous) redirect("/app/upgrade");
   const [{ data: sub }, { data: profile }] = await Promise.all([
     supabase.from("subscriptions").select("plan, status, current_period_end, stripe_customer_id").maybeSingle(),
     supabase.from("profiles").select("trial_started_at").single(),

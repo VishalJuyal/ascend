@@ -1,25 +1,28 @@
-// Gym workouts: a fixed weekly split for each number of training days, with sets and reps set by goal.
-// Kept in code, not written by the AI, so every exercise has a checked technique video and every week trains
+// Workouts: a fixed weekly split for each number of training days, at the gym or at home, with sets and reps set by
+// goal. Kept in code, not written by the AI, so every exercise has a checked technique video and every week trains
 // every main muscle (workouts.test.ts checks that). Women get their own weeks, with more glute and leg work (what
-// most women's programs train), and videos where a woman shows each exercise.
+// most women's programs train), and videos where a woman shows each exercise. Home weeks need no gym: just the
+// body, a chair, a step, a towel, and a backpack with books in it or a sturdy table.
 import type { Goal, Sex } from "./numbers";
 
 export const WORKOUT_DAYS = [3, 4, 5, 6, 7] as const;
+export const PLACES = ["gym", "home"] as const;
+export type Place = (typeof PLACES)[number];
 
 export const MAIN_MUSCLES = ["Chest", "Back", "Shoulders", "Biceps", "Triceps", "Quads", "Hamstrings", "Glutes", "Calves", "Core"] as const;
 type Muscle = (typeof MAIN_MUSCLES)[number] | "Forearms" | "Heart" | "Whole body";
 
 type Kind = "main" | "accessory";
 // video: YouTube id; female: the same exercise shown by a woman, for women's plans. timed: held or done for time or
-// distance, so the form check gives seconds, not reps.
-type Ex = { name: string; muscles: Muscle[]; video: string; female?: string; kind?: Kind; dose?: string; timed?: true };
+// distance, so the form check gives seconds, not reps. home: needs no gym, so home weeks can use it.
+type Ex = { name: string; muscles: Muscle[]; video: string; female?: string; kind?: Kind; dose?: string; timed?: true; home?: true };
 
 // Main lifts get heavier, lower-rep sets. A fixed dose (holds, carries, cardio) is the same for every goal.
 const EX = {
   bench_press: { name: "Barbell bench press", muscles: ["Chest", "Triceps", "Shoulders"], kind: "main", video: "rT7DgCr-3pg" },
   incline_db_press: { name: "Incline dumbbell press", muscles: ["Chest", "Shoulders", "Triceps"], video: "8iPEnn-ltC8", female: "6tW4LUaOxlE" },
   db_bench_press: { name: "Dumbbell bench press", muscles: ["Chest", "Triceps"], video: "VmB1G1K7v94", female: "YwrzZaNqJWU" },
-  push_up: { name: "Push-up (on your knees is fine)", muscles: ["Chest", "Triceps", "Shoulders"], dose: "3 sets, stop 1–2 reps before you fail", video: "P3D2PPMYWjk", female: "P3D2PPMYWjk" },
+  push_up: { name: "Push-up (on your knees is fine)", muscles: ["Chest", "Triceps", "Shoulders"], dose: "3 sets, stop 1–2 reps before you fail", video: "IODxDxX7oi4", female: "P3D2PPMYWjk", home: true },
   db_shoulder_press: { name: "Seated dumbbell shoulder press", muscles: ["Shoulders", "Triceps"], video: "qEwKCR5JCog", female: "xg-7dS8ZGKE" },
   overhead_press: { name: "Barbell overhead press", muscles: ["Shoulders", "Triceps", "Core"], kind: "main", video: "2yjwXTZQDDI" },
   lateral_raise: { name: "Lateral raise", muscles: ["Shoulders"], video: "3VcKaXpzqRo", female: "J7TEHXMG-8E" },
@@ -46,13 +49,36 @@ const EX = {
   cable_kickback: { name: "Cable glute kickback", muscles: ["Glutes"], dose: "3 × 12–15 each leg", video: "l4zReIOfPCQ", female: "l4zReIOfPCQ" },
   hip_abduction: { name: "Hip abduction machine", muscles: ["Glutes"], dose: "3 × 15–20", video: "Nw09BzZPyVs", female: "Nw09BzZPyVs" },
   calf_raise: { name: "Standing calf raise", muscles: ["Calves"], dose: "3 × 12–15", video: "3UWi44yN-wM", female: "Mjkh9vBfm_E" },
-  plank: { name: "Plank", muscles: ["Core"], dose: "3 × 30–45 s", timed: true, video: "pSHjTRCQxIw", female: "Lnz0rvwvNVA" },
+  plank: { name: "Plank", muscles: ["Core"], dose: "3 × 30–45 s", timed: true, video: "pSHjTRCQxIw", female: "Lnz0rvwvNVA", home: true },
   hanging_knee_raise: { name: "Hanging knee raise", muscles: ["Core"], dose: "3 × 10–15", video: "X-ACS9vpRyU" },
-  dead_bug: { name: "Dead bug", muscles: ["Core"], dose: "3 × 8 each side", video: "GbSC02oU3To", female: "iGxWcq8Wils" },
+  dead_bug: { name: "Dead bug", muscles: ["Core"], dose: "3 × 8 each side", video: "GbSC02oU3To", female: "iGxWcq8Wils", home: true },
   kb_swing: { name: "Kettlebell swing", muscles: ["Glutes", "Hamstrings", "Heart"], dose: "4 × 15", video: "LBhaLLc153A", female: "sSESeQAir2M" },
   farmer_carry: { name: "Farmer's carry", muscles: ["Forearms", "Core"], dose: "4 × 30 m", timed: true, video: "Fkzk_RqlYig", female: "7mzKcADa46c" },
   rowing_machine: { name: "Rowing machine", muscles: ["Heart", "Back", "Quads"], dose: "10 min: 1 min hard, 1 min easy", timed: true, video: "4zWu1yuJ0_g", female: "4zWu1yuJ0_g" },
-  mobility: { name: "Full-body stretch", muscles: ["Whole body"], dose: "10 min, follow along", timed: true, video: "yLDAHd_C7G0", female: "JSo0GOmzTPg" },
+  mobility: { name: "Full-body stretch", muscles: ["Whole body"], dose: "10 min, follow along", timed: true, video: "yLDAHd_C7G0", female: "JSo0GOmzTPg", home: true },
+  // Home: no gym needed.
+  bw_squat: { name: "Bodyweight squat", muscles: ["Quads", "Glutes"], dose: "3 × 15–20", home: true, video: "RClKKQqsvXA", female: "UXJrBgI2RxA" },
+  reverse_lunge: { name: "Reverse lunge", muscles: ["Quads", "Glutes"], dose: "3 × 10 each leg", home: true, video: "7pwO2gemRyg", female: "6rKA_et3dGk" },
+  chair_split_squat: { name: "Split squat, back foot on a chair", muscles: ["Quads", "Glutes"], dose: "3 × 8–12 each leg", home: true, video: "7Aqeb8UHl4k", female: "QD4P9Di7L20" },
+  step_up: { name: "Step-up (stairs or a sturdy chair)", muscles: ["Quads", "Glutes"], dose: "3 × 10 each leg", home: true, video: "IeROFxPkXG8", female: "kkg0acmHXDI" },
+  wall_sit: { name: "Wall sit", muscles: ["Quads"], dose: "3 × 30–60 s", timed: true, home: true, video: "y-wV4Venusw", female: "JaZNYM3zAP0" },
+  glute_bridge: { name: "Glute bridge", muscles: ["Glutes", "Hamstrings"], dose: "3 × 15–20", home: true, video: "SKOMwg1JLrU", female: "wPM8icPu6H8" },
+  single_leg_rdl: { name: "Single-leg Romanian deadlift", muscles: ["Hamstrings", "Glutes"], dose: "3 × 10 each leg", home: true, video: "gz9l8UA_KXs", female: "gPnUTh0k0kc" },
+  towel_leg_curl: { name: "Hamstring slide (heels on a towel, smooth floor)", muscles: ["Hamstrings"], dose: "3 × 8–12", home: true, video: "Dlazt593cuA", female: "79siNRyI-wE" },
+  step_calf_raise: { name: "Calf raise on a step", muscles: ["Calves"], dose: "3 × 15–20", home: true, video: "FRbHEHovw_Q", female: "NPWkc5-6qD0" },
+  pike_push_up: { name: "Pike push-up", muscles: ["Shoulders", "Triceps"], dose: "3 × 6–10", home: true, video: "fXgou2W10ok", female: "x7_I5SUAd00" },
+  chair_dip: { name: "Chair dip", muscles: ["Triceps", "Chest"], dose: "3 × 8–12", home: true, video: "AWz_7B1cch0", female: "rjdpMVtMehw" },
+  backpack_row: { name: "Backpack row (fill it with books)", muscles: ["Back", "Biceps"], dose: "3 × 10–12", home: true, video: "pOtlLJDEE2E" },
+  superman: { name: "Superman", muscles: ["Back", "Glutes"], dose: "3 × 10–12", home: true, video: "cZxtPxeR2H8", female: "ATly_pW0i6g" },
+  reverse_snow_angel: { name: "Reverse snow angel", muscles: ["Back", "Shoulders"], dose: "3 × 10", home: true, video: "b3e9rENJGCE", female: "8TZmPjoY6hQ" },
+  backpack_curl: { name: "Backpack curl", muscles: ["Biceps"], dose: "3 × 10–12", home: true, video: "dKqtGGScQhQ" },
+  // Women's backpack row and curl: no woman shows those on a channel we trust, so their weeks use these instead.
+  table_row: { name: "Table row (lie under a sturdy table)", muscles: ["Back", "Biceps"], dose: "3 × 6–10", home: true, video: "6uN0OU4AlHI", female: "6uN0OU4AlHI" },
+  towel_curl: { name: "Towel biceps curl", muscles: ["Biceps"], dose: "3 × 10–12", home: true, video: "kx_CogPXDJ0", female: "kx_CogPXDJ0" },
+  mountain_climber: { name: "Mountain climbers", muscles: ["Core", "Heart"], dose: "4 × 30 s", timed: true, home: true, video: "ZhiCSdOVJp0", female: "cnyTQDSE884" },
+  jumping_jack: { name: "Jumping jacks", muscles: ["Heart"], dose: "4 × 45 s", timed: true, home: true, video: "6q68oE6984E", female: "UpH7rm0cYbM" },
+  donkey_kick: { name: "Donkey kick", muscles: ["Glutes"], dose: "3 × 15 each leg", home: true, video: "QreOl2tgC-8", female: "QreOl2tgC-8" },
+  fire_hydrant: { name: "Fire hydrant", muscles: ["Glutes"], dose: "3 × 12 each leg", home: true, video: "MRJsG9it4tg", female: "MRJsG9it4tg" },
 } satisfies Record<string, Ex>;
 type ExKey = keyof typeof EX;
 
@@ -91,6 +117,24 @@ const DAYS = {
   w_lower_b: { title: "Lower B", short: "Lower", focus: "Quads, glutes, calves and core", minutes: 55, items: ["back_squat", "split_squat", "leg_press", "cable_kickback", "calf_raise", "plank"] },
   w_upper_b: { title: "Upper B", short: "Upper", focus: "Back, chest, shoulders, biceps, triceps and core", minutes: 50, items: ["db_row", "incline_db_press", "face_pull", "biceps_curl", "overhead_triceps", "dead_bug"] },
   w_glutes: { title: "Glutes", short: "Glutes", focus: "Glutes, legs, heart and core", minutes: 45, items: ["hip_thrust", "goblet_squat", "kb_swing", "cable_kickback", "hip_abduction", "dead_bug"] },
+  // Home weeks, the same splits with no gym. 3 days: every session is still the whole body.
+  h_full_a: { title: "Full body A", short: "Full A", focus: "Legs, glutes, chest, back, shoulders and core", minutes: 40, items: ["bw_squat", "push_up", "backpack_row", "glute_bridge", "pike_push_up", "plank"] },
+  h_full_b: { title: "Full body B", short: "Full B", focus: "Legs, hamstrings, triceps, back, biceps, calves and core", minutes: 40, items: ["reverse_lunge", "single_leg_rdl", "chair_dip", "reverse_snow_angel", "backpack_curl", "step_calf_raise", "dead_bug"] },
+  h_full_c: { title: "Full body C", short: "Full C", focus: "Legs, hamstrings, chest, back and core", minutes: 40, items: ["chair_split_squat", "towel_leg_curl", "push_up", "backpack_row", "superman", "mountain_climber"] },
+  h_upper_a: { title: "Upper A", short: "Upper", focus: "Chest, back, shoulders, biceps and triceps", minutes: 35, items: ["push_up", "backpack_row", "pike_push_up", "chair_dip", "backpack_curl", "plank"] },
+  h_lower_a: { title: "Lower A", short: "Lower", focus: "Quads, glutes, hamstrings, calves and core", minutes: 35, items: ["bw_squat", "single_leg_rdl", "reverse_lunge", "glute_bridge", "step_calf_raise", "dead_bug"] },
+  h_upper_b: { title: "Upper B", short: "Upper", focus: "Chest, back, shoulders, biceps, triceps and core", minutes: 35, items: ["push_up", "reverse_snow_angel", "chair_dip", "superman", "backpack_curl", "mountain_climber"] },
+  h_lower_b: { title: "Lower B", short: "Lower", focus: "Quads, hamstrings, glutes, calves and core", minutes: 35, items: ["chair_split_squat", "towel_leg_curl", "step_up", "wall_sit", "step_calf_raise", "dead_bug"] },
+  h_cardio: { title: "Cardio and core", short: "Cardio", focus: "Heart, legs and core", minutes: 30, items: ["jumping_jack", "mountain_climber", "bw_squat", "plank", "dead_bug"] },
+  // Women's home weeks: glutes and legs first, like the gym ones.
+  hw_full_a: { title: "Full body A", short: "Full A", focus: "Glutes, legs, back, chest, shoulders and core", minutes: 40, items: ["glute_bridge", "bw_squat", "table_row", "push_up", "reverse_snow_angel", "plank"] },
+  hw_full_b: { title: "Full body B", short: "Full B", focus: "Hamstrings, glutes, legs, chest, back, biceps and calves", minutes: 40, items: ["single_leg_rdl", "reverse_lunge", "donkey_kick", "push_up", "superman", "towel_curl", "step_calf_raise"] },
+  hw_full_c: { title: "Full body C", short: "Full C", focus: "Legs, glutes, back, chest and shoulders", minutes: 40, items: ["chair_split_squat", "towel_leg_curl", "fire_hydrant", "table_row", "chair_dip", "pike_push_up"] },
+  hw_lower_a: { title: "Lower A", short: "Lower", focus: "Glutes, hamstrings, quads and calves", minutes: 35, items: ["glute_bridge", "single_leg_rdl", "reverse_lunge", "donkey_kick", "fire_hydrant", "step_calf_raise"] },
+  hw_upper_a: { title: "Upper A", short: "Upper", focus: "Chest, back, shoulders, triceps and core", minutes: 35, items: ["push_up", "table_row", "pike_push_up", "chair_dip", "reverse_snow_angel", "plank"] },
+  hw_lower_b: { title: "Lower B", short: "Lower", focus: "Quads, glutes, hamstrings and core", minutes: 35, items: ["bw_squat", "chair_split_squat", "step_up", "towel_leg_curl", "glute_bridge", "dead_bug"] },
+  hw_upper_b: { title: "Upper B", short: "Upper", focus: "Back, chest, biceps, triceps and core", minutes: 35, items: ["table_row", "push_up", "superman", "towel_curl", "chair_dip", "mountain_climber"] },
+  hw_glutes: { title: "Glutes", short: "Glutes", focus: "Glutes, hamstrings and core", minutes: 35, items: ["glute_bridge", "step_up", "donkey_kick", "fire_hydrant", "single_leg_rdl", "plank"] },
 } satisfies Record<string, Day>;
 
 // Monday first; null is a rest day. Seven days still keeps two of them light.
@@ -109,12 +153,27 @@ const WOMEN: typeof WEEKS = {
   7: ["w_lower_a", "w_upper_a", "w_lower_b", "w_upper_b", "w_glutes", "conditioning", "recovery"],
 };
 
+const HOME: typeof WEEKS = {
+  3: ["h_full_a", null, "h_full_b", null, "h_full_c", null, null],
+  4: ["h_upper_a", "h_lower_a", null, "h_upper_b", "h_lower_b", null, null],
+  5: ["h_upper_a", "h_lower_a", "h_cardio", "h_upper_b", "h_lower_b", null, null],
+  6: ["h_upper_a", "h_lower_a", "h_cardio", "h_upper_b", "h_lower_b", "h_full_a", null],
+  7: ["h_upper_a", "h_lower_a", "h_cardio", "h_upper_b", "h_lower_b", "h_full_c", "recovery"],
+};
+const HOME_WOMEN: typeof WEEKS = {
+  3: ["hw_full_a", null, "hw_full_b", null, "hw_full_c", null, null],
+  4: ["hw_lower_a", "hw_upper_a", null, "hw_lower_b", "hw_upper_b", null, null],
+  5: ["hw_lower_a", "hw_upper_a", "hw_lower_b", "hw_upper_b", "hw_glutes", null, null],
+  6: ["hw_lower_a", "hw_upper_a", "hw_lower_b", "hw_upper_b", "hw_glutes", "h_cardio", null],
+  7: ["hw_lower_a", "hw_upper_a", "hw_lower_b", "hw_upper_b", "hw_glutes", "h_cardio", "recovery"],
+};
+
 export type WorkoutItem = { key: ExKey; name: string; muscles: Muscle[]; video: string; dose: string };
 export type Workout = { title: string; short: string; focus: string; minutes: number; items: WorkoutItem[] };
 
 /** The 7 days of a week, Monday first; null is a rest day. */
-export function weekPlan(days: number, goal: Goal, sex: Sex): (Workout | null)[] {
-  const weeks = sex === "female" ? WOMEN : WEEKS;
+export function weekPlan(days: number, goal: Goal, sex: Sex, place: Place): (Workout | null)[] {
+  const weeks = place === "home" ? (sex === "female" ? HOME_WOMEN : HOME) : sex === "female" ? WOMEN : WEEKS;
   return (weeks[days as keyof typeof weeks] ?? weeks[5]).map((k) => {
     if (!k) return null;
     const { items, ...day } = DAYS[k] as Day;

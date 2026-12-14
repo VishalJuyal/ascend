@@ -30,7 +30,7 @@ const PLANS: Plan[] = [
     monthly: both("pro_monthly"),
     cta: "Choose Pro",
     featured: true,
-    features: ["Daily meal plan with recipes", "Gym plan with exercise videos", "New dishes every month", "Reminders before meals and workouts", "AI squat check"],
+    features: ["Daily meal plan with recipes", "Gym or home workouts with videos", "New dishes every month", "Reminders before meals and workouts", "AI squat check"],
   },
   {
     name: "Coach",

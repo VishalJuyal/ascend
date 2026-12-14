@@ -1,14 +1,17 @@
 import { GoogleLogo } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import { continueWithGoogle, signOut } from "@/app/auth/actions";
+import { OpenInBrowser } from "@/components/open-in-browser";
 import { Reminders } from "@/components/reminders";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { targets } from "@/lib/numbers";
 import { isSalesEmail, PLANS } from "@/lib/plans";
 import { bodyOf, DIET_LABEL, GOAL_LABEL, googleEmail } from "@/lib/profile";
+import { isInAppBrowser } from "@/lib/site";
 import { openPortal } from "../upgrade/actions";
 import { BasicsForm } from "./_components/basics-form";
 import { DeleteButton } from "@/components/delete-button";
@@ -24,6 +27,7 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
   const guest = user.is_anonymous;
   const t = targets(bodyOf(profile), profile.goal);
   const google = (fresh: boolean) => continueWithGoogle.bind(null, "/app/me", fresh);
+  const inApp = guest && isInAppBrowser((await headers()).get("user-agent"));
 
   return (
     <div className="stagger space-y-5">
@@ -56,11 +60,15 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
         {guest && (
           <>
             <p className="mt-4 text-sm text-ink-2">Save your plan so it&apos;s safe and opens on any device. Your name fills in from Google.</p>
-            <form action={google(false)} className="mt-3">
-              <button className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 font-semibold transition hover:border-ink active:scale-[0.97]">
-                <GoogleLogo size={18} weight="bold" /> Continue with Google
-              </button>
-            </form>
+            {inApp ? (
+              <OpenInBrowser then="save it with Google there" className="mt-3" />
+            ) : (
+              <form action={google(false)} className="mt-3">
+                <button className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-5 font-semibold transition hover:border-ink active:scale-[0.97]">
+                  <GoogleLogo size={18} weight="bold" /> Continue with Google
+                </button>
+              </form>
+            )}
           </>
         )}
       </section>

@@ -21,12 +21,12 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
 
   const today = weekday(localDate(profile.timezone));
   const asked = Number((await searchParams).day);
-  const week = weekPlan(profile.workout_days, profile.goal, profile.sex);
+  const week = weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place);
 
   return (
     <div className="stagger">
       <Week week={week} today={today} first={Number.isInteger(asked) && asked >= 0 && asked < 7 ? asked : today}
-        muscles={musclesOf(week)} gymDays={profile.workout_days} />
+        muscles={musclesOf(week)} days={profile.workout_days} place={profile.workout_place} />
     </div>
   );
 }

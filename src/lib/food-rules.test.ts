@@ -13,12 +13,30 @@ describe("food rules", () => {
     expect(problems(meal("3 eggs"), ["egg"], "nonveg")).toHaveLength(1);
   });
 
+  it("knows the cheeses, pastas and sauces that hide an allergen", () => {
+    expect(problems(meal("80 g halloumi, sliced"), ["dairy"], "veg")).toEqual(["dairy: halloumi"]);
+    expect(problems(meal("Gruyère"), ["dairy"], "nonveg")).toEqual(["dairy: gruyere"]);
+    expect(problems(meal("200 g penne"), ["gluten"], "nonveg")).toEqual(["gluten: penne"]);
+    expect(problems(meal("2 tbsp basil pesto"), ["tree_nut", "dairy"], "nonveg")).toHaveLength(2);
+    expect(problems(meal("Beef steak"), [], "veg")).toEqual(["veg: beef"]);
+    expect(problems(meal("Cauliflower steak", "Soy mince"), [], "veg")).toEqual([]);
+  });
+
   it("does not flag look-alikes", () => {
     expect(problems(meal("Peanut butter", "Coconut milk", "Butter beans", "Almond milk"), ["dairy"], "nonveg")).toEqual([]);
     expect(problems(meal("Eggplant", "Eggless mayo"), ["egg"], "nonveg")).toEqual([]);
     expect(problems(meal("Buckwheat", "Jowar roti", "Rice noodles", "Gluten-free bread", "Besan flour"), ["gluten"], "nonveg")).toEqual([]);
     expect(problems(meal("Nutmeg", "Coconut", "Butternut squash"), ["tree_nut", "dairy"], "nonveg")).toEqual([]);
     expect(problems(meal("Tamari"), ["gluten"], "nonveg")).toEqual([]);
+  });
+
+  it("a 'free' phrase only clears its own allergen, and only the words right after it", () => {
+    expect(problems(meal("Gluten-free soy sauce"), ["gluten", "soy"], "nonveg")).toEqual(["soy: soy"]);
+    expect(problems(meal("Egg-free pasta"), ["gluten", "egg"], "nonveg")).toEqual(["gluten: pasta"]);
+    expect(problems(meal("Dairy-free Greek yogurt with parmesan"), ["dairy"], "nonveg")).toEqual(["dairy: parmesan"]);
+    const reply = (name: string) => ({ name, ingredients: [] });
+    expect(problems(reply("Here's a dairy-free idea. Or try a paneer wrap"), ["dairy"], "nonveg")).toEqual(["dairy: paneer"]);
+    expect(problems(reply("Roasted chana, all peanut-free too."), ["peanut"], "nonveg")).toEqual([]);
   });
 
   it("enforces diets", () => {

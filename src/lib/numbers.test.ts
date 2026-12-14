@@ -31,6 +31,13 @@ describe("numbers", () => {
     expect(t.floored).toBe(true);
   });
 
+  it("never cuts calories for someone underweight", () => {
+    const thin = { sex: "female", age: 19, heightCm: 165, weightKg: 38, activity: "moderate" } as const; // BMI 14
+    expect(targets(thin, "lose").kcal).toBe(Math.round(targets(thin, "lose").maintain / 10) * 10);
+    expect(targets(thin, "lean").kcal).toBe(targets(thin, "lose").kcal);
+    expect(targets(thin, "gain").kcal).toBeGreaterThan(targets(thin, "lose").kcal);
+  });
+
   it("navy body fat matches the published formula", () => {
     expect(navyBodyFat("male", 178, 90, 38)).toBe(20.1); // worked by hand from the formula
     expect(navyBodyFat("female", 165, 75, 33, 100)).toBe(29.4);

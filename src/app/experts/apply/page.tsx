@@ -1,9 +1,12 @@
 import { GoogleLogo } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { continueWithGoogle } from "@/app/auth/actions";
+import { OpenInBrowser } from "@/components/open-in-browser";
 import { Button, ButtonLink, Logo } from "@/components/ui";
 import { PAYOUT } from "@/lib/experts";
 import { googleEmail } from "@/lib/profile";
+import { isInAppBrowser } from "@/lib/site";
 import { currentUser } from "@/lib/supabase/server";
 import { ApplyForm } from "./apply-form";
 
@@ -79,10 +82,16 @@ export default async function ApplyPage({ searchParams }: PageProps<"/experts/ap
           ) : authError ? (
             <p role="alert" className="text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>
           ) : null}
-          <form action={google(false)} className="mt-4">
-            <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google to apply</Button>
-          </form>
-          <p className="mt-2 text-center text-xs text-ink-3">Your Google account becomes your expert login.</p>
+          {isInAppBrowser((await headers()).get("user-agent")) ? (
+            <OpenInBrowser then="apply with your Google account there" className="mt-4" />
+          ) : (
+            <>
+              <form action={google(false)} className="mt-4">
+                <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google to apply</Button>
+              </form>
+              <p className="mt-2 text-center text-xs text-ink-3">Your Google account becomes your expert login.</p>
+            </>
+          )}
         </div>
       )}
     </main>

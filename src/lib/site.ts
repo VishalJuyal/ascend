@@ -14,3 +14,8 @@ export function safeNext(next: string | null | undefined, origin: string) {
   const u = next && URL.canParse(next, origin) ? new URL(next, origin) : null;
   return u?.origin === new URL(origin).origin ? u.pathname + u.search : "/app/today";
 }
+
+// Instagram, Facebook, TikTok and the like open links in their own browser, where Google won't let anyone sign in
+// ("disallowed_useragent"), so those pages ask people to open the link in their real browser instead.
+export const isInAppBrowser = (ua: string | null) =>
+  /\b(Instagram|FBAN|FBAV|FB_IAB|FBIOS|Line\/|TikTok|musical_ly|BytedanceWebview|Snapchat|LinkedInApp|Pinterest)|; wv\)/i.test(ua ?? "");

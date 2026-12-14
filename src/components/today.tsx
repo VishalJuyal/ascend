@@ -231,7 +231,7 @@ function WorkoutCard({ workout, day, time }: { workout: Workout | null; day: num
   if (!workout) {
     return (
       <p className="mt-3 flex items-center gap-3 rounded-3xl border border-line p-4 text-sm text-ink-2">
-        <Barbell size={22} className="shrink-0" /> Rest day from the gym. A walk and a good night&apos;s sleep help your muscles recover.
+        <Barbell size={22} className="shrink-0" /> Rest day from training. A walk and a good night&apos;s sleep help your muscles recover.
       </p>
     );
   }

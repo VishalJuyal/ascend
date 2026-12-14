@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { ALLERGIES, DIETS, type Allergy, type Diet } from "./food-rules";
-import type { Activity, Body, Goal, Sex } from "./numbers";
+import { underweight, type Activity, type Body, type Goal, type Sex } from "./numbers";
 import { validTimezone, type MealTimes } from "./time";
+import { PLACES, type Place } from "./workouts";
 
 // What onboarding sends; checked again on the server.
 export const ProfileInput = z.object({
@@ -15,8 +16,9 @@ export const ProfileInput = z.object({
   diet: z.enum(DIETS),
   allergies: z.array(z.enum(ALLERGIES)).max(ALLERGIES.length),
   workoutDays: z.number().int().min(3).max(7),
+  workoutPlace: z.enum(PLACES),
   timezone: z.string().refine(validTimezone),
-});
+}).refine((p) => p.goal === "gain" || !underweight(p.heightCm, p.weightKg), { message: "Underweight: Build muscle only", path: ["goal"] });
 export type ProfileInput = z.infer<typeof ProfileInput>;
 
 // A row of public.profiles.
@@ -33,6 +35,7 @@ export type Profile = {
   allergies: Allergy[];
   meal_times: MealTimes;
   workout_days: number;
+  workout_place: Place;
   workout_time: string; // "HH:MM"
   timezone: string;
   trial_started_at: string;

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { askChat, type ChatMessage } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
 import { memberContext, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
+import { problems } from "@/lib/food-rules";
 import { addDays, localDate } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
@@ -28,15 +29,28 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
 
   const context = memberContext({
     profile, plan, today, eaten: eaten[today] ?? [], track: track.data as TrackDay[], access,
-    workout: weekPlan(profile.workout_days, profile.goal, profile.sex)[weekday(date)],
+    workout: weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)[weekday(date)],
   });
+  const messages: ChatMessage[] = [
+    { role: "system", content: `${SYSTEM}\n\n${context}` },
+    ...(history.data.reverse() as ChatMessage[]),
+    { role: "user", content: text.data },
+  ];
+  // Code has the last word on allergies and diet, as with every planned dish: a reply that names a food they can't eat
+  // is rewritten once, and if it still names one, it gets a plain warning.
+  const unsafe = (s: string) => [...new Set(problems({ name: s, ingredients: [] }, profile.allergies, profile.diet).map((p) => p.split(": ")[1]))];
   let reply: string;
   try {
-    reply = plainText(await askChat([
-      { role: "system", content: `${SYSTEM}\n\n${context}` },
-      ...(history.data.reverse() as ChatMessage[]),
-      { role: "user", content: text.data },
-    ]));
+    reply = plainText(await askChat(messages));
+    let bad = unsafe(reply);
+    if (bad.length) {
+      reply = plainText(await askChat([...messages, { role: "assistant", content: reply }, {
+        role: "user",
+        content: `(From the app, not the member: your reply named ${bad.join(", ")}, which they can't eat because of their allergies or diet. Answer their last message again without it, and only suggest foods that fit their food rules.)`,
+      }]));
+      bad = unsafe(reply);
+      if (bad.length) reply += `\n\nHeads up: ${bad.join(" and ")} ${bad.length > 1 ? "don't" : "doesn't"} fit your allergies or diet, so skip ${bad.length > 1 ? "them" : "it"}.`;
+    }
   } catch (e) {
     console.error("Ascend AI didn't answer", e);
     return { error: "Ascend AI couldn't answer just now. Try again." };

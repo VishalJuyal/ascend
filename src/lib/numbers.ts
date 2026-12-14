@@ -28,9 +28,13 @@ export const bmr = ({ sex, age, heightCm, weightKg }: Body) =>
 
 export const tdee = (b: Body) => Math.round(bmr(b) * ACTIVITY_FACTOR[b.activity]);
 
+export const underweight = (heightCm: number, weightKg: number) => bmi(heightCm, weightKg) < 18.5;
+
 export function targets(b: Body, goal: Goal) {
   const maintain = tdee(b);
-  const kcal = Math.max(KCAL_FLOOR[b.sex], roundTo(maintain * (1 + GOAL_KCAL[goal]), 10));
+  // Never a calorie cut for someone underweight, whatever goal they picked (onboarding only offers Build muscle).
+  const change = underweight(b.heightCm, b.weightKg) ? Math.max(0, GOAL_KCAL[goal]) : GOAL_KCAL[goal];
+  const kcal = Math.max(KCAL_FLOOR[b.sex], roundTo(maintain * (1 + change), 10));
   // Very heavy people get protein for a healthy-BMI weight, not their full weight.
   const proteinKg = Math.min(b.weightKg, 25 * (b.heightCm / 100) ** 2);
   const protein = Math.round(proteinKg * GOAL_PROTEIN[goal]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { googleEmail, googleMetaToCopy, ProfileInput } from "./profile";
 
 describe("ProfileInput name", () => {
-  const base = { goal: "gain", sex: "male", age: 30, heightCm: 178, weightKg: 76, activity: "moderate", diet: "nonveg", allergies: [], workoutDays: 5, timezone: "Asia/Kolkata" };
+  const base = { goal: "gain", sex: "male", age: 30, heightCm: 178, weightKg: 76, activity: "moderate", diet: "nonveg", allergies: [], workoutDays: 5, workoutPlace: "gym", timezone: "Asia/Kolkata" };
 
   it("keeps the name they typed, trimmed, and saves a blank one as no name", () => {
     expect(ProfileInput.parse({ ...base, name: "  Asha Rao " }).name).toBe("Asha Rao");
@@ -38,4 +38,11 @@ describe("googleEmail", () => {
     expect(googleEmail({})).toBeUndefined();
     expect(googleEmail(null)).toBeUndefined();
   });
+});
+
+it("ProfileInput only lets someone underweight build muscle", () => {
+  const thin = { sex: "female", age: 19, heightCm: 165, weightKg: 38, activity: "moderate", diet: "veg", allergies: [], workoutDays: 3, workoutPlace: "home", timezone: "Asia/Kolkata" };
+  expect(ProfileInput.safeParse({ ...thin, goal: "lose" }).success).toBe(false);
+  expect(ProfileInput.safeParse({ ...thin, goal: "lean" }).success).toBe(false);
+  expect(ProfileInput.safeParse({ ...thin, goal: "gain" }).success).toBe(true);
 });
