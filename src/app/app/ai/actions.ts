@@ -4,13 +4,12 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { askChat, type ChatMessage } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
-import { memberContext, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
+import { DAILY_LIMIT, memberContext, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
 import { problems } from "@/lib/food-rules";
 import { addDays, localDate } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
 const Text = z.string().trim().min(1).max(1000);
-const DAILY_LIMIT = 30; // messages in 24 hours, so one person can't run up the AI bill
 
 export async function ask(raw: string): Promise<{ error: string } | undefined> {
   const text = Text.safeParse(raw);

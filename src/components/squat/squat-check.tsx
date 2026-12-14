@@ -637,7 +637,7 @@ type JobText = [string, string, number | null];
 // name: the gym exercise the AI coach checks, if it's not the squat check.
 function jobText(step: Step | null, result: SquatResult | null, form: FormDone | null, name: string | null): JobText {
   if (form) return ["Your form check is ready", form.visible ? `${name} · form score ${form.score}` : `${name} · ${form.report.wrong ? "is it the right exercise?" : "see how to film it"}`, null];
-  if (result) return ["Your squat check is ready", result.reps ? `${repsText(result.reps)} · form score ${result.score}` : "No full reps this time", null];
+  if (result) return ["Your squat check is ready", result.reps ? `${repsText(result.reps)} · live score ${result.score}` : "No full reps this time", null];
   if (step?.kind === "coach") return ["Your AI coach is looking", `${name} · ${step.frames} still frames`, null];
   if (step?.kind === "live") return name ? ["Checking your form", `${name} · finding your reps`, step.pct] : ["Checking your squats", `${repsText(step.reps)} so far`, step.pct];
   if (step?.kind === "compressing") return [step.to ? "Video compressed" : "Compressing your video", `${formatMB(step.from)} → ${step.to ? formatMB(step.to) : "10 MB"}`, step.pct];

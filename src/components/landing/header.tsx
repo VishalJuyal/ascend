@@ -12,7 +12,7 @@ const LINKS = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/85 backdrop-blur-md">
-      <div className={`${container} flex h-16 items-center gap-8`}>
+      <div className={`${container} flex h-16 items-center gap-5 sm:gap-8`}>
         <Logo />
         {/* On phones the page is one short scroll, so the header keeps only the action. */}
         <nav aria-label="Main" className="ml-auto hidden sm:block">
@@ -26,7 +26,11 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <ButtonLink href="/start" className="ml-auto sm:ml-0">
+        {/* Signed in already: straight into the app. Signed out: /app sends them to /start, where Google signs them in. */}
+        <Link href="/app/today" prefetch={false} className={`ml-auto text-[15px] font-semibold sm:ml-0 ${textLink}`}>
+          Sign in
+        </Link>
+        <ButtonLink href="/start">
           Start free
         </ButtonLink>
       </div>

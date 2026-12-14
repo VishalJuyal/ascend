@@ -16,15 +16,32 @@ export function validStop(id: string, token: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function sendEmail(m: { to: string; subject: string; html: string; text: string; oneClick: string }) {
+type Attachment = { filename: string; content: string }; // content in base64
+
+// oneClick: the weekly report's unsubscribe link. Call invites are one-off emails about a booking, so they have none.
+export async function sendEmail(m: { to: string; subject: string; html: string; text: string; oneClick?: string; attachments?: Attachment[] }) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({
-      from: process.env.EMAIL_FROM, to: m.to, subject: m.subject, html: m.html, text: m.text,
-      headers: { "List-Unsubscribe": `<${m.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      from: process.env.EMAIL_FROM, to: m.to, subject: m.subject, html: m.html, text: m.text, attachments: m.attachments,
+      headers: m.oneClick ? { "List-Unsubscribe": `<${m.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } : undefined,
     }),
   });
   if (!res.ok) console.error("Email not sent", res.status, (await res.text()).slice(0, 300));
   return res.ok;
+}
+
+const icsText = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");
+const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+/** A calendar invite for a 30-minute call, so it lands in Google Calendar, Apple Calendar or Outlook with the link. */
+export function callInvite(m: { id: string; startsAt: string; title: string; url: string }, now = new Date()) {
+  const start = new Date(m.startsAt);
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ascend//Calls//EN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:${m.id}@ascend`, `DTSTAMP:${icsTime(now)}`, `DTSTART:${icsTime(start)}`, `DTEND:${icsTime(new Date(start.getTime() + 30 * 60_000))}`,
+    `SUMMARY:${icsText(m.title)}`, `DESCRIPTION:${icsText(`Join the video call: ${m.url}`)}`, `LOCATION:${icsText(m.url)}`, `URL:${m.url}`,
+    "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n");
 }

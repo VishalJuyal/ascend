@@ -6,15 +6,14 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CountUp } from "@/components/count-up";
 import type { MonthPlan } from "@/lib/month";
 import { SLOTS, type Slot } from "@/lib/numbers";
-import { swapOption } from "@/lib/schedule";
-import { addDays, type MealTimes } from "@/lib/time";
+import { addDays, toMinutes, type MealTimes } from "@/lib/time";
 import { weekday, type Workout } from "@/lib/workouts";
 
 const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
 
 export type TodayActions = {
   toggleMeal: (planId: string, day: number, slot: Slot, eaten: boolean) => Promise<void>;
-  swapMeal: (planId: string, day: number, slot: Slot) => Promise<number>;
+  swapMeal: (planId: string, day: number, slot: Slot, to: number) => Promise<void>;
 };
 
 type Props = {
@@ -26,7 +25,11 @@ type Props = {
   actions?: TodayActions; // missing on the sample page: everything stays local
   workouts?: (Workout | null)[]; // the week, Monday first; missing on the sample page
   workoutTime?: string;
+  name?: string; // for the greeting; missing on the sample page
+  now?: number; // minutes past midnight in the member's time zone
 };
+
+const hello = (min: number) => (min < 300 ? "Hi" : min < 720 ? "Good morning" : min < 1020 ? "Good afternoon" : "Good evening");
 
 const fmt = (date: string, o: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
 const time12 = (hhmm: string) => {
@@ -34,11 +37,13 @@ const time12 = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions, workouts, workoutTime }: Props) {
+export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions, workouts, workoutTime, name, now }: Props) {
   const [day, setDay] = useState(Math.min(today, 29));
   const [schedule, setSchedule] = useState(plan.schedule);
   const [eaten, setEaten] = useState(initialEaten);
   const [swapping, setSwapping] = useState<Slot | null>(null);
+  const [picking, setPicking] = useState<Slot | null>(null);
+  const [undo, setUndo] = useState<{ day: number; slot: Slot; prev: number; ate: boolean } | null>(null);
   const [error, setError] = useState("");
   const [burst, setBurst] = useState(0); // bumps when a day's last meal is ticked
   const strip = useRef<HTMLDivElement>(null);
@@ -52,6 +57,12 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
   const meals = SLOTS.map((slot) => ({ slot, meal: plan.library[slot][schedule[day][slot]] }));
   const kcal = meals.filter((m) => done.includes(m.slot)).reduce((a, m) => a + m.meal.kcal, 0);
   const protein = meals.filter((m) => done.includes(m.slot)).reduce((a, m) => a + m.meal.protein_g, 0);
+  // The line under the greeting: a welcome on day 1, a cheer on a perfect day, otherwise the next meal.
+  const next = meals.find((m) => !done.includes(m.slot) && toMinutes(mealTimes[m.slot]) >= (now ?? 0) - 90);
+  const lead = done.length === 4 ? "Perfect day: every meal ticked. That's how it's done."
+    : today === 0 && done.length === 0 ? "Welcome to Ascend! Here's day 1 of your plan. Tick each meal as you eat it, and tap Recipe to cook it."
+    : next ? `Next up: ${SLOT_LABEL[next.slot].toLowerCase()} at ${time12(mealTimes[next.slot])}, ${next.meal.name.toLowerCase()}.`
+    : "Tick the meals you ate today, so your numbers stay right.";
 
   async function toggle(slot: Slot) {
     const on = !done.includes(slot);
@@ -69,15 +80,19 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
     }
   }
 
-  async function swap(slot: Slot) {
+  // A swapped-in dish starts unticked; Undo brings back the old dish, and its tick.
+  async function swap(slot: Slot, to: number, back?: { ate: boolean }) {
+    const prev = schedule[day][slot];
+    const ate = done.includes(slot);
     setSwapping(slot);
+    setPicking(null);
     setError("");
     try {
-      const next = actions
-        ? await actions.swapMeal(plan.id, day, slot)
-        : swapOption(schedule, day, slot, plan.library[slot].length);
-      setSchedule(schedule.map((d, i) => (i === day ? { ...d, [slot]: next } : d)));
-      setEaten({ ...eaten, [day]: done.filter((s) => s !== slot) });
+      await actions?.swapMeal(plan.id, day, slot, to);
+      if (back?.ate) await actions?.toggleMeal(plan.id, day, slot, true);
+      setSchedule(schedule.map((d, i) => (i === day ? { ...d, [slot]: to } : d)));
+      setEaten({ ...eaten, [day]: back?.ate ? [...done, slot] : done.filter((s) => s !== slot) });
+      setUndo(back ? null : { day, slot, prev, ate });
     } catch {
       setError("Couldn't swap that dish. Try again.");
     } finally {
@@ -91,8 +106,10 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
         <div>
           <p className="text-sm text-ink-3">{fmt(date, { weekday: "long", day: "numeric", month: "long" })}</p>
           <h1 className="mt-1 text-[30px] leading-tight">
-            {day === today ? "Today" : day === today + 1 ? "Tomorrow" : day < today ? "Earlier" : "Coming up"}
+            {day !== today ? (day === today + 1 ? "Tomorrow" : day < today ? "Earlier" : "Coming up")
+              : now === undefined ? "Today" : `${hello(now)}${name ? `, ${name.split(" ")[0]}` : ""}`}
           </h1>
+          {day === today && now !== undefined && <p className="mt-1 text-[15px] text-ink-2">{lead}</p>}
         </div>
         {trialLeft != null && (
           <Link href="/app/upgrade" className="mt-1 rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-line">
@@ -121,6 +138,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
       <section className="relative mt-5 rounded-3xl bg-mist p-5" aria-label="Eaten so far">
         <Meter label="Calories" value={kcal} target={plan.targets.kcal} unit="kcal" />
         <Meter label="Protein" value={protein} target={plan.targets.protein} unit="g" className="mt-4" />
+        {done.length === 4 && <p className="mt-4 text-sm font-semibold">Perfect day ✓</p>}
         {burst > 0 && <Burst key={burst} />}
       </section>
 
@@ -180,11 +198,35 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
                   </p>
                 </div>
               </details>
-              <button onClick={() => swap(slot)} disabled={swapping !== null}
-                className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink disabled:opacity-50">
-                <ArrowsClockwise size={14} className={swapping === slot ? "animate-spin" : ""} />
-                {swapping === slot ? "Finding another dish…" : "Swap this dish"}
-              </button>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <button onClick={() => setPicking(picking === slot ? null : slot)} disabled={swapping !== null} aria-expanded={picking === slot}
+                  className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink disabled:opacity-50">
+                  <ArrowsClockwise size={14} className={swapping === slot ? "animate-spin" : ""} />
+                  {swapping === slot ? "Swapping…" : "Swap this dish"}
+                </button>
+                {undo?.day === day && undo.slot === slot && swapping === null && (
+                  <button onClick={() => swap(slot, undo.prev, { ate: undo.ate })} className="text-sm font-semibold underline underline-offset-2">
+                    Undo swap
+                  </button>
+                )}
+              </div>
+              {picking === slot && (
+                <div className="mt-3 animate-rise rounded-2xl bg-mist p-2">
+                  <p className="px-2 pt-1 pb-2 text-sm text-ink-2">
+                    Pick another {SLOT_LABEL[slot].toLowerCase()}. {ate ? "This one is ticked, so the new dish starts unticked." : "Same targets, different dish."}
+                  </p>
+                  <ul>
+                    {plan.library[slot].map((m, k) => k !== schedule[day][slot] && (
+                      <li key={k}>
+                        <button onClick={() => swap(slot, k)} className="flex w-full items-baseline justify-between gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-paper">
+                          <span className="font-medium">{m.name}</span>
+                          <span className="shrink-0 text-sm text-ink-2 tnum">{m.kcal} kcal · {m.protein_g} g</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           );
         })}

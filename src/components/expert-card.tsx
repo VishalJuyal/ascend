@@ -1,6 +1,6 @@
 import { SealCheck, Star } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
-import { KIND, PAYOUT, rating, tier, type Expert } from "@/lib/experts";
+import { KIND, PAYOUT, tier, type Expert } from "@/lib/experts";
 
 export function ExpertSummary({ e }: { e: Expert }) {
   const t = tier(e);
@@ -18,7 +18,10 @@ export function ExpertSummary({ e }: { e: Expert }) {
         <p className="text-sm text-ink-2">{KIND[e.kind]} · {e.headline}</p>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-ink-3">
           {e.rating_count ? (
-            <span className="inline-flex items-center gap-1 text-ink-2"><Star size={12} weight="fill" />{rating(e).toFixed(1)} · {e.calls_done} {e.calls_done === 1 ? "call" : "calls"}</span>
+            <span className="inline-flex items-center gap-1 text-ink-2">
+              {/* The plain average people expect; the weighted rating() only orders experts and sets pay tiers. */}
+              <Star size={12} weight="fill" />{(e.rating_sum / e.rating_count).toFixed(1)} · {e.rating_count} {e.rating_count === 1 ? "review" : "reviews"} · {e.calls_done} {e.calls_done === 1 ? "call" : "calls"}
+            </span>
           ) : (
             <span>New on Ascend</span>
           )}

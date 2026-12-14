@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
-import { addDays, dayAndTime, daysBetween } from "@/lib/time";
+import { addDays, dayAndTime, daysBetween, localDate } from "@/lib/time";
 import { EXERCISES, musclesOf, weekday, weekPlan } from "@/lib/workouts";
 import { Week } from "./_components/week";
 
@@ -30,9 +30,17 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
   ]);
   const asked = Number(params.day);
   const week = weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place);
+  // A full gym session is about an hour: too much on someone's first day back, so their first week starts lighter.
+  const firstWeek = daysBetween(localDate(profile.timezone, new Date(profile.trial_started_at)), date) < 7;
 
   return (
     <div className="stagger">
+      {firstWeek && (
+        <p className="mb-5 rounded-2xl bg-volt/25 px-4 py-3 text-sm">
+          <strong>Your first week: start easy.</strong> Do 2 sets of each exercise instead of 3 or 4, with a weight you could lift a few
+          more times. That&apos;s about two thirds of the time shown. Next week, do them all.
+        </p>
+      )}
       <Week week={week} today={today} first={Number.isInteger(asked) && asked >= 0 && asked < 7 ? asked : today}
         muscles={musclesOf(week)} days={profile.workout_days} place={profile.workout_place}
         done={(logs ?? []).map((l) => daysBetween(monday, l.day))} />

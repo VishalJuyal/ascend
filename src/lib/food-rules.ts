@@ -1,7 +1,11 @@
 // Allergy and diet checks run in code on every AI meal, so a missed allergen never reaches the user.
 
 export const ALLERGIES = ["peanut", "tree_nut", "dairy", "egg", "gluten", "soy", "fish", "shellfish", "sesame"] as const;
-export type Allergy = (typeof ALLERGIES)[number];
+// Foods people avoid for faith or custom (halal: pork and alcohol; Jain: onion, garlic and roots). Stored with the
+// allergies and checked by the same code, so they never reach a plan or an AI reply either.
+export const AVOIDS = ["beef", "pork", "alcohol", "root_veg"] as const;
+export type Allergy = (typeof ALLERGIES)[number] | (typeof AVOIDS)[number];
+export const RESTRICTIONS = [...ALLERGIES, ...AVOIDS];
 export const DIETS = ["nonveg", "egg", "veg", "vegan"] as const;
 export type Diet = (typeof DIETS)[number];
 
@@ -71,6 +75,21 @@ const RULES: Record<Allergy, Rule> = {
   fish: FISH,
   shellfish: SHELLFISH,
   sesame: { words: ["sesame", "til", "tahini", "gingelly", "hummus", "benne", "gomasio", "za'atar", "zaatar", "baba ganoush", "baba ghanoush"], free: "sesame free" },
+  beef: { words: ["beef", "veal", "steak", "brisket", "pastrami", "oxtail", "bresaola"], except: MEAT.except },
+  pork: {
+    words: ["pork", "bacon", "ham", "gammon", "prosciutto", "pancetta", "chorizo", "salami", "pepperoni", "lard", "gelatin", "gelatine",
+      "sausage", "hot dog", "pulled pork", "spare ribs"],
+    except: ["chicken sausage", "turkey sausage", "veg sausage", "vegan sausage", "vegetarian sausage", "plant based"],
+  },
+  alcohol: {
+    words: ["wine", "beer", "rum", "vodka", "gin", "brandy", "whisky", "whiskey", "sherry", "mirin", "sake", "liqueur", "bourbon",
+      "tequila", "cognac", "marsala", "vermouth", "prosecco", "champagne", "cider"],
+    except: ["wine vinegar", "rice vinegar", "cider vinegar", "rice wine vinegar", "ginger beer", "root beer"],
+  },
+  root_veg: {
+    words: ["onion", "garlic", "potato", "carrot", "beetroot", "beet", "radish", "mooli", "ginger", "turnip", "yam", "shallot", "leek",
+      "scallion", "spring onion", "arbi", "taro", "cassava", "parsnip", "celeriac", "jicama", "sweet potato"],
+  },
 };
 
 const DIET_RULES: Record<Diet, Rule[]> = {

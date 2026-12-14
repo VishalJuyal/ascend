@@ -9,7 +9,8 @@ export type Message = { id: number; role: "user" | "assistant"; content: string 
 
 const STARTERS = ["Hi", "How am I doing this week?", "What should I eat before the gym?", "A quick high-protein snack?"];
 
-export function Chat({ messages, name }: { messages: Message[]; name: string | null }) {
+// left / limit: messages in the last 24 hours (lib/chat imports server code, so the page passes the numbers).
+export function Chat({ messages, name, left, limit }: { messages: Message[]; name: string | null; left: number; limit: number }) {
   // The question shows at once; the saved question and its answer take its place when the page refreshes.
   const [shown, addShown] = useOptimistic(messages, (list, content: string) => [...list, { id: 0, role: "user" as const, content }]);
   const [pending, startTransition] = useTransition();
@@ -103,6 +104,9 @@ export function Chat({ messages, name }: { messages: Message[]; name: string | n
             <ArrowUp size={20} weight="bold" aria-hidden="true" />
           </button>
         </form>
+        <p className="mt-1.5 text-center text-xs text-ink-3 tnum">
+          {left ? `${left} of ${limit} messages left today` : `That's ${limit} messages today. Ascend AI is back tomorrow.`}
+        </p>
       </div>
     </div>
   );

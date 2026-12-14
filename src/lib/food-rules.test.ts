@@ -49,4 +49,14 @@ describe("food rules", () => {
     expect(problems(meal("Tofu", "Oat milk", "Peanut butter"), [], "vegan")).toEqual([]);
     expect(problems(meal("Prawns"), [], "egg")).toEqual(["egg: prawn"]);
   });
+  it("faith and custom avoids: beef, pork, alcohol, Jain roots", () => {
+    expect(problems(meal("200 g pork belly"), ["pork"], "nonveg")).toEqual(["pork: pork"]);
+    expect(problems(meal("Chicken sausage"), ["pork"], "nonveg")).toEqual([]);
+    expect(problems(meal("50 ml white wine"), ["alcohol"], "nonveg")).toEqual(["alcohol: wine"]);
+    expect(problems(meal("1 tbsp red wine vinegar"), ["alcohol"], "nonveg")).toEqual([]);
+    expect(problems(meal("Tofu steak"), ["beef"], "nonveg")).toEqual([]);
+    expect(problems(meal("150 g beef mince"), ["beef"], "nonveg")).toEqual(["beef: beef"]);
+    expect(problems(meal("2 potatoes"), ["root_veg"], "veg")).toEqual(["root_veg: potato"]);
+    expect(problems(meal("1 tsp garlic powder"), ["root_veg"], "veg")).toEqual(["root_veg: garlic"]);
+  });
 });

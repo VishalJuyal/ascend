@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { deletePush, savePush, sendTestPush } from "@/app/app/reminders";
 import { Button } from "@/components/ui";
 
-type State = "loading" | "unsupported" | "blocked" | "off" | "on";
+type State = "loading" | "unsupported" | "iphone" | "blocked" | "off" | "on";
 
 const key = () => Uint8Array.from(atob(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -33,9 +33,12 @@ export function Reminders({ kind = "meals" }: { kind?: keyof typeof COPY }) {
 
   useEffect(() => {
     (async () => {
-      // Browser notifications only. Where a browser has none (Safari on iPhone, apps' own browsers), there's no card,
-      // rather than asking people to install anything.
-      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState("unsupported");
+      // Safari on iPhone only sends notifications from an app added to the Home Screen (iOS 16.4+), so it says how.
+      // Apps' own browsers (Instagram and the like) can't send any: no card there.
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) && /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|Instagram|FBAV/.test(navigator.userAgent);
+        return setState(iphone ? "iphone" : "unsupported");
+      }
       if (Notification.permission === "denied") return setState("blocked");
       const reg = await navigator.serviceWorker.register("/sw.js");
       setState((await reg.pushManager.getSubscription()) ? "on" : "off");
@@ -87,6 +90,7 @@ export function Reminders({ kind = "meals" }: { kind?: keyof typeof COPY }) {
               on: copy.on,
               off: copy.off,
               blocked: "Notifications are blocked. Allow them for this site in your browser settings, then reload.",
+              iphone: "On iPhone, tap Share, then Add to Home Screen. Open Ascend from your Home Screen and turn them on there.",
             }[state]}
           </p>
         </div>

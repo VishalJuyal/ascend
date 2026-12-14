@@ -28,11 +28,14 @@ export function Paywall({ stats, currency, trialOver, guest, demo }: { stats?: S
       </h1>
       {trialOver && stats && (
         <>
-          <dl className="mt-5 grid grid-cols-3 gap-3 rounded-3xl bg-ink p-5 text-paper">
-            <Stat value={<><CountUp value={stats.ticked} from={0} />/{stats.total}</>} label="meals ticked" />
-            <Stat value={<CountUp value={stats.proteinDays} from={0} />} label="protein days" />
-            <Stat value={<CountUp value={stats.fullDays} from={0} />} label="perfect days" />
-          </dl>
+          {/* Numbers only when they flatter: "1/12 · 0 · 0" in big type would shame people at the moment we ask them to pay. */}
+          {steady && (
+            <dl className="mt-5 grid grid-cols-3 gap-3 rounded-3xl bg-ink p-5 text-paper">
+              <Stat value={<><CountUp value={stats.ticked} from={0} />/{stats.total}</>} label="meals ticked" />
+              <Stat value={<CountUp value={stats.proteinDays} from={0} />} label="protein days" />
+              <Stat value={<CountUp value={stats.fullDays} from={0} />} label="perfect days" />
+            </dl>
+          )}
           <p className="mt-4 text-ink-2">
             Strength and fitness come from showing up most days, and {steady ? "you're doing that" : "every day counts"}. Your
             plan, reminders and progress stay right where you left them.

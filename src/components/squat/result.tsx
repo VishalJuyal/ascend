@@ -30,7 +30,7 @@ export function Result({ result, onAgain, inApp }: { result: SquatResult; onAgai
       <section aria-label="Summary" className="mt-6 rounded-3xl bg-ink p-6 text-paper">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-paper/60">Form score</p>
+            <p className="text-sm text-paper/60">Live score</p>
             <p className="mt-1 flex items-baseline gap-1.5">
               <span className="text-7xl font-extrabold leading-none tracking-tight text-volt tnum [font-stretch:112.5%]">
                 {result.reps ? <CountUp value={revealed ? result.score : 0} /> : "–"}
@@ -49,6 +49,10 @@ export function Result({ result, onAgain, inApp }: { result: SquatResult; onAgai
           {result.shortReps > 0 && ` · ${result.shortReps} too shallow to count`}
         </p>
       </section>
+      {/* The live test and an uploaded video measure differently, so their scores aren't the same number. */}
+      <p className="mt-3 text-sm text-ink-2">
+        The live test scores depth, knees and back as you move. An uploaded video gets the full check of every rep, so its form score can differ.
+      </p>
 
       {result.reps > 0 && (
         <dl className="mt-4 divide-y divide-line rounded-3xl border border-line">

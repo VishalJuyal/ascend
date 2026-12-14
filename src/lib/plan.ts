@@ -46,6 +46,10 @@ export const ALLERGY_TEXT: Record<Allergy, string> = {
   fish: "fish",
   shellfish: "shellfish (prawns, shrimp, crab, squid)",
   sesame: "sesame (tahini, hummus, sesame oil)",
+  beef: "beef and veal",
+  pork: "pork and anything made from it (bacon, ham, sausage, gelatin, lard)",
+  alcohol: "alcohol, also in cooking (wine, beer, spirits, mirin)",
+  root_veg: "onion, garlic, potatoes, carrots, ginger and every other root vegetable (Jain)",
 };
 const GOAL_TEXT: Record<Goal, string> = {
   lose: "lose fat while keeping muscle: filling, high protein, lots of vegetables",
@@ -66,7 +70,7 @@ function prompt(slot: Slot, n: number, p: PlanInput, avoid: string[], rejected: 
     `Create ${n} different ${SLOT_TEXT[slot]} recipes for one person.`,
     `- Diet: ${DIET_TEXT[p.diet]}.`,
     "- Universal everyday dishes anyone can cook from a normal supermarket anywhere in the world. No dishes tied to one regional cuisine (no roti, dal, dosa, kimchi stew and the like).",
-    p.allergies.length ? `- Allergies, never use: ${p.allergies.map((a) => ALLERGY_TEXT[a]).join("; ")}.` : "",
+    p.allergies.length ? `- Allergies and foods they avoid, never use: ${p.allergies.map((a) => ALLERGY_TEXT[a]).join("; ")}.` : "",
     `- Size each one for about ${t.kcal} kcal and at least ${t.protein} g protein: pick the ingredient amounts that get there. Goal: ${GOAL_TEXT[p.goal]}.`,
     "- Everyday grocery ingredients with metric quantities (g, ml, tbsp, pieces): item is just the food ('Firm tofu'), qty the amount ('250 g'). 3 to 6 short steps. Realistic prep minutes.",
     "- For every ingredient give its kcal, protein, carbs and fat for that exact amount, from standard food tables (2 large eggs: about 140 kcal and 12 g protein). The app adds them up, so never nudge them towards the target.",

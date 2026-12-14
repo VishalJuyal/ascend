@@ -30,14 +30,3 @@ export function buildSchedule(counts: Record<Slot, number>, days = 30, seed = 1)
   }
   return out;
 }
-
-// "Not feeling it": the next dish for that slot that isn't on the day before or after. Repeated taps cycle through all.
-export function swapOption(s: Schedule, day: number, slot: Slot, n: number) {
-  const cur = s[day][slot];
-  const near = [s[day - 1]?.[slot], s[day + 1]?.[slot]];
-  for (let k = 1; k < n; k++) {
-    const i = (cur + k) % n;
-    if (!near.includes(i)) return i;
-  }
-  return cur;
-}

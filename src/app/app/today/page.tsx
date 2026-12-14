@@ -6,21 +6,18 @@ import { Today } from "@/components/today";
 import { appData } from "@/lib/app-data";
 import { SLOTS } from "@/lib/numbers";
 import { trialStats } from "@/lib/progress";
+import { localMinutes } from "@/lib/time";
 import { weekPlan } from "@/lib/workouts";
 import { paywallProps } from "../upgrade/paywall-props";
 import { NewMonth } from "./_components/new-month";
-import { Refresh } from "./_components/refresh";
+import { Confirming } from "./_components/confirming";
 import { swapMeal, toggleMeal } from "./actions";
 
 export default async function TodayPage({ searchParams }: PageProps<"/app/today">) {
   const { user, profile, plan, eaten, today, access } = await appData();
   const upgraded = (await searchParams).upgraded === "1";
 
-  const waiting = upgraded && !access.paid && (
-    <p role="status" className="mb-5 rounded-2xl bg-mist px-4 py-3 text-sm">
-      Confirming your payment… <Refresh />
-    </p>
-  );
+  const waiting = upgraded && !access.paid && <Confirming />;
   if (access.locked) {
     return (
       <>
@@ -38,9 +35,17 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
           You&apos;re in. Your plan, reminders and squat checks are unlocked.
         </p>
       )}
-      <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten}
+      {!access.paid && access.trialDaysLeft === 1 && (
+        <Link href="/app/upgrade" className="mb-5 block rounded-3xl bg-ink p-4 text-paper">
+          <span className="block font-semibold">Last free day</span>
+          <span className="mt-0.5 block text-sm text-paper/70">Tomorrow your plan, recipes and reminders lock. Pick a plan to keep them going.</span>
+          <span className="mt-3 inline-flex rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">Keep my plan</span>
+        </Link>
+      )}
+      <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten} name={profile.name ?? undefined} now={localMinutes(profile.timezone)}
         workouts={weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)} workoutTime={profile.workout_time}
         trialLeft={access.paid ? null : access.trialDaysLeft} actions={{ toggleMeal, swapMeal }} />
+      <div className="mt-5"><Reminders /></div>
       <Link href="/app/today/groceries" className="mt-5 flex items-center gap-3 rounded-3xl border border-line px-4 py-3.5 transition active:bg-mist">
         <ShoppingCart size={24} aria-hidden="true" className="shrink-0" />
         <span className="flex-1">
@@ -49,7 +54,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
         </span>
         <CaretRight aria-hidden="true" weight="bold" className="size-4 shrink-0 text-ink-3" />
       </Link>
-      <div className="mt-5"><Reminders /></div>
     </>
   );
 }

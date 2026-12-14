@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SLOTS } from "./numbers";
-import { buildSchedule, swapOption } from "./schedule";
+import { buildSchedule } from "./schedule";
 
 describe("buildSchedule", () => {
   const counts = { breakfast: 7, lunch: 7, snack: 7, dinner: 5 };
@@ -27,18 +27,5 @@ describe("buildSchedule", () => {
 
   it("refuses too few dishes", () => {
     expect(() => buildSchedule({ ...counts, snack: 3 })).toThrow();
-  });
-
-  it("swap gives a different dish than today and its neighbours, and cycles", () => {
-    const s = buildSchedule(counts, 30, 3);
-    const seen = new Set<number>();
-    let cur = s.map((d) => ({ ...d }));
-    for (let k = 0; k < 6; k++) {
-      const next = swapOption(cur, 10, "lunch", 7);
-      expect([cur[9].lunch, cur[10].lunch, cur[11].lunch]).not.toContain(next);
-      seen.add(next);
-      cur = cur.map((d, i) => (i === 10 ? { ...d, lunch: next } : d));
-    }
-    expect(seen.size).toBe(5); // 7 dishes minus the two neighbours (the original comes back round)
   });
 });

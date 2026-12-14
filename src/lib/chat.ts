@@ -79,7 +79,9 @@ type Member = {
   now?: Date;
 };
 
-/** Who Ascend AI is talking to, in a few hundred tokens: body, food rules, today, and the track record. */
+export const DAILY_LIMIT = 30; // messages in 24 hours, so one person can't run up the AI bill
+
+/** Who Ascend AI is talking to, in a few hundred tokens: body, food rules, today and tomorrow, and the track record. */
 export function memberContext({ profile: p, plan, today, eaten, track, workout, access: a, now = new Date() }: Member) {
   const date = localDate(p.timezone, now);
   const since = localDate(p.timezone, new Date(p.trial_started_at));
@@ -94,6 +96,7 @@ export function memberContext({ profile: p, plan, today, eaten, track, workout, 
         return `- ${p.meal_times[s]} ${s}: ${m.name}, ${m.protein_g} g protein, ${m.kcal} kcal${eaten.includes(s) ? " (ticked: eaten)" : ""}`;
       })
     : ["- This month's plan is over; they're choosing next month's on the Today tab."];
+  const tomorrow = plan.schedule[today + 1];
   return [
     "<member>",
     `Name: ${p.name ?? "not given"}. ${p.sex}, ${p.age}, ${p.height_cm} cm, ${p.weight_kg} kg, BMI ${bmi(p.height_cm, p.weight_kg)}. Activity: ${p.activity}.`,
@@ -102,10 +105,11 @@ export function memberContext({ profile: p, plan, today, eaten, track, workout, 
     `Now: ${clock} (${p.timezone}). Day ${daysBetween(since, date) + 1} with Ascend; ${membership}.`,
     "Today's meals:",
     ...meals,
+    tomorrow ? `Tomorrow's meals: ${SLOTS.map((s) => `${s} ${plan.library[s][tomorrow[s]].name}`).join("; ")}.` : "",
     workout ? `Today's workout: ${workout.title} (${workout.focus}): ${workout.items.map((i) => `${i.name} ${i.dose}`).join("; ")}.` : "Today is a rest day.",
     ...trackRecord(track, date, since, t.protein),
     "</member>",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
 }
 
 // The prompt asks for plain text; a model that slips into markdown still reads cleanly.

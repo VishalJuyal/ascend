@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ALLERGIES, DIETS, type Allergy, type Diet } from "./food-rules";
+import { DIETS, RESTRICTIONS, type Allergy, type Diet } from "./food-rules";
 import { underweight, type Activity, type Body, type Goal, type Sex } from "./numbers";
 import { validTimezone, type MealTimes } from "./time";
 import { PLACES, type Place } from "./workouts";
@@ -14,7 +14,7 @@ export const ProfileInput = z.object({
   weightKg: z.number().min(35).max(250),
   activity: z.enum(["low", "moderate", "high"]),
   diet: z.enum(DIETS),
-  allergies: z.array(z.enum(ALLERGIES)).max(ALLERGIES.length),
+  allergies: z.array(z.enum(RESTRICTIONS)).max(RESTRICTIONS.length),
   workoutDays: z.number().int().min(3).max(7),
   workoutPlace: z.enum(PLACES),
   timezone: z.string().refine(validTimezone),

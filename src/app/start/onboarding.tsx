@@ -9,7 +9,7 @@ import { OpenInBrowser } from "@/components/open-in-browser";
 import { Segmented } from "@/components/segmented";
 import { Button, Mark } from "@/components/ui";
 import { FACTS } from "@/lib/facts";
-import { ALLERGIES, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
+import { ALLERGIES, AVOIDS, DIETS, type Allergy, type Diet } from "@/lib/food-rules";
 import { bmi, bmiBand, cmFromFtIn, kgFromLb, targets, underweight, type Activity, type Goal, type Sex } from "@/lib/numbers";
 import { WORKOUT_DAYS, type Place } from "@/lib/workouts";
 import { continueWithGoogle } from "@/app/auth/actions";
@@ -24,8 +24,9 @@ const GOALS = [
 const DIET_LABEL: Record<Diet, string> = { nonveg: "Everything", egg: "Veg + eggs", veg: "Vegetarian", vegan: "Vegan" };
 const ALLERGY_LABEL: Record<Allergy, string> = {
   peanut: "Peanuts", tree_nut: "Tree nuts", dairy: "Dairy", egg: "Eggs", gluten: "Gluten", soy: "Soy", fish: "Fish",
-  shellfish: "Shellfish", sesame: "Sesame",
+  shellfish: "Shellfish", sesame: "Sesame", beef: "Beef", pork: "Pork", alcohol: "Alcohol", root_veg: "Onion, garlic, roots",
 };
+const HEALTH = ["Pregnant or breastfeeding", "Diabetes", "Regular medication"] as const;
 const ACTIVITY = [
   { id: "low", label: "Mostly sitting" },
   { id: "moderate", label: "On my feet" },
@@ -65,6 +66,8 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
   const [kg, setKg] = useState(initial ? String(initial.weightKg) : "");
   const [lb, setLb] = useState("");
   const [activity, setActivity] = useState<Activity>(initial?.activity ?? "moderate");
+  const [health, setHealth] = useState<string[]>([]);
+  const pregnant = health.includes(HEALTH[0]);
   const [diet, setDiet] = useState<Diet>(initial?.diet ?? "nonveg");
   const [allergies, setAllergies] = useState<Allergy[]>(initial?.allergies ?? []);
   const [workoutDays, setWorkoutDays] = useState(initial?.workoutDays ?? 5);
@@ -151,24 +154,25 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
             </>
           ) : (
             <>
-              <h1 className="mt-8 text-[32px] leading-tight">Create your account</h1>
-              <p className="mt-2 text-ink-2">Your plan stays saved and opens on any device.</p>
+              <h1 className="mt-8 text-[32px] leading-tight">Your plan in one minute</h1>
+              <p className="mt-2 text-ink-2">A month of meals and workouts built for your body and goal.</p>
               {authError && <p role="alert" className="mt-4 text-sm text-alert">Google sign-in didn&apos;t finish. Please try again.</p>}
+              {/* Starting is one tap; Google is the second option, for people who want the plan on every device now. */}
+              <Button size="lg" className="mt-8 w-full" onClick={() => go(1)}>Start free, no account needed</Button>
+              <p className="mt-2 text-center text-xs text-ink-3">{freeDays} days free, no card. Save it with Google whenever you like.</p>
+              <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
+                <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
+              </div>
               {inApp ? (
-                <OpenInBrowser then="sign in with Google there" className="mt-8" />
+                <OpenInBrowser then="sign in with Google there" />
               ) : (
                 <>
-                  <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)} className="mt-8">
+                  <form action={continueWithGoogle.bind(null, refId ? `/start?ref=${refId}` : "/start", false)}>
                     <Button size="lg" variant="ink" className="w-full"><GoogleLogo size={20} weight="bold" /> Continue with Google</Button>
                   </form>
                   <p className="mt-2 text-center text-xs text-ink-3">Fills in your name, email and photo. Already have an account? This signs you in.</p>
                 </>
               )}
-              <div className="my-7 flex items-center gap-3 text-sm text-ink-3">
-                <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
-              </div>
-              <Button size="lg" variant={inApp ? "ink" : "ghost"} className="w-full" onClick={() => go(1)}>Try {freeDays} days without an account</Button>
-              <p className="mt-2 text-center text-xs text-ink-3">No card. You can save it with Google later.</p>
             </>
           )
         ) : step === 1 ? (
@@ -220,6 +224,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
                   <NumField label="Weight" unit="lb" value={lb} onChange={setLb} bad={lb !== "" && !ok.weight} hint="77 to 550 lb" />
                 </div>
               )}
+              <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
             </div>
 
             {under && (
@@ -247,6 +252,11 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
             )}
 
             <Footer>
+              {t && (
+                <p className="mb-2 text-center text-sm text-ink-2 tnum">
+                  Your target: <strong className="text-ink">{t.kcal.toLocaleString("en-US")} kcal</strong> and <strong className="text-ink">{t.protein} g protein</strong> a day
+                </p>
+              )}
               <Button size="lg" className="w-full" disabled={!t} onClick={() => go(2)}>
                 {t ? "Next: your food" : under && goal ? "Pick Build muscle" : goal ? "Add your details" : "Pick a goal"}
               </Button>
@@ -272,9 +282,34 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               ))}
             </Group>
 
-            <div className="mt-7">
-              <Segmented legend="How active is your day?" name="activity" value={activity} onChange={setActivity} options={ACTIVITY} />
-            </div>
+            <Group legend="Also avoid" note="Halal: pick pork and alcohol. Jain: Vegetarian, plus onion, garlic and roots.">
+              {AVOIDS.map((a) => (
+                <Chip key={a} type="checkbox" name="avoid" checked={allergies.includes(a)}
+                  onChange={() => setAllergies((xs) => (xs.includes(a) ? xs.filter((x) => x !== a) : [...xs, a]))}>
+                  {ALLERGY_LABEL[a]}
+                </Chip>
+              ))}
+            </Group>
+
+            <Group legend="Your health" note="Optional. Nothing here is saved.">
+              {HEALTH.map((h) => (
+                <Chip key={h} type="checkbox" name="health" checked={health.includes(h)}
+                  onChange={() => setHealth((xs) => (xs.includes(h) ? xs.filter((x) => x !== h) : [...xs, h]))}>
+                  {h}
+                </Chip>
+              ))}
+            </Group>
+            {pregnant ? (
+              <p role="note" className="mt-4 rounded-2xl bg-volt/30 px-4 py-3 text-sm">
+                Ascend&apos;s plans aren&apos;t made for pregnancy or breastfeeding, so we won&apos;t build one. Your needs change week by week:
+                a doctor or dietitian can plan them with you.
+              </p>
+            ) : health.length > 0 && (
+              <p role="note" className="mt-4 rounded-2xl bg-mist px-4 py-3 text-sm text-ink-2">
+                Please check this plan with your doctor before you change how you eat. Ascend gives general guidance, not medical advice.
+              </p>
+            )}
+
             <div className="mt-7">
               <Segmented legend="Where do you work out?" name="workoutPlace" value={workoutPlace} onChange={setWorkoutPlace}
                 options={[{ id: "gym", label: "At the gym" }, { id: "home", label: "At home" }]} />
@@ -294,8 +329,8 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
 
             <Footer>
               {error && <p role="alert" className="mb-3 text-center text-sm text-alert">{error}</p>}
-              <Button size="lg" className="w-full" disabled={!t || !workoutPlace} onClick={submit}>
-                {!workoutPlace ? "Pick gym or home" : edit ? "Save and rebuild my plan" : "Build my plan"}
+              <Button size="lg" className="w-full" disabled={!t || !workoutPlace || pregnant} onClick={submit}>
+                {pregnant ? "Not for pregnancy, sorry" : !workoutPlace ? "Pick gym or home" : edit ? "Save and rebuild my plan" : "Build my plan"}
               </Button>
               <p className="mt-2 text-center text-xs text-ink-3">{edit ? "Takes about 15 seconds" : `${freeDays} days free · no card · 18+`}</p>
             </Footer>
@@ -311,7 +346,7 @@ function Building({ kcal, protein, title }: { kcal?: number; protein?: number; t
   const [fact, setFact] = useState(0);
   useEffect(() => {
     // Rough pacing of the real work (4 AI calls in parallel, then code checks); the last step waits for the server.
-    const a = setInterval(() => setI((x) => Math.min(x + 1, BUILD_STEPS.length - 1)), 1700);
+    const a = setInterval(() => setI((x) => Math.min(x + 1, BUILD_STEPS.length - 1)), 3200);
     const f = setInterval(() => setFact((x) => (x + 1) % FACTS.length), 6000);
     return () => (clearInterval(a), clearInterval(f));
   }, []);
@@ -321,7 +356,7 @@ function Building({ kcal, protein, title }: { kcal?: number; protein?: number; t
       <h1 className="mt-6 text-[32px] leading-tight">{title}</h1>
       {kcal && <p className="mt-2 text-ink-2 tnum">{kcal.toLocaleString("en-US")} kcal · {protein} g protein a day</p>}
       <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-mist" aria-hidden="true">
-        <div className="h-full rounded-full bg-volt transition-[width] duration-1000 ease-out" style={{ width: `${((i + 1) / BUILD_STEPS.length) * 100}%` }} />
+        <div className="h-full rounded-full bg-volt transition-[width] duration-1000 ease-out" style={{ width: `${((i + 1) / BUILD_STEPS.length) * 92}%` }} />
       </div>
       <ol className="mt-6 space-y-3" aria-live="polite">
         {BUILD_STEPS.map((s, k) => (

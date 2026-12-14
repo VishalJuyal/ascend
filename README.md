@@ -24,16 +24,19 @@ a normal supermarket.
 
 ### The first minute
 
-1. Landing page, then **Build my plan**: a sign-up screen where Google fills in your name, email and photo (all
-   editable), or **Try 3 days without an account**. Then 2 short screens: goal and body, then food, allergies, gym or
-   home, and workouts a week. The calorie and protein targets update as you type. Inside Instagram, Facebook or
+1. Landing page, then **Build my plan**: **Start free, no account needed** comes first, Google sign-in (it fills in
+   your name, email and photo) second. Then 2 short screens: goal, body and how active you are, then food, allergies,
+   foods you avoid (beef, pork, alcohol, onion and roots, so halal and Jain work), gym or home, workouts a week and a
+   health question (pregnancy stops the plan; diabetes or medication gets a see-your-doctor note). The calorie and
+   protein targets update as you type. Inside Instagram, Facebook or
    TikTok, where Google refuses sign-in, it says to open the browser and puts the guest start first.
 2. About 8 seconds later: today's 4 meals with recipes, a 30-day schedule, and today's workout on the same screen. No
    card. A guest trial runs on an anonymous account, and Google can save it later.
-3. Tick meals as you eat, swap a dish you don't fancy, open the **grocery list** (every ingredient of the next 7
+3. Today greets you by name with what's next ("Next up: lunch at 1:00 pm, …"). Tick meals as you eat, swap a dish
+   for any other from that meal's list (same targets, with Undo), open the **grocery list** (every ingredient of the next 7
    days of meals added up, by aisle, to tick off in the shop or share), turn on reminders (1 hour before each meal and 30 minutes
    before each workout, in your time zone). They're browser notifications; Safari on iPhone only allows those for
-   Home Screen apps, so the card stays hidden there.
+   Home Screen apps, so there the card explains Add to Home Screen.
 4. **Train** has the week's plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise, at
    the gym or at home with no equipment (a switch at the top). Women get their own weeks, with more glute and leg
    work, and every video in them shows a woman. Under the day's
@@ -47,7 +50,8 @@ a normal supermarket.
    the phone that filmed it keeps the last 5 to open without a download. Or test squats live: pose detection scores them on the phone.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
    you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
-   Ask it for a swap, a pre-gym meal or form tips.
+   Ask it for a swap, a pre-gym meal or form tips. It knows tomorrow's meals too, and shows how many of the 30 daily
+   messages are left.
 6. **Me** opens on Progress: a streak of days on track, the last 4 weeks of ticked meals and finished workouts (Train
    has a Done button for each day), the newest form score, and a weight chart from a weekly weigh-in. Under it, up to
    3 next steps written from those numbers, like "Lunch is the meal you miss most" or "1 of 3 workouts done this week".
@@ -55,6 +59,8 @@ a normal supermarket.
    The same numbers go out as a **weekly report** email on Sunday evening in your time zone, with the grocery list for
    the week ahead (Resend, via an hourly pg_cron call; stop link in every email, switch in Me).
 7. On day 4 the paywall shows your real progress, like "9 of 12 meals followed", never a body promise.
+8. **Experts**: pick a day, then a time (shown in your time zone). Booking emails both sides a calendar invite
+   (`.ics`) with the call link.
 
 ### Money
 
@@ -97,7 +103,7 @@ domain; set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and turn on cookieless tracking 
 - Every ingredient is checked against the user's allergies and diet in `src/lib/food-rules.ts`. A dish that fails is
   replaced before anyone sees it. Ascend AI's replies go through the same check: a reply that names a food they
   can't eat is rewritten, and gets a warning if it still does.
-- The 30-day schedule never repeats a dish within 3 days (`src/lib/schedule.ts`). Swaps follow the same rule.
+- The 30-day schedule never repeats a dish within 3 days (`src/lib/schedule.ts`).
 - Reminders handle time zones and daylight saving (`src/lib/time.ts`). A database cron job calls the app every 5 minutes.
 - Expert tiers, ratings (a Bayesian average, so 3 five-star reviews can't beat a long record), slot times, credits and
   payouts live in `src/lib/experts.ts`. Booking is one locked database function, so 2 taps can't double-book a slot.

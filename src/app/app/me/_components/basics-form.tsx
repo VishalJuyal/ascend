@@ -21,9 +21,9 @@ export function BasicsForm({ name, times, workoutDays, workoutTime }: { name: st
         <legend className="text-sm font-medium text-ink-2">Meal times (reminders come 1 hour before)</legend>
         <div className="mt-1.5 grid grid-cols-2 gap-3">
           {SLOTS.map(([k, label]) => (
-            <label key={k} className="flex h-12 items-center justify-between rounded-xl border border-line px-3.5 focus-within:border-ink">
-              <span className="text-sm text-ink-2">{label}</span>
-              <input type="time" name={k} defaultValue={times[k]} required className="bg-transparent text-right tnum outline-none" />
+            <label key={k} className="block rounded-xl border border-line px-3.5 py-2 focus-within:border-ink">
+              <span className="block text-xs text-ink-2">{label}</span>
+              <input type="time" name={k} defaultValue={times[k]} required className="w-full min-w-0 bg-transparent tnum outline-none" />
             </label>
           ))}
         </div>
@@ -31,15 +31,15 @@ export function BasicsForm({ name, times, workoutDays, workoutTime }: { name: st
       <fieldset>
         <legend className="text-sm font-medium text-ink-2">Workouts (reminder comes 30 min before)</legend>
         <div className="mt-1.5 grid grid-cols-2 gap-3">
-          <label className="flex h-12 items-center justify-between rounded-xl border border-line px-3.5 focus-within:border-ink">
-            <span className="text-sm text-ink-2">Days a week</span>
-            <select name="workout_days" defaultValue={workoutDays} className="bg-transparent text-right tnum outline-none">
+          <label className="block rounded-xl border border-line px-3.5 py-2 focus-within:border-ink">
+            <span className="block text-xs text-ink-2">Days a week</span>
+            <select name="workout_days" defaultValue={workoutDays} className="w-full min-w-0 bg-transparent tnum outline-none">
               {WORKOUT_DAYS.map((d) => <option key={d}>{d}</option>)}
             </select>
           </label>
-          <label className="flex h-12 items-center justify-between rounded-xl border border-line px-3.5 focus-within:border-ink">
-            <span className="text-sm text-ink-2">Time</span>
-            <input type="time" name="workout_time" defaultValue={workoutTime} required className="bg-transparent text-right tnum outline-none" />
+          <label className="block rounded-xl border border-line px-3.5 py-2 focus-within:border-ink">
+            <span className="block text-xs text-ink-2">Time</span>
+            <input type="time" name="workout_time" defaultValue={workoutTime} required className="w-full min-w-0 bg-transparent tnum outline-none" />
           </label>
         </div>
       </fieldset>

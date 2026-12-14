@@ -8,7 +8,7 @@ import { OpenInBrowser } from "@/components/open-in-browser";
 import { ProgressBoard } from "@/components/progress";
 import { Reminders } from "@/components/reminders";
 import { Tabs } from "@/components/tabs";
-import { ButtonLink } from "@/components/ui";
+import { btn, ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { targets } from "@/lib/numbers";
 import { isSalesEmail, PLANS } from "@/lib/plans";
@@ -138,6 +138,16 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
       <section className="rounded-3xl border border-line p-5">
         <h2 className="mb-4 text-lg">Name, meals and workouts</h2>
         <BasicsForm name={profile.name ?? ""} times={profile.meal_times} workoutDays={profile.workout_days} workoutTime={profile.workout_time} />
+      </section>
+
+      <section className="rounded-3xl border border-line p-5">
+        <h2 className="text-lg">Help</h2>
+        <p className="mt-1 text-sm text-ink-2">A question, a bug or a refund? Write to us and a person replies by email.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a href="mailto:support@glimtalk.com?subject=Ascend%20help" className={btn({ variant: "ghost" })}>Email support</a>
+          <Link href="/#faq" className={btn({ variant: "ghost" })}>Questions and answers</Link>
+        </div>
+        <Link href="/legal" className="mt-3 inline-block text-sm text-ink-2 underline underline-offset-2">Privacy, terms and refunds</Link>
       </section>
 
       <section className="space-y-3 px-1">

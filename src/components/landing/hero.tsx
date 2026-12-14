@@ -78,7 +78,8 @@ export function Hero() {
               Build my plan
               <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4.5" />
             </ButtonLink>
-            <p className="text-sm font-medium text-ink-2">3 days free · no card</p>
+            <ButtonLink href="/sample" size="lg" variant="ghost">See a sample day</ButtonLink>
+            <p className="w-full text-sm font-medium text-ink-2">3 days free · no card</p>
           </div>
         </div>
         <HeroVisual />
