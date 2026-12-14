@@ -31,7 +31,7 @@ it("sends a long answer, like a meal plan's dishes, past Groq's small free limit
   const fetch = vi.fn().mockResolvedValueOnce(reply('{"n":4}'));
   vi.stubGlobal("fetch", fetch);
   expect(await askJson("q", z.object({ n: z.number() }), "meals")).toEqual({ n: 4 });
-  expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.8-flash"]);
+  expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.5-flash-lite"]);
 });
 
 it("asks Gemini first for a picture, then only models that read images", async () => {
@@ -40,8 +40,8 @@ it("asks Gemini first for a picture, then only models that read images", async (
   vi.stubGlobal("fetch", fetch);
   expect(await askJson("q", z.object({ n: z.number() }), "t", { images: ["data:image/jpeg;base64,AA=="], maxTokens: 1000 })).toEqual({ n: 2 });
   expect(sent(fetch).map((b) => [b.host, b.model])).toEqual([
-    ["generativelanguage.googleapis.com", "gemini-3.8-flash"],
     ["generativelanguage.googleapis.com", "gemini-3.5-flash-lite"],
+    ["generativelanguage.googleapis.com", "gemini-3.8-flash"],
     ["api.groq.com", "qwen/qwen3.8-27b"],
   ]);
 });
@@ -51,7 +51,7 @@ it("skips a service that takes fewer images than the request has", async () => {
   vi.stubGlobal("fetch", fetch);
   const frames = Array.from({ length: 8 }, () => "data:image/jpeg;base64,AA==");
   expect(await askJson("q", z.object({ n: z.number() }), "t", { images: frames, maxTokens: 1000 })).toEqual({ n: 3 });
-  expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.8-flash"]);
+  expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.5-flash-lite"]);
 });
 
 it("never sends the member's name to Gemini, whose free plan may train on it", async () => {

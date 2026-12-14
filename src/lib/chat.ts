@@ -161,7 +161,7 @@ export function menuReply(s: Scan, p: Pick<Profile, "allergies" | "diet">, aim: 
   const skip = s.skip.filter((x) => fits(x.dish)).slice(0, 2); // "skip the chicken" tells a vegetarian nothing
   return [
     `My picks from this menu ${aim}:`,
-    ...picks.map((x) => `- ${x.dish.trim()}: about ${n(x.kcal)} kcal, ${n(x.protein_g)} g protein.${fits(x.tip) && x.tip.trim() ? ` ${x.tip.trim()}` : ""}`),
+    ...picks.map((x) => `- ${x.dish.trim()}: about ${n(x.kcal)} kcal, ${n(x.protein_g)} g protein.${fits(x.tip) && x.tip.trim() ? ` ${x.tip.trim().replace(/[^.!?]$/, "$&.")}` : ""}`),
     skip.length ? `Skip: ${skip.map((x) => `${x.dish.trim()} (${x.why.trim().replace(/\.+$/, "")})`).join(", ")}.` : "",
     `${p.allergies.length || p.diet !== "nonveg" ? "Menus don't list every ingredient, so tell the staff what you don't eat. " : ""}Restaurant numbers are rough estimates.`,
   ].filter(Boolean).join("\n").slice(0, 2000);

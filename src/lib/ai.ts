@@ -40,8 +40,9 @@ const services = (): Service[] =>
       url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       key: process.env.GEMINI_API_KEY,
       trains: true,
-      text: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
-      vision: ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+      // Lite first: on the free plan it answers in about a second, Flash took 10 to 90 (Dec 2026).
+      text: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
+      vision: ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
       extra: () => ({ reasoning_effort: "low" }),
     },
     {

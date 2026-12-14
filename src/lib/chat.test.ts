@@ -69,7 +69,7 @@ it("drops menu picks that break their food rules and keeps the reply short", () 
     menu: true,
     picks: [
       { dish: "Chicken tikka", kcal: 420, protein_g: 45, tip: "Ask for extra salad." },
-      { dish: "Paneer tikka", kcal: 480.4, protein_g: 32, tip: "Skip the butter naan." },
+      { dish: "Paneer tikka", kcal: 480.4, protein_g: 32, tip: "Skip the butter naan" },
       { dish: "Dal tadka", kcal: 350, protein_g: 18, tip: "Add a peanut chutney." },
     ],
     skip: [{ dish: "Butter chicken", why: "not vegetarian" }, { dish: "Caesar salad", why: "creamy dressing." }],
