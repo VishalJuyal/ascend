@@ -3,6 +3,7 @@
 import { Pause, Play, SpeakerHigh, SpeakerSlash, Star } from "@phosphor-icons/react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { clock, nearestAt, type RepReport, type TrackFrame } from "@/lib/form";
+import { coachVoice } from "@/lib/voice";
 import { drawPose } from "./draw";
 
 /** A fault at one moment of the set: measured by the phone, or seen by the AI coach in a still frame (coach). */
@@ -14,7 +15,9 @@ const canSpeak = () => typeof speechSynthesis !== "undefined";
 function say(text: string, then?: () => void) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
+  const voice = coachVoice(speechSynthesis.getVoices());
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang.replace("_", "-") ?? "en-US";
   let done = false;
   const next = () => {
     if (done) return;

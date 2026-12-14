@@ -81,6 +81,10 @@ If it's not visible, the headline says what went wrong (like "Can't see your leg
   // Counted once it has an answer, so a failed try doesn't use up a check.
   const saved = await supabase.from("form_checks").insert({ user_id: user.id, exercise, score: verdict.visible ? verdict.score : null });
   if (saved.error) console.error("Form check not counted", saved.error);
+  else {
+    revalidatePath("/app/train"); // the history of checks
+    revalidatePath("/app/me"); // the form score on Progress
+  }
   return verdict;
 }
 

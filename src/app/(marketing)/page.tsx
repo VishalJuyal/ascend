@@ -8,6 +8,7 @@ import { SiteFooter } from "@/components/landing/footer";
 import { SiteHeader } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { MotionFallback } from "@/components/landing/motion-fallback";
 import { Pricing } from "@/components/landing/pricing";
 import { ProgressExample } from "@/components/landing/progress-example";
 import { Ticker } from "@/components/landing/ticker";
@@ -41,6 +42,7 @@ export default function Home() {
         <Cta />
       </main>
       <SiteFooter />
+      <MotionFallback />
     </>
   );
 }

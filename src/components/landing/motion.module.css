@@ -134,6 +134,48 @@
     animation-delay: 0.3s;
   }
 
+  /* Browsers without scroll timelines (Safari before 26, Firefox): motion-fallback.tsx marks the page with data-io and
+     each part with data-in once it's in view, and the same moves play once, by the clock. */
+  :global([data-io]) .reveal {
+    animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both paused;
+  }
+  :global([data-io]) .count {
+    animation: count 1.2s ease-out both paused;
+  }
+  :global([data-io]) .weekTick {
+    animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.3s + var(--i) * 0.15s) both paused;
+  }
+  :global([data-io]) .ask {
+    animation: rise 0.5s ease-out 0.3s both paused;
+  }
+  :global([data-io]) .typing {
+    animation: typing 1.2s linear 0.7s both paused;
+  }
+  :global([data-io]) .answer {
+    animation: rise 0.5s ease-out 1.8s both paused;
+  }
+  :global([data-io]) .seq [data-cell] {
+    animation: pop 0.35s ease-out calc(var(--i) * 25ms) both paused;
+  }
+  :global([data-io]) .seqRise {
+    animation: rise 0.5s ease-out calc(0.2s + var(--i) * 0.15s) both paused;
+  }
+  :global([data-io]) .seq [data-line] {
+    stroke-dasharray: 1;
+    animation: line 1.2s ease-out 0.3s both paused;
+  }
+  .reveal[data-in],
+  .count[data-in],
+  .week[data-in] .weekTick,
+  .chat[data-in] .ask,
+  .chat[data-in] .typing,
+  .chat[data-in] .answer,
+  .seq[data-in] [data-cell],
+  .seq[data-in] .seqRise,
+  .seq figure[data-in] [data-line] {
+    animation-play-state: running;
+  }
+
   /* Three that take turns, 3 s each (--i): the hero's word and its chip, and the muscle map's groups and lines. */
   .turn,
   .chip,
