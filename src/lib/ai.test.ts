@@ -22,16 +22,23 @@ it("passes a cut-off answer or a used-up free limit to the next model, Groq firs
     .mockResolvedValueOnce(new Response("rate limited", { status: 429 }))
     .mockResolvedValueOnce(reply('{"n":1}'));
   vi.stubGlobal("fetch", fetch);
-  expect(await askJson("q", z.object({ n: z.number() }), "t")).toEqual({ n: 1 });
+  expect(await askJson("q", z.object({ n: z.number() }), "t", { maxTokens: 800 })).toEqual({ n: 1 });
   expect(sent(fetch).map((b) => b.model)).toEqual(["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]);
   expect(sent(fetch)[0].response_format.json_schema.name).toBe("t");
+});
+
+it("sends a long answer, like a meal plan's dishes, past Groq's small free limits", async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(reply('{"n":4}'));
+  vi.stubGlobal("fetch", fetch);
+  expect(await askJson("q", z.object({ n: z.number() }), "meals")).toEqual({ n: 4 });
+  expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.8-flash"]);
 });
 
 it("asks Gemini first for a picture, then only models that read images", async () => {
   const no = () => new Response("", { status: 400 });
   const fetch = vi.fn().mockResolvedValueOnce(no()).mockResolvedValueOnce(no()).mockResolvedValueOnce(reply('{"n":2}'));
   vi.stubGlobal("fetch", fetch);
-  expect(await askJson("q", z.object({ n: z.number() }), "t", { images: ["data:image/jpeg;base64,AA=="] })).toEqual({ n: 2 });
+  expect(await askJson("q", z.object({ n: z.number() }), "t", { images: ["data:image/jpeg;base64,AA=="], maxTokens: 1000 })).toEqual({ n: 2 });
   expect(sent(fetch).map((b) => [b.host, b.model])).toEqual([
     ["generativelanguage.googleapis.com", "gemini-3.8-flash"],
     ["generativelanguage.googleapis.com", "gemini-3.5-flash-lite"],
@@ -43,7 +50,7 @@ it("skips a service that takes fewer images than the request has", async () => {
   const fetch = vi.fn().mockResolvedValueOnce(reply('{"n":3}'));
   vi.stubGlobal("fetch", fetch);
   const frames = Array.from({ length: 8 }, () => "data:image/jpeg;base64,AA==");
-  expect(await askJson("q", z.object({ n: z.number() }), "t", { images: frames })).toEqual({ n: 3 });
+  expect(await askJson("q", z.object({ n: z.number() }), "t", { images: frames, maxTokens: 1000 })).toEqual({ n: 3 });
   expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.8-flash"]);
 });
 

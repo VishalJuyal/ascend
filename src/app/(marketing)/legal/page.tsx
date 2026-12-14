@@ -52,7 +52,8 @@ export default function Legal() {
           <li>
             Our AI features use Groq, which doesn&apos;t keep what it&apos;s sent; Google Gemini&apos;s free plan, which may
             keep what it&apos;s sent and use it to improve Google&apos;s models, so it never gets your name; and OpenRouter.
-            Text goes to Groq first and pictures to Gemini first, moving on when one is busy. What they get is below.
+            The chat goes to Groq first; meal plans and pictures go to Gemini first, moving on when one is busy. What they
+            get is below.
           </li>
           <li>
             To write your dishes, we send your diet, allergies, goal and calorie and protein targets to an AI model. Never

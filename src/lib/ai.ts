@@ -15,6 +15,7 @@ type Service = {
   text: string[];
   vision: string[]; // models that read images
   maxImages?: number; // a request with more images skips this service
+  maxTokens?: number; // a request that may answer longer skips this service
   extra: (model: string) => Record<string, unknown>;
   headers?: Record<string, string>;
 };
@@ -25,8 +26,10 @@ const services = (): Service[] =>
       url: "https://api.groq.com/openai/v1/chat/completions",
       key: process.env.GROQ_API_KEY,
       trains: false,
-      // About 1,000 requests and 200,000 tokens a day per model on the free plan.
+      // Free plan, per model: about 100 requests a day and 8,000 tokens a minute, shared with GlimTalk's key. Enough
+      // for chat and a menu photo, not a meal plan's 4 long answers at once (Qwen allows 1,000 output tokens a minute).
       text: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
+      maxTokens: 1000,
       vision: ["qwen/qwen3.8-27b"],
       maxImages: 3, // a menu photo, not the form check's 8 frames
       // Thinking makes answers slow; these answer well with little or none.
@@ -71,7 +74,7 @@ async function ask<T>({ name, messages, anon = messages, images, body, timeoutMs
   // photos and form-check frames carry no name.
   const order = images ? ["Gemini", "Groq", "OpenRouter"] : ["Groq", "Gemini", "OpenRouter"];
   for (const s of services().sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))) {
-    if (images > (s.maxImages ?? Infinity)) continue;
+    if (images > (s.maxImages ?? Infinity) || Number(body.max_tokens) > (s.maxTokens ?? Infinity)) continue;
     for (const model of images ? s.vision : s.text) {
       try {
         const res = await fetch(s.url, {
