@@ -92,7 +92,7 @@ export function tidy(d: Draft): Meal {
   const kcal = Math.abs(fromMacros - kcalSum) > 0.15 * fromMacros ? fromMacros : kcalSum;
   const r = Math.round;
   return {
-    name: d.name.trim(),
+    name: d.name.trim().replace(/[\u2010\u2011]/g, "-").replace(/^\p{Ll}/u, (c) => c.toUpperCase()), // "tofu sheet‑pan" → "Tofu sheet-pan"
     kcal: r(kcal / 5) * 5,
     protein_g: r(protein),
     carbs_g: r(carbs),

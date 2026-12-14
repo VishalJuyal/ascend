@@ -103,7 +103,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function hit(text: string, rule: Rule) {
   // accents off first, so "gruyère" and "crème fraîche" match too
-  let t = ` ${text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-_/]/g, " ")} `;
+  let t = ` ${text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[-_/\u2010-\u2015\u2212]/g, " ")} `; // every dash: models write "peanut‑free" with U+2011 too
   // "gluten-free bread" and "eggless mayo" are safe on purpose, but a "free" phrase clears only the next two words, never
   // past "with", "and" or punctuation: "dairy-free yogurt with feta" and "a dairy-free idea. Or paneer" are still dairy.
   if (rule.free) t = t.replace(new RegExp(`\\b(${rule.free})\\b(\\s+(?!(with|and|or|plus)\\b)[a-z']+){0,2}`, "g"), " ");

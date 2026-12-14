@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { askChat, askJson, type ChatMessage, VISION_MODELS } from "@/lib/ai";
+import { askChat, askJson, type ChatMessage } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
 import { DAILY_LIMIT, memberContext, MENU_NOTE, MenuScan, menuPrompt, menuReply, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
 import { problems } from "@/lib/food-rules";
@@ -29,27 +29,35 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
   if (track.error || history.error || sent.error) return { error: "Couldn't reach Ascend AI. Try again." };
   if ((sent.count ?? 0) >= DAILY_LIMIT) return { error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` };
 
-  const context = memberContext({
-    profile, plan, today, eaten: eaten[today] ?? [], track: track.data as TrackDay[], access,
-    workout: weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)[weekday(date)],
-  });
-  const messages: ChatMessage[] = [
-    { role: "system", content: `${SYSTEM}\n\n${context}` },
-    ...(history.data.reverse() as ChatMessage[]),
+  const past = history.data.reverse() as ChatMessage[];
+  // anon: the same chat without their name in the context, for AI services that may train on what they're sent.
+  // shortcut: earlier replies can still hold their first name ("Hi Asha"); strip those too if that ever matters.
+  const chat = (name: string | null): ChatMessage[] => [
+    {
+      role: "system",
+      content: `${SYSTEM}\n\n${memberContext({
+        profile: { ...profile, name }, plan, today, eaten: eaten[today] ?? [], track: track.data as TrackDay[], access,
+        workout: weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)[weekday(date)],
+      })}`,
+    },
+    ...past,
     { role: "user", content: text.data },
   ];
+  const messages = chat(profile.name);
+  const anon = chat(null);
   // Code has the last word on allergies and diet, as with every planned dish: a reply that names a food they can't eat
   // is rewritten once, and if it still names one, it gets a plain warning.
   const unsafe = (s: string) => [...new Set(problems({ name: s, ingredients: [] }, profile.allergies, profile.diet).map((p) => p.split(": ")[1]))];
   let reply: string;
   try {
-    reply = plainText(await askChat(messages));
+    reply = plainText(await askChat(messages, anon));
     let bad = unsafe(reply);
     if (bad.length) {
-      reply = plainText(await askChat([...messages, { role: "assistant", content: reply }, {
+      const redo: ChatMessage[] = [{ role: "assistant", content: reply }, {
         role: "user",
         content: `(From the app, not the member: your reply named ${bad.join(", ")}, which they can't eat because of their allergies or diet. Answer their last message again without it, and only suggest foods that fit their food rules.)`,
-      }]));
+      }];
+      reply = plainText(await askChat([...messages, ...redo], [...anon, ...redo]));
       bad = unsafe(reply);
       if (bad.length) reply += `\n\nHeads up: ${bad.join(" and ")} ${bad.length > 1 ? "don't" : "doesn't"} fit your allergies or diet, so skip ${bad.length > 1 ? "them" : "it"}.`;
     }
@@ -85,7 +93,8 @@ export async function scanMenu(raw: string): Promise<{ error: string } | undefin
   const { prompt, aim } = menuPrompt({ profile, plan, today, eaten: eaten[today] ?? [], minutes: localMinutes(profile.timezone) });
   let reply: string;
   try {
-    reply = menuReply(await askJson(prompt, MenuScan, "menu_scan", { images: [photo.data], temperature: 0.3, models: VISION_MODELS }), profile, aim);
+    // maxTokens: Groq's free Qwen allows 1,000 output tokens a minute
+    reply = menuReply(await askJson(prompt, MenuScan, "menu_scan", { images: [photo.data], temperature: 0.3, maxTokens: 1000 }), profile, aim);
   } catch (e) {
     console.error("Ascend AI couldn't read the menu", e);
     return { error: "Ascend AI couldn't read that just now. Try again." };

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { askJson, VISION_MODELS } from "@/lib/ai";
+import { askJson } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
 import { PART_NAMES } from "@/lib/form";
 import { admin, currentUser } from "@/lib/supabase/server";
@@ -85,7 +85,7 @@ Talk to them as "you", kindly, in plain everyday English: short sentences, no ja
 If it's not visible, the headline says what went wrong (like "Can't see your legs" or "That looks like squats"), good and extra are empty, and the fixes say how to film it (phone at hip height, from the side, whole body in view).`;
   let v: FormVerdict;
   try {
-    v = await askJson(prompt, Verdict, "form_check", { images: frames.map((f) => f.url), temperature: 0.3, models: VISION_MODELS });
+    v = await askJson(prompt, Verdict, "form_check", { images: frames.map((f) => f.url), temperature: 0.3, maxTokens: 1500 });
   } catch (err) {
     console.error("Form check didn't answer", err);
     return { error: "failed" };

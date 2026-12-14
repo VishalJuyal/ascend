@@ -91,6 +91,10 @@ describe("tidy", () => {
     });
   });
 
+  it("starts a dish name with a capital and plain hyphens", () => {
+    expect(tidy(dish("tofu broccoli sheet\u2011pan", ["Tofu"])).name).toBe("Tofu broccoli sheet-pan");
+  });
+
   it("keeps the amount out of an ingredient's name", () => {
     const d = dish("X", ["Firm tofu, 250 g", "Broccoli (200 g)", "Olive oil"]);
     d.ingredients = d.ingredients.map((i, k) => ({ ...i, qty: ["250 g", "200 g", "1 tbsp"][k] }));

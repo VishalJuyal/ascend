@@ -1,29 +1,64 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { askChat, askJson } from "./ai";
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.stubEnv("GROQ_API_KEY", "g");
+  vi.stubEnv("GEMINI_API_KEY", "m");
+  vi.stubEnv("OPENROUTER_API_KEY", "");
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 const reply = (content: string) => Response.json({ choices: [{ message: { content } }] });
+const sent = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.map(([url, init]) => ({ host: new URL(url).host, ...JSON.parse(init.body) }));
 
-it("asks the fallback model when the first answer is empty or cut off", async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(reply('{"n":')).mockResolvedValueOnce(reply('{"n":1}'));
+it("passes a cut-off answer or a used-up free limit to the next model, Groq first, skipping services without a key", async () => {
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(reply('{"n":'))
+    .mockResolvedValueOnce(new Response("rate limited", { status: 429 }))
+    .mockResolvedValueOnce(reply('{"n":1}'));
   vi.stubGlobal("fetch", fetch);
-  vi.spyOn(console, "error").mockImplementation(() => {});
   expect(await askJson("q", z.object({ n: z.number() }), "t")).toEqual({ n: 1 });
-  expect(fetch.mock.calls.map(([, init]) => JSON.parse(init.body).models)).toEqual([
-    ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5"],
-    ["anthropic/claude-haiku-5.5"],
+  expect(sent(fetch).map((b) => b.model)).toEqual(["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]);
+  expect(sent(fetch)[0].response_format.json_schema.name).toBe("t");
+});
+
+it("asks Gemini first for a picture, then only models that read images", async () => {
+  const no = () => new Response("", { status: 400 });
+  const fetch = vi.fn().mockResolvedValueOnce(no()).mockResolvedValueOnce(no()).mockResolvedValueOnce(reply('{"n":2}'));
+  vi.stubGlobal("fetch", fetch);
+  expect(await askJson("q", z.object({ n: z.number() }), "t", { images: ["data:image/jpeg;base64,AA=="] })).toEqual({ n: 2 });
+  expect(sent(fetch).map((b) => [b.host, b.model])).toEqual([
+    ["generativelanguage.googleapis.com", "gemini-3.8-flash"],
+    ["generativelanguage.googleapis.com", "gemini-3.5-flash-lite"],
+    ["api.groq.com", "qwen/qwen3.8-27b"],
   ]);
 });
 
-it("asks the fallback model when a chat answer comes back empty", async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(reply("  ")).mockResolvedValueOnce(reply("Hi Asha!"));
+it("skips a service that takes fewer images than the request has", async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(reply('{"n":3}'));
   vi.stubGlobal("fetch", fetch);
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  expect(await askChat([{ role: "user", content: "Hi" }])).toBe("Hi Asha!");
-  expect(fetch.mock.calls.map(([, init]) => JSON.parse(init.body).models)).toEqual([
-    ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5"],
-    ["anthropic/claude-haiku-5.5"],
-  ]);
+  const frames = Array.from({ length: 8 }, () => "data:image/jpeg;base64,AA==");
+  expect(await askJson("q", z.object({ n: z.number() }), "t", { images: frames })).toEqual({ n: 3 });
+  expect(sent(fetch).map((b) => b.model)).toEqual(["gemini-3.8-flash"]);
+});
+
+it("never sends the member's name to Gemini, whose free plan may train on it", async () => {
+  vi.stubEnv("GROQ_API_KEY", "");
+  const fetch = vi.fn().mockResolvedValueOnce(reply("Hi there!"));
+  vi.stubGlobal("fetch", fetch);
+  const named = [{ role: "system" as const, content: "Name: Asha" }, { role: "user" as const, content: "Hi" }];
+  const anon = [{ role: "system" as const, content: "Name: not given" }, { role: "user" as const, content: "Hi" }];
+  expect(await askChat(named, anon)).toBe("Hi there!");
+  expect(sent(fetch)[0].host).toBe("generativelanguage.googleapis.com");
+  expect(JSON.stringify(sent(fetch)[0].messages)).not.toContain("Asha");
+});
+
+it("says why when no model could answer", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply("  ")));
+  await expect(askChat([{ role: "user", content: "Hi" }])).rejects.toThrow(/No AI could answer chat\. Groq openai\/gpt-oss-120b: no content/);
 });

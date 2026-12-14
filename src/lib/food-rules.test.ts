@@ -32,6 +32,7 @@ describe("food rules", () => {
 
   it("a 'free' phrase only clears its own allergen, and only the words right after it", () => {
     expect(problems(meal("Gluten-free soy sauce"), ["gluten", "soy"], "nonveg")).toEqual(["soy: soy"]);
+    expect(problems(meal("All are peanut\u2011free"), ["peanut"], "veg")).toEqual([]); // the non-breaking hyphen models write
     expect(problems(meal("Egg-free pasta"), ["gluten", "egg"], "nonveg")).toEqual(["gluten: pasta"]);
     expect(problems(meal("Dairy-free Greek yogurt with parmesan"), ["dairy"], "nonveg")).toEqual(["dairy: parmesan"]);
     const reply = (name: string) => ({ name, ingredients: [] });

@@ -50,19 +50,25 @@ export default function Legal() {
           </li>
           <li>Payments go through Stripe. We never see your card number, only your plan and whether it&apos;s active.</li>
           <li>
-            To write your dishes, we send your diet, allergies, goal and calorie and protein targets to an AI model through
-            OpenRouter. Never your name or email.
+            Our AI features use Groq, which doesn&apos;t keep what it&apos;s sent; Google Gemini&apos;s free plan, which may
+            keep what it&apos;s sent and use it to improve Google&apos;s models, so it never gets your name; and OpenRouter.
+            Text goes to Groq first and pictures to Gemini first, moving on when one is busy. What they get is below.
+          </li>
+          <li>
+            To write your dishes, we send your diet, allergies, goal and calorie and protein targets to an AI model. Never
+            your name or email.
           </li>
           <li>The squat check runs on your phone. Your camera video, or a video you upload, never leaves it.</li>
           <li>
             The form check for other exercises counts your reps on your phone too. Up to 8 still frames from your video go to
-            an AI model through OpenRouter, which says what to fix; it doesn&apos;t keep them. We keep the result (the exercise,
+            an AI model, which says what to fix. We keep the result (the exercise,
             score, what was measured and what to fix), the video and the pose your phone tracked, in private storage only
             you can open, so the check plays back again from Train on any phone. Deleting your account deletes them.
           </li>
           <li>
             Ascend AI, the chat, sends your messages and a short summary (your name, body numbers, goal, food rules,
-            today&apos;s meals and workout, and the meals you ticked) to an AI model through OpenRouter. A menu photo you scan goes to the same AI model to pick what to order; we don&apos;t keep the photo.
+            today&apos;s meals and workout, and the meals you ticked) to an AI model; Gemini gets it without your name. A menu
+            photo you scan goes to an AI model too, to pick what to order; we don&apos;t keep the photo.
           </li>
           <li>
             Exercise videos are on YouTube. Their thumbnails load from YouTube, and the player loads from youtube-nocookie.com only
