@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
-import { DAILY_LIMIT } from "@/lib/chat";
+import { DAILY_LIMIT, MENU_NOTE } from "@/lib/chat";
 import { Chat, type Message } from "./_components/chat";
 
 export const metadata: Metadata = { title: "Ascend AI" };
@@ -24,5 +24,5 @@ export default async function AiPage() {
     supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", dayAgo()),
   ]);
   if (error) throw new Error(error.message);
-  return <Chat messages={(data as Message[]).reverse()} name={profile.name?.split(" ")[0] ?? null} left={Math.max(0, DAILY_LIMIT - (count ?? 0))} limit={DAILY_LIMIT} />;
+  return <Chat messages={(data as Message[]).reverse()} name={profile.name?.split(" ")[0] ?? null} left={Math.max(0, DAILY_LIMIT - (count ?? 0))} limit={DAILY_LIMIT} menuNote={MENU_NOTE} />;
 }

@@ -1,10 +1,12 @@
 // Ascend AI: what the consultant is told, and the short picture of the member that goes with every message.
+import { z } from "zod";
+import { problems } from "./food-rules";
 import type { MonthPlan } from "./month";
 import { bmi, SLOTS, type Slot } from "./numbers";
 import { ALLERGY_TEXT, DIET_TEXT } from "./plan";
 import { PLANS, type access } from "./plans";
 import { GOAL_LABEL, type Profile } from "./profile";
-import { addDays, daysBetween, localDate } from "./time";
+import { addDays, daysBetween, localDate, toMinutes } from "./time";
 import type { Workout } from "./workouts";
 
 export const SYSTEM = `You are Ascend AI, the fitness and diet coach inside the Ascend app. You know as much as an experienced strength coach and a sports dietitian, and you talk like a friendly coach texting a client: warm, simple and to the point.
@@ -114,3 +116,53 @@ export function memberContext({ profile: p, plan, today, eaten, track, workout, 
 
 // The prompt asks for plain text; a model that slips into markdown still reads cleanly.
 export const plainText = (s: string) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/^\* /gm, "- ").trim();
+
+// Menu scan: the member photographs a restaurant menu and Ascend AI picks what to order for the meal they're at.
+export const MENU_NOTE = "📷 Menu photo: what should I order?"; // their side of the chat; the photo itself isn't kept
+export const MenuScan = z.object({
+  menu: z.boolean(),
+  picks: z.array(z.object({ dish: z.string(), kcal: z.number(), protein_g: z.number(), tip: z.string() })),
+  skip: z.array(z.object({ dish: z.string(), why: z.string() })),
+});
+type Scan = z.infer<typeof MenuScan>;
+
+/** The prompt that goes with the menu photo, and `aim`, the line that tells the member what the picks are sized for. The
+ * meal is the next one they haven't ticked (as on Today); with none left, what's left of today's targets. */
+export function menuPrompt({ profile: p, plan, today, eaten, minutes }: { profile: Profile; plan: MonthPlan; today: number; eaten: Slot[]; minutes: number }) {
+  const day = plan.schedule[today];
+  const meal = (s: Slot) => plan.library[s][day[s]];
+  const ate = day ? eaten.map(meal) : [];
+  const left = { kcal: Math.max(0, plan.targets.kcal - ate.reduce((a, m) => a + m.kcal, 0)), protein: Math.max(0, plan.targets.protein - ate.reduce((a, m) => a + m.protein_g, 0)) };
+  const slot = day && SLOTS.find((s) => !eaten.includes(s) && toMinutes(p.meal_times[s]) >= minutes - 90);
+  const m = slot && meal(slot);
+  const aim = m ? `for your ${slot} (about ${m.kcal} kcal and ${m.protein_g} g protein)` : `for what's left of today (about ${left.kcal} kcal and ${left.protein} g protein)`;
+  const prompt = [
+    "You are Ascend AI, a sports dietitian. The image is a photo of a restaurant, cafe or takeaway menu, and the member wants to know what to order.",
+    `Member: goal ${GOAL_LABEL[p.goal].toLowerCase()}. Diet: ${DIET_TEXT[p.diet]}.${p.allergies.length ? ` Never eats: ${p.allergies.map((x) => ALLERGY_TEXT[x]).join("; ")}.` : ""}`,
+    m ? `This meal replaces their ${slot}: their plan had ${m.name}, ${m.kcal} kcal and ${m.protein_g} g protein.` : "Every meal on today's plan is done or past.",
+    `Left today: about ${left.kcal} kcal and ${left.protein} g protein.`,
+    "Answer with:",
+    "- menu: true if the image shows a food menu you can read; false otherwise, with picks and skip empty.",
+    `- picks: the 3 dishes on this menu that best fit ${m ? "this meal's calories and protein" : "what's left of today"} and their goal, best first, each named exactly as on the menu. kcal and protein_g: an honest estimate for one normal restaurant portion. tip: one short line on how to order it (sauce on the side, add a boiled egg, half the rice). Only dishes that fit their diet and are unlikely to contain anything they never eat; fewer than 3 if fewer fit.`,
+    "- skip: up to 2 dishes on this menu that fit their diet and look like a good choice but aren't for their goal (hidden calories, little protein), each with why in under 8 words, no full stop.",
+    "Plain, everyday English. No em dashes.",
+  ].join("\n");
+  return { prompt, aim };
+}
+
+/** Ascend AI's chat reply to a menu scan. Code has the last word on food rules: a pick that names something they can't
+ * eat is dropped, and a tip that does loses the tip. */
+export function menuReply(s: Scan, p: Pick<Profile, "allergies" | "diet">, aim: string) {
+  if (!s.menu) return "I couldn't read a menu in that photo. Try one page at a time, flat and in good light.";
+  const fits = (text: string) => !problems({ name: text, ingredients: [] }, p.allergies, p.diet).length;
+  const picks = s.picks.filter((x) => fits(x.dish)).slice(0, 3);
+  if (!picks.length) return "Nothing on this menu clearly fits your food rules. Ask the staff what they can make for you, or snap another page.";
+  const n = (x: number) => Math.round(Math.min(Math.max(x, 0), 5000));
+  const skip = s.skip.filter((x) => fits(x.dish)).slice(0, 2); // "skip the chicken" tells a vegetarian nothing
+  return [
+    `My picks from this menu ${aim}:`,
+    ...picks.map((x) => `- ${x.dish.trim()}: about ${n(x.kcal)} kcal, ${n(x.protein_g)} g protein.${fits(x.tip) && x.tip.trim() ? ` ${x.tip.trim()}` : ""}`),
+    skip.length ? `Skip: ${skip.map((x) => `${x.dish.trim()} (${x.why.trim().replace(/\.+$/, "")})`).join(", ")}.` : "",
+    `${p.allergies.length || p.diet !== "nonveg" ? "Menus don't list every ingredient, so tell the staff what you don't eat. " : ""}Restaurant numbers are rough estimates.`,
+  ].filter(Boolean).join("\n").slice(0, 2000);
+}

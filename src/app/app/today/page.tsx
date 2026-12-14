@@ -1,4 +1,4 @@
-import { CaretRightIcon as CaretRight, ShoppingCartIcon as ShoppingCart } from "@phosphor-icons/react/dist/ssr";
+import { CameraIcon as Camera, CaretRightIcon as CaretRight, ShoppingCartIcon as ShoppingCart } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 import { Paywall } from "@/components/paywall";
 import { Reminders } from "@/components/reminders";
@@ -51,6 +51,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
         <span className="flex-1">
           <span className="block font-semibold">Grocery list</span>
           <span className="block text-sm text-ink-2">Everything for your next 7 days of meals</span>
+        </span>
+        <CaretRight aria-hidden="true" weight="bold" className="size-4 shrink-0 text-ink-3" />
+      </Link>
+      <Link href="/app/ai" className="mt-3 flex items-center gap-3 rounded-3xl border border-line px-4 py-3.5 transition active:bg-mist">
+        <Camera size={24} aria-hidden="true" className="shrink-0" />
+        <span className="flex-1">
+          <span className="block font-semibold">Eating out?</span>
+          <span className="block text-sm text-ink-2">Snap the menu and Ascend AI picks what to order</span>
         </span>
         <CaretRight aria-hidden="true" weight="bold" className="size-4 shrink-0 text-ink-3" />
       </Link>

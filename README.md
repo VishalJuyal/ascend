@@ -51,7 +51,10 @@ a normal supermarket.
 5. **Ascend AI** (its own tab) is a fitness and diet consultant that already knows you: say Hi and it tells you how
    you're doing, with a real number, and what's next today. It answers in a few short lines, like a text from a coach.
    Ask it for a swap, a pre-gym meal or form tips. It knows tomorrow's meals too, and shows how many of the 30 daily
-   messages are left.
+   messages are left. Eating out? Snap the menu (camera button, or "Eating out?" on Today) and it picks the 3 dishes
+   that best fit the meal you're at, with rough calories and protein and how to order each. Picks that name something
+   you can't eat are dropped in code (`menuReply` in `src/lib/chat.ts`). The photo is shrunk on the phone and never kept;
+   5 scans a day.
 6. **Me** opens on Progress: a streak of days on track, the last 4 weeks of ticked meals and finished workouts (Train
    has a Done button for each day), the newest form score, and a weight chart from a weekly weigh-in. Under it, up to
    3 next steps written from those numbers, like "Lunch is the meal you miss most" or "1 of 3 workouts done this week".

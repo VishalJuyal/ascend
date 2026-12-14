@@ -62,7 +62,7 @@ export default function Legal() {
           </li>
           <li>
             Ascend AI, the chat, sends your messages and a short summary (your name, body numbers, goal, food rules,
-            today&apos;s meals and workout, and the meals you ticked) to an AI model through OpenRouter.
+            today&apos;s meals and workout, and the meals you ticked) to an AI model through OpenRouter. A menu photo you scan goes to the same AI model to pick what to order; we don&apos;t keep the photo.
           </li>
           <li>
             Exercise videos are on YouTube. Their thumbnails load from YouTube, and the player loads from youtube-nocookie.com only

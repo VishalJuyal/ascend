@@ -2,14 +2,17 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { askChat, type ChatMessage } from "@/lib/ai";
+import { askChat, askJson, type ChatMessage, VISION_MODELS } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
-import { DAILY_LIMIT, memberContext, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
+import { DAILY_LIMIT, memberContext, MENU_NOTE, MenuScan, menuPrompt, menuReply, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
 import { problems } from "@/lib/food-rules";
-import { addDays, localDate } from "@/lib/time";
+import { addDays, localDate, localMinutes } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
 const Text = z.string().trim().min(1).max(1000);
+// One JPEG the phone shrank (chat.tsx keeps it under 700 kB), well inside the 1 MB Server Action limit. Never stored.
+const Photo = z.string().max(750_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
+const MENU_LIMIT = 5; // menu scans in 24 hours: each sends a photo to the AI
 
 export async function ask(raw: string): Promise<{ error: string } | undefined> {
   const text = Text.safeParse(raw);
@@ -61,4 +64,36 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
   ]);
   if (error) return { error: "Couldn't save that. Try again." };
   refresh(); // reruns this page only; revalidatePath would also drop every prefetched tab
+}
+
+/** Menu scan: Ascend AI reads a photo of a menu and picks what to order. It shows in the chat like a question and its
+ * answer, counts towards the daily messages, so follow-ups ("and the paneer one?") know what it picked. */
+export async function scanMenu(raw: string): Promise<{ error: string } | undefined> {
+  const photo = Photo.safeParse(raw);
+  if (!photo.success) return { error: "That photo didn't come through. Try another one." };
+  const { supabase, user, profile, plan, eaten, today, access } = await appData();
+  if (access.locked) return { error: "Your free days are up. Ascend AI comes with Pro and Coach." };
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const [sent, scans] = await Promise.all([
+    supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", since),
+    supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").eq("content", MENU_NOTE).gte("created_at", since),
+  ]);
+  if (sent.error || scans.error) return { error: "Couldn't reach Ascend AI. Try again." };
+  if ((sent.count ?? 0) >= DAILY_LIMIT) return { error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` };
+  if ((scans.count ?? 0) >= MENU_LIMIT) return { error: `That's ${MENU_LIMIT} menu scans today. You can still ask about a dish by name.` };
+
+  const { prompt, aim } = menuPrompt({ profile, plan, today, eaten: eaten[today] ?? [], minutes: localMinutes(profile.timezone) });
+  let reply: string;
+  try {
+    reply = menuReply(await askJson(prompt, MenuScan, "menu_scan", { images: [photo.data], temperature: 0.3, models: VISION_MODELS }), profile, aim);
+  } catch (e) {
+    console.error("Ascend AI couldn't read the menu", e);
+    return { error: "Ascend AI couldn't read that just now. Try again." };
+  }
+  const { error } = await supabase.from("ai_messages").insert([
+    { user_id: user.id, role: "user", content: MENU_NOTE },
+    { user_id: user.id, role: "assistant", content: reply },
+  ]);
+  if (error) return { error: "Couldn't save that. Try again." };
+  refresh();
 }

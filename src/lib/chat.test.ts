@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { memberContext, plainText, trackRecord, type TrackDay } from "./chat";
+import { memberContext, menuPrompt, menuReply, plainText, trackRecord, type TrackDay } from "./chat";
 import { access } from "./plans";
 import type { Profile } from "./profile";
 
@@ -46,4 +46,41 @@ it("gives the AI the food rules, today's meals with what's ticked, and the time 
 
 it("strips markdown the model slips in", () => {
   expect(plainText("## Plan\n**Breakfast:** oats\n* eggs\n- dal")).toBe("Plan\nBreakfast: oats\n- eggs\n- dal");
+});
+
+it("sizes a menu scan for the next meal they haven't ticked, or for what's left of today", () => {
+  const meal = (name: string, protein_g: number, kcal: number) => ({ name, kcal, protein_g, carbs_g: 0, fat_g: 0, prep_min: 10, ingredients: [], steps: [] });
+  const plan = {
+    id: "p", starts_on: "2026-12-13",
+    library: { breakfast: [meal("Oats", 30, 500)], lunch: [meal("Wrap", 40, 600)], snack: [meal("Yogurt", 20, 250)], dinner: [meal("Stir fry", 45, 650)] },
+    schedule: [{ breakfast: 0, lunch: 0, snack: 0, dinner: 0 }],
+    targets: { kcal: 2000, protein: 135, carbs: 0, fat: 0, maintain: 2400, floored: false },
+  };
+  const profile = { goal: "lose", diet: "veg", allergies: ["peanut"], meal_times: { breakfast: "08:00", lunch: "13:00", snack: "17:00", dinner: "20:00" } } as unknown as Profile;
+  const lunch = menuPrompt({ profile, plan, today: 0, eaten: ["breakfast"], minutes: 12 * 60 + 30 });
+  expect(lunch.aim).toBe("for your lunch (about 600 kcal and 40 g protein)");
+  expect(lunch.prompt).toContain("Never eats: peanuts (incl. peanut oil, groundnut).");
+  expect(lunch.prompt).toContain("Left today: about 1500 kcal and 105 g protein.");
+  expect(menuPrompt({ profile, plan, today: 0, eaten: ["breakfast", "dinner"], minutes: 23 * 60 }).aim).toBe("for what's left of today (about 850 kcal and 60 g protein)");
+});
+
+it("drops menu picks that break their food rules and keeps the reply short", () => {
+  const scan = {
+    menu: true,
+    picks: [
+      { dish: "Chicken tikka", kcal: 420, protein_g: 45, tip: "Ask for extra salad." },
+      { dish: "Paneer tikka", kcal: 480.4, protein_g: 32, tip: "Skip the butter naan." },
+      { dish: "Dal tadka", kcal: 350, protein_g: 18, tip: "Add a peanut chutney." },
+    ],
+    skip: [{ dish: "Butter chicken", why: "not vegetarian" }, { dish: "Caesar salad", why: "creamy dressing." }],
+  };
+  expect(menuReply(scan, { allergies: ["peanut"], diet: "veg" }, "for your dinner (about 650 kcal and 45 g protein)")).toBe([
+    "My picks from this menu for your dinner (about 650 kcal and 45 g protein):",
+    "- Paneer tikka: about 480 kcal, 32 g protein. Skip the butter naan.",
+    "- Dal tadka: about 350 kcal, 18 g protein.",
+    "Skip: Caesar salad (creamy dressing).",
+    "Menus don't list every ingredient, so tell the staff what you don't eat. Restaurant numbers are rough estimates.",
+  ].join("\n"));
+  expect(menuReply({ menu: false, picks: [], skip: [] }, { allergies: [], diet: "nonveg" }, "")).toMatch(/couldn't read a menu/);
+  expect(menuReply({ ...scan, picks: scan.picks.slice(0, 1) }, { allergies: [], diet: "vegan" }, "")).toMatch(/^Nothing on this menu/);
 });
