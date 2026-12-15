@@ -8,7 +8,7 @@ describe("safeNext", () => {
     expect(safeNext(`${o}/app/experts`, o)).toBe("/app/experts");
   });
   it("sends anything else to Today", () => {
-    for (const bad of [null, "", "//evil.com", "/\\evil.com", "/\t/evil.com", "https://evil.com/app", "javascript:alert(1)"]) {
+    for (const bad of [null, "", "//evil.com", "/\\evil.com", "/\t/evil.com", "https://evil.com/app", "javascript:alert(1)", "/.//evil.com", "/%2e//evil.com", "/x/..//evil.com", "/.\\/evil.com"]) {
       expect(safeNext(bad, o)).toBe("/app/today");
     }
   });

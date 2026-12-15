@@ -66,7 +66,7 @@ export function Week({ week, today, first, muscles, days, place, done }: Props) 
         {week.map((w, i) => (
           <button key={i} type="button" onClick={() => setDay(i)} aria-pressed={i === day} aria-label={`${DAYS[i]}: ${w ? w.title : "rest"}${doneDays.includes(i) ? ", done" : ""}`}
             className={`flex flex-col items-center rounded-2xl py-2 transition active:scale-95 ${i === day ? "bg-ink text-paper" : "bg-mist text-ink-2 hover:bg-line"}`}>
-            <span className="text-[11px] uppercase tracking-wide opacity-70">{DAYS[i].slice(0, 2)}</span>
+            <span className="text-[11px] uppercase tracking-wide">{DAYS[i].slice(0, 2)}</span>
             <span className="mt-0.5 text-[11px] font-semibold">{w ? w.short : "Rest"}</span>
             <span className="mt-1 grid h-3 place-items-center">
               {doneDays.includes(i)

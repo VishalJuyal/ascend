@@ -34,13 +34,16 @@ export function targets(b: Body, goal: Goal) {
   const maintain = tdee(b);
   // Never a calorie cut for someone underweight, whatever goal they picked (onboarding only offers Build muscle).
   const change = underweight(b.heightCm, b.weightKg) ? Math.max(0, GOAL_KCAL[goal]) : GOAL_KCAL[goal];
-  const kcal = Math.max(KCAL_FLOOR[b.sex], roundTo(maintain * (1 + change), 10));
+  const aim = roundTo(maintain * (1 + change), 10);
+  // The floor, but a cut always stays a cut: a small or older body can burn about the floor, so it gets a gentle 10% under
+  // what it burns instead (75, 155 cm, 50 kg: 1,360, not the floor's 1,500 against 1,511 burned).
+  const kcal = change < 0 ? Math.min(Math.max(KCAL_FLOOR[b.sex], aim), roundTo(maintain * 0.9, 10)) : Math.max(KCAL_FLOOR[b.sex], aim);
   // Very heavy people get protein for a healthy-BMI weight, not their full weight.
   const proteinKg = Math.min(b.weightKg, 25 * (b.heightCm / 100) ** 2);
   const protein = Math.round(proteinKg * GOAL_PROTEIN[goal]);
   const fat = Math.round((kcal * 0.27) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { maintain, kcal, protein, fat, carbs, floored: kcal === KCAL_FLOOR[b.sex] };
+  return { maintain, kcal, protein, fat, carbs, floored: kcal > aim };
 }
 
 // US Navy tape method, in cm. Hip is needed for women only.

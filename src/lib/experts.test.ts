@@ -36,6 +36,9 @@ describe("experts", () => {
 
   it("billing month starts one month before the period end", () => {
     expect(periodStart("2027-01-13T10:00:00Z").toISOString()).toBe("2026-12-13T10:00:00.000Z");
+    expect(periodStart("2027-03-31T10:00:00Z").toISOString()).toBe("2027-02-28T10:00:00.000Z"); // not 3 Mar
+    expect(periodStart("2028-03-31T10:00:00Z").toISOString()).toBe("2028-02-29T10:00:00.000Z");
+    expect(periodStart("2027-05-31T10:00:00Z").toISOString()).toBe("2027-04-30T10:00:00.000Z");
   });
 });
 

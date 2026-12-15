@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Paywall } from "@/components/paywall";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
 import { PLANS } from "@/lib/plans";
 import { trialStats } from "@/lib/progress";
@@ -21,7 +21,16 @@ export default async function UpgradePage({ searchParams }: PageProps<"/app/upgr
             <form action={openPortal} className="mt-6"><Button type="submit" variant="ink" size="lg">Manage billing</Button></form>
           </>
         ) : (
-          <p className="mt-2 text-ink-2">It&apos;s a gift, so there&apos;s nothing to pay.</p>
+          <>
+            <p className="mt-2 text-ink-2">
+              It&apos;s a gift, so there&apos;s nothing to pay. You get everything: your meal plan and workouts, Ascend AI, form
+              checks{PLANS[access.plan!].calls ? ` and ${PLANS[access.plan!].calls} expert calls a month` : ""}.
+            </p>
+            <div className="mt-6 grid gap-3">
+              {PLANS[access.plan!].calls > 0 && <ButtonLink href="/app/experts" variant="ink" size="lg">Book an expert call</ButtonLink>}
+              <ButtonLink href="/app/today" variant="ghost" size="lg">Back to today</ButtonLink>
+            </div>
+          </>
         )}
       </div>
     );

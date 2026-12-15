@@ -36,7 +36,7 @@ export function FormCheck({ workout, day, squat }: { workout: Workout | null; da
           <UploadButton variant="ink" className="mt-4 w-full" onUpload={(file) => pick(file, chosen, items.find((i) => i.key === chosen)?.video)}>
             <UploadSimple size={18} weight="bold" aria-hidden="true" /> Upload a video
           </UploadButton>
-          <p className="mt-2 text-center text-xs text-ink-3">Your video is saved privately to your account, so you can watch it again from History. Only a few still frames go to your AI coach.</p>
+          <p className="mt-2 text-center text-xs text-ink-2">Your video is saved privately to your account, so you can watch it again from History. Only a few still frames go to your AI coach.</p>
         </>
       ) : (
         <p className="mt-1 text-sm text-ink-2">Nothing to film {day === "today's" ? "today" : "that day"}. On a training day, upload a set and we&apos;ll check your form.</p>

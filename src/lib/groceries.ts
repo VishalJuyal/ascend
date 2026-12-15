@@ -13,10 +13,16 @@ const COUNT: Record<string, string> = {
 const SMALL = new Set(["tsp", "pinch"]); // spices and the like: most kitchens have them
 const ML: Record<string, number> = { ml: 1, g: 1, tbsp: 15, tsp: 5 }; // near enough for a shopping list
 
-// One key per thing to buy: "onion, chopped", "Onions" and "large onion" are all "onion".
+// One key per thing to buy: "onion, chopped", "Onions" and "large onion" are all "onion"; "lean ground turkey" is
+// "ground turkey", "whey or casein protein powder" is "whey protein powder", "dried oregano" is "oregano".
 const keyOf = (name: string) =>
-  name.toLowerCase().replace(/wholegrain/g, "whole grain").replace(/^((plain|boiled|fresh|large|small|medium|chopped|sliced|diced) )+|^whole (?=eggs?$)/, "")
+  name.toLowerCase().replace(/wholegrain/g, "whole grain").replace(/^((plain|boiled|fresh|large|small|medium|chopped|sliced|diced|lean|low fat|light|skim|unsweetened) )+|^whole (?=eggs?$)/, "")
+    .replace(/ or [a-z]+/, "").replace(/black pepper/, "pepper").replace(/^dried (?=(oregano|basil|thyme|rosemary|parsley|dill|mint|sage)$)/, "")
+    .replace(/(protein|isolate) powder$/, "$1").replace(/ (unsweetened|sticks|grated|chunks|florets|light|dry weight|\d+ percent)$/, "")
     .replace(/(ch|sh|x|o)es$|ies$|([^su])s$/, (m, es, s) => (es ? es : s ? s : "y"));
+// Shops sell rice and pasta dry: cooked, they weigh about 3 (rice, quinoa) or 2.5 (pasta, noodles) times as much.
+const DRY: [RegExp, number][] = [[/rice|quinoa|couscous|millet|barley/, 3], [/pasta|noodle|spaghetti|macaroni/, 2.5]];
+const NOT_BOUGHT = /^(ice|ice cubes?|(hot |cold |warm )?water)$/i;
 
 // Where it sits in a shop, so the list reads in the order you walk it. The first match wins: "canned tomatoes" is in
 // the pantry, "tomatoes" with fruit and vegetables.
@@ -63,11 +69,16 @@ export function groceries(plan: Pick<MonthPlan, "library" | "schedule">, from: n
   for (let d = from; d < Math.min(from + days, plan.schedule.length); d++) {
     for (const slot of SLOTS) {
       for (const { item, qty } of plan.library[slot][plan.schedule[d][slot]].ingredients) {
-        const name = item.replace(/\s*\(.*?\)|,.*$/g, "").trim();
-        if (!name) continue;
+        let name = item.replace(/\s*\(.*?\)|,.*$/g, "").trim();
+        if (!name || NOT_BOUGHT.test(name)) continue;
+        let a = amountOf(qty);
+        const cooked = /^cooked /i.test(name) && DRY.find(([re]) => re.test(name.toLowerCase()));
+        if (cooked) {
+          name = name.replace(/^cooked /i, ""); // what's bought, by its dry weight
+          if (a?.unit === "g") a = { n: a.n / cooked[1], unit: "g" };
+        }
         const it = items.get(keyOf(name)) ?? { name, amounts: new Map(), small: true };
         if (name.length < it.name.length) it.name = name; // the plainest name: "Eggs", not "Boiled eggs"
-        const a = amountOf(qty);
         if (a) it.amounts.set(a.unit, (it.amounts.get(a.unit) ?? 0) + a.n);
         it.small &&= !a || SMALL.has(a.unit);
         items.set(keyOf(name), it);

@@ -26,7 +26,7 @@ export default async function TrainPage({ searchParams }: PageProps<"/app/train"
   const [params, { data: logs }, { data: checks }] = await Promise.all([
     searchParams,
     supabase.from("workout_logs").select("day").gte("day", monday).lte("day", date),
-    supabase.from("form_checks").select("id, exercise, score, created_at, headline:result->>headline").order("created_at", { ascending: false }).limit(10),
+    supabase.from("form_checks").select("id, exercise, score, created_at, headline:result->>headline").not("result", "is", null).order("created_at", { ascending: false }).limit(10), // not one the coach is still looking at
   ]);
   const asked = Number(params.day);
   const week = weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place);

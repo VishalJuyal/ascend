@@ -45,11 +45,14 @@ export async function deleteAccount() {
     if (owner) tell.push([owner, { title: "A call was cancelled", body: "The member deleted their account, so that time is open again.", url: "/app/expert/calls", tag: `booking-${b.id}` }]);
   }
   // An expert's row outlives their login (bookings and payouts point at it), so hide it and free their members' calls.
-  const { data: expert } = await db.from("experts").update({ verified: false }).eq("user_id", user.id).select("id, name").maybeSingle();
+  // Only the name stays, for those calls and payouts; the bio and photo go, and their short link is free for someone else.
+  const { data: expert } = await db.from("experts").select("id, name, handle").eq("user_id", user.id).maybeSingle();
   if (expert) {
+    await db.from("experts").update({ verified: false, handle: null, bio: "", photo_url: null }).eq("id", expert.id);
     const { data: calls } = await db.from("bookings").update({ status: "cancelled" }).eq("expert_id", expert.id).eq("status", "booked").gt("starts_at", now).select("id, user_id");
     for (const c of calls ?? []) tell.push([c.user_id, { title: "Your call was cancelled", body: `${expert.name} has left Ascend. The call is back in your monthly allowance.`, url: "/app/experts", tag: `booking-${c.id}` }]);
     revalidatePath(`/experts/${expert.id}`);
+    if (expert.handle) revalidatePath(`/c/${expert.handle}`);
   }
   // Documents from an expert application, and form check replays.
   // shortcut: up to 1,000 files each (500 checks), page through them once anyone nears that.

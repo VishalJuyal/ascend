@@ -202,6 +202,10 @@ export function SquatCheck({ inApp, away, picked, squat, onBusy }: {
         const fixes = [report.wrong, `If it is ${short}, film it from the side with your whole body in view. If not, pick the exercise you did.`];
         return own({ ...set, visible: false, score: 0, headline: "Is that the right exercise?", good: [], fixes, safety: "", extra: [], shots: [] });
       }
+      // Nobody in the video, or too short to judge (1 second made "1 rep, 65"): said here, without using up an AI check.
+      const film = "Put your phone at hip height, from the side, with your whole body in view.";
+      if (track.length < 10) return own({ ...set, visible: false, score: 0, headline: "Can't see your body", good: [], fixes: [film, "Film in good light, with only you in the picture."], safety: "", extra: [], shots: [] });
+      if (seconds < 3) return own({ ...set, visible: false, score: 0, headline: "That video is too short", good: [], fixes: [ex.timed ? "Film at least 10 seconds of it." : "Film the whole set, at least 2 or 3 reps.", film], safety: "", extra: [], shots: [] });
       const shots = pickShots(report, stills, seconds);
       show({ kind: "coach", frames: shots.length });
       const frames = shots.map(({ url, label }) => ({ url, label }));

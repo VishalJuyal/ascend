@@ -42,6 +42,9 @@ it("gives the AI the food rules, today's meals with what's ticked, and the time 
   expect(text).toContain("Now: Mon 14 Dec, 7:40 pm (Asia/Kolkata). Day 2 with Ascend; free trial, 2 days left.");
   expect(text).toContain("Today is a rest day.\nTrack record");
   expect(text).toContain("- Sun 13 Dec: nothing ticked\nLast 1 day: 0 of 4 meals ticked (0%), protein target hit on 0 days, yesterday wasn't a full day.\n</member>");
+  expect(text).not.toContain("Weighs");
+  const later = memberContext({ profile, plan, today: 1, eaten: [], track: [], workout: null, access: access(profile, null, now), weighIn: { day: "2026-12-14", kg: 74.6 }, now });
+  expect(later).toContain(`Weighs 74.6 kg now (logged 2026-12-14); the ${profile.weight_kg} kg above is what their plan was made for.`);
 });
 
 it("strips markdown the model slips in", () => {

@@ -128,7 +128,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
         )}
       </header>
 
-      <div ref={strip} className="-mx-5 mt-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Days this month">
+      <div ref={strip} className="-mx-5 mt-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] pointer-fine:pb-2 pointer-fine:[scrollbar-width:thin]" role="tablist" aria-label="Days this month">
         {schedule.map((_, i) => {
           const d = addDays(plan.starts_on, i);
           const all = (eaten[i]?.length ?? 0) === 4;
@@ -137,7 +137,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
               className={`flex w-12 shrink-0 snap-center flex-col items-center rounded-2xl py-2 transition active:scale-95 ${
                 i === day ? "bg-ink text-paper" : "bg-mist text-ink-2 hover:bg-line"
               }`}>
-              <span className="text-[11px] uppercase tracking-wide opacity-70">{fmt(d, { weekday: "short" }).slice(0, 2)}</span>
+              <span className="text-[11px] uppercase tracking-wide">{fmt(d, { weekday: "short" }).slice(0, 2)}</span>
               <span className="text-base font-semibold tnum">{fmt(d, { day: "numeric" })}</span>
               <span className={`mt-0.5 size-1.5 rounded-full ${all ? "bg-volt" : i === today ? "bg-current" : "bg-transparent"}`} />
             </button>

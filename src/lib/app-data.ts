@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { Expert } from "./experts";
 import type { MonthPlan } from "./month";
 import type { Slot } from "./numbers";
-import { access, isSalesEmail, type Sub } from "./plans";
+import { access, isFreeEmail, isSalesEmail, type Sub } from "./plans";
 import { googleEmail, type Profile } from "./profile";
 import { currentUser } from "./supabase/server";
 import { addDays, daysBetween, localDate } from "./time";
@@ -25,7 +25,10 @@ export const appData = cache(async () => {
     supabase.from("experts").select("id").eq("user_id", user.id).maybeSingle(), // experts who also follow a plan get a way to their app
   ]);
   failed(rows.find((r) => r.error)?.error);
-  const [{ data: profile }, { data: plan }, { data: sub }, { data: expert }] = rows;
+  const [{ data: profile }, { data: plan }, { data: row }, { data: expert }] = rows;
+  // A gift is the one subscription without a Stripe customer (the sign-in callback writes it); it ends as soon as their
+  // email leaves FREE_ACCESS_EMAILS, not at their next sign-in.
+  const sub = row && !row.stripe_customer_id && !isFreeEmail(googleEmail(user)) ? null : row;
   // Experts don't need a meal plan: their app is /app/expert.
   if (!profile || !plan) redirect(expert ? "/app/expert/calls" : "/start");
 

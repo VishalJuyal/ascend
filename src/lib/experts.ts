@@ -57,11 +57,15 @@ export function openSlots(avail: Availability, tz: string, booked: string[], now
   return out.sort((a, b) => a.getTime() - b.getTime());
 }
 
-// Credits reset with each billing month.
+// Credits reset with each billing month. A month back from the 31st is the last day of a shorter month, as Stripe bills
+// (31 Mar goes back to 28 Feb, not 3 Mar).
 export function periodStart(currentPeriodEnd: string | null, now = new Date()) {
   if (!currentPeriodEnd) return new Date(now.getTime() - 30 * 86_400_000);
   const d = new Date(currentPeriodEnd);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() - 1);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
   return d;
 }
 

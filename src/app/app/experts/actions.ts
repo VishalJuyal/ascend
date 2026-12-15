@@ -76,7 +76,6 @@ export async function rateCall(bookingId: string, stars: number) {
   // Only the first rating counts, so a double tap can't rate twice.
   const { data: changed } = await db.from("bookings").update({ rating: input.stars }).eq("id", input.bookingId).is("rating", null).select("id");
   if (!changed?.length) return;
-  const { data: e } = await db.from("experts").select("rating_sum, rating_count").eq("id", b.expert_id).single();
-  if (e) await db.from("experts").update({ rating_sum: e.rating_sum + input.stars, rating_count: e.rating_count + 1 }).eq("id", b.expert_id);
+  await db.rpc("bump_expert", { p_expert: b.expert_id, p_calls: 0, p_stars: input.stars });
   // No revalidatePath: refreshing the tab would unmount the card before its thank-you shows. The next visit is fresh anyway.
 }

@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+// Its fallbacks are in globals.css: next/font's one fits body text only, not the wider headings.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", adjustFontFallback: false });
 
 const title = "Ascend: know exactly what to eat today";
 const description =

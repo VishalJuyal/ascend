@@ -29,7 +29,7 @@ export async function closeCall(bookingId: string, outcome: "done" | "no_show"):
       await db.from("bookings").update({ status: "booked" }).eq("id", b.id); // no call marked done without its pay
       return { error: "Couldn't save that. Please try again." };
     }
-    await db.from("experts").update({ calls_done: expert.calls_done + 1 }).eq("id", expert.id);
+    await db.rpc("bump_expert", { p_expert: expert.id, p_calls: 1, p_stars: 0 });
     after(() => notifyUser(b.user_id, { title: `How was your call with ${expert.name}?`, body: "Tap to rate it. Ratings help the best experts earn more.", url: "/app/experts", tag: `rate-${b.id}` }));
   }
   revalidatePath("/app/expert/calls");

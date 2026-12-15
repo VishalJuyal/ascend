@@ -6,7 +6,7 @@ import { CancelCall } from "@/components/cancel-call";
 import { Reminders } from "@/components/reminders";
 import { ButtonLink } from "@/components/ui";
 import { expertData } from "@/lib/app-data";
-import { callTime, hasHours, openSlots, PAYOUT, rating, tier } from "@/lib/experts";
+import { callTime, hasHours, openSlots, PAYOUT, tier } from "@/lib/experts";
 import { DIET_LABEL, GOAL_LABEL, type Profile } from "@/lib/profile";
 import { admin } from "@/lib/supabase/server";
 import { PlanSwitch } from "../_components/plan-switch";
@@ -84,7 +84,7 @@ export default async function CallsPage() {
       <dl className="grid grid-cols-3 gap-2">
         <Stat label="To be paid" value={`$${usd.toLocaleString("en-US", { maximumFractionDigits: 2 })}`} sub={`₹${inr.toLocaleString("en-IN")}`} />
         <Stat label="Calls done" value={expert.calls_done} sub={`${PAYOUT[t].label} tier`} />
-        <Stat label="Rating" value={expert.rating_count ? rating(expert).toFixed(1) : "New"} sub={expert.rating_count ? `${expert.rating_count} ${expert.rating_count === 1 ? "rating" : "ratings"}` : "No ratings yet"} />
+        <Stat label="Rating" value={expert.rating_count ? (expert.rating_sum / expert.rating_count).toFixed(1) : "New"} sub={expert.rating_count ? `${expert.rating_count} ${expert.rating_count === 1 ? "rating" : "ratings"}` : "No ratings yet"} />
       </dl>
 
       {toClose.length > 0 && (

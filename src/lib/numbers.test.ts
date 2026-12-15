@@ -26,9 +26,17 @@ describe("numbers", () => {
   });
 
   it("never goes under the calorie floor", () => {
-    const t = targets({ sex: "female", age: 60, heightCm: 150, weightKg: 45, activity: "low" }, "lose");
+    const t = targets({ sex: "female", age: 50, heightCm: 150, weightKg: 48, activity: "low" }, "lose");
     expect(t.kcal).toBe(1200);
     expect(t.floored).toBe(true);
+  });
+
+  it("keeps a cut under what a small or older body burns, even below the floor", () => {
+    const man = targets({ sex: "male", age: 75, heightCm: 155, weightKg: 50, activity: "low" }, "lose");
+    expect([man.maintain, man.kcal, man.floored]).toEqual([1511, 1360, true]); // the floor's 1,500 would be no cut at all
+    const woman = targets({ sex: "female", age: 60, heightCm: 150, weightKg: 45, activity: "low" }, "lose");
+    expect([woman.maintain, woman.kcal]).toEqual([1274, 1150]);
+    expect(targets({ sex: "male", age: 99, heightCm: 120, weightKg: 35, activity: "low" }, "lean").kcal).toBeLessThan(946);
   });
 
   it("never cuts calories for someone underweight", () => {

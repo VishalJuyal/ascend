@@ -10,6 +10,19 @@ const nextConfig: NextConfig = {
     { source: "/app", destination: "/app/today", permanent: false },
     { source: "/app/expert", destination: "/app/expert/calls", permanent: false },
     { source: "/app/train/squat", destination: "/app/train/workout-check", permanent: true }, // its old name, from when it checked only squats
+    { source: "/favicon.ico", destination: "/icon.svg", permanent: true }, // browsers and crawlers still ask for it
+  ],
+  // No other site can frame Ascend (a hidden frame can trick a tap), and browsers take each file as the type it's sent as.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
   ],
   // PostHog through our own domain (src/instrumentation-client.ts). Its paths end in a slash, so Next mustn't redirect them.
   rewrites: async () => [

@@ -61,10 +61,10 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
   const [units, setUnits] = useState(defaultUnits);
   const [age, setAge] = useState(initial ? String(initial.age) : "");
   const [cm, setCm] = useState(initial ? String(initial.heightCm) : "");
-  const [ft, setFt] = useState("");
-  const [inch, setInch] = useState("");
+  const [ft, setFt] = useState(initial ? ftIn(initial.heightCm)[0] : "");
+  const [inch, setInch] = useState(initial ? ftIn(initial.heightCm)[1] : "");
   const [kg, setKg] = useState(initial ? String(initial.weightKg) : "");
-  const [lb, setLb] = useState("");
+  const [lb, setLb] = useState(initial ? lbOf(initial.weightKg) : "");
   const [activity, setActivity] = useState<Activity>(initial?.activity ?? "moderate");
   const [health, setHealth] = useState<string[]>([]);
   const pregnant = health.includes(HEALTH[0]);
@@ -80,9 +80,24 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
   const weightKg = units === "metric" ? num(kg) : kgFromLb(num(lb));
   const ok = {
     age: Number.isInteger(ageN) && within(ageN, 18, 100),
-    height: within(heightCm, 120, 230),
+    height: within(heightCm, 120, 230) && (units === "metric" || num(inch || "0") < 12),
     weight: within(weightKg, 35, 250),
   };
+  // Switching units carries over what's typed, so nobody has to enter it again. A field that already says the same
+  // (within rounding) stays as it is, so going back and forth doesn't turn 176 cm into 175.
+  function switchUnits(next: typeof units) {
+    if (next === units) return;
+    const far = (a: number, b: number, by: number) => !(Math.abs(a - b) <= by); // an empty field is far
+    if (ok.height && next === "us" && far(cmFromFtIn(num(ft), num(inch || "0")), heightCm, 1.27)) {
+      const [f, i] = ftIn(heightCm);
+      setFt(f);
+      setInch(i);
+    }
+    if (ok.height && next === "metric" && far(num(cm), heightCm, 1.27)) setCm(String(Math.round(heightCm)));
+    if (ok.weight && next === "us" && far(kgFromLb(num(lb)), weightKg, 0.23)) setLb(lbOf(weightKg));
+    if (ok.weight && next === "metric" && far(num(kg), weightKg, 0.23)) setKg(String(weightKg));
+    setUnits(next);
+  }
   const bodyReady = sex && ok.age && ok.height && ok.weight;
   const body = bodyReady ? { sex, age: ageN, heightCm, weightKg, activity } : null;
   // Underweight: no calorie cut, so Build muscle is the only goal on offer (the server checks it too).
@@ -209,7 +224,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
                 options={[{ id: "male", label: "Male" }, { id: "female", label: "Female" }]} />
               <div className="grid grid-cols-2 gap-3">
                 <NumField label="Age" unit="years" value={age} onChange={setAge} bad={age !== "" && !ok.age} hint="18 to 100" />
-                <Segmented legend="Units" name="units" value={units} onChange={setUnits}
+                <Segmented legend="Units" name="units" value={units} onChange={switchUnits}
                   options={[{ id: "metric", label: "cm·kg" }, { id: "us", label: "ft·lb" }]} />
               </div>
               {units === "metric" ? (
@@ -220,7 +235,7 @@ export function Onboarding({ defaultUnits, initial, edit, signedIn, name, email,
               ) : (
                 <div className="grid grid-cols-3 gap-3">
                   <NumField label="Height" unit="ft" value={ft} onChange={setFt} bad={ft !== "" && !ok.height} hint="4 to 7 ft" />
-                  <NumField label={<><span aria-hidden="true">&nbsp;</span><span className="sr-only">Height, inches</span></>} unit="in" value={inch} onChange={setInch} />
+                  <NumField label={<><span aria-hidden="true">&nbsp;</span><span className="sr-only">Height, inches</span></>} unit="in" value={inch} onChange={setInch} bad={num(inch || "0") >= 12} hint="0 to 11 in" />
                   <NumField label="Weight" unit="lb" value={lb} onChange={setLb} bad={lb !== "" && !ok.weight} hint="77 to 550 lb" />
                 </div>
               )}
@@ -416,6 +431,13 @@ function Chip(p: { type: "radio" | "checkbox"; name: string; checked: boolean; o
     </label>
   );
 }
+
+// Feet and inches ("5", "9") and pounds for a height in cm and a weight in kg.
+function ftIn(cm: number) {
+  const inches = Math.round(cm / 2.54);
+  return [String(Math.floor(inches / 12)), String(inches % 12)] as const;
+}
+const lbOf = (kg: number) => String(Math.round(kg / 0.45359237));
 
 function NumField(p: { label: ReactNode; unit: string; value: string; onChange: (v: string) => void; bad?: boolean; hint?: string }) {
   return (

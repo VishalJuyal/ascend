@@ -3,7 +3,7 @@ import type { Slot } from "@/lib/numbers";
 import { access, type Sub } from "@/lib/plans";
 import { notifyUser, sendPush, type PushMessage, type PushSub } from "@/lib/push";
 import { admin } from "@/lib/supabase/server";
-import { daysBetween, dueReminders, isDue, localDate, type MealTimes } from "@/lib/time";
+import { daysBetween, dueReminders, isDue, localDate, validTimezone, type MealTimes } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
 const LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch", snack: "Snack", dinner: "Dinner" };
@@ -24,6 +24,7 @@ export async function POST(req: Request) {
   const now = new Date();
   let sent = 0;
   for (const p of profiles ?? []) {
+    if (!validTimezone(p.timezone)) continue; // one bad row must not stop everyone's reminders (the database checks it too)
     if (access(p, (paid?.find((s) => s.user_id === p.id) ?? null) as Sub, now).locked) continue;
     const today = localDate(p.timezone, now);
     const notify = async (slot: string, msg: { title: string; body: string; url: string }) => {

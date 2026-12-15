@@ -1,11 +1,13 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { askChat, askJson, type ChatMessage } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
 import { DAILY_LIMIT, memberContext, MENU_NOTE, MenuScan, menuPrompt, menuReply, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
 import { problems } from "@/lib/food-rules";
+import { admin } from "@/lib/supabase/server";
 import { addDays, localDate, localMinutes } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
@@ -21,13 +23,16 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
   const { supabase, user, profile, plan, eaten, today, access } = await appData();
   if (access.locked) return { error: "Your free days are up. Ascend AI comes with Pro and Coach." };
   const date = localDate(profile.timezone);
-  const [track, history, sent] = await Promise.all([
+  const mine = await claim(supabase, user.id, text.data);
+  if (!mine) return { error: "Couldn't reach Ascend AI. Try again." };
+  const [track, history, sent, weighIn] = await Promise.all([
     supabase.from("track_records").select("day, meals, protein_g, kcal").gte("day", addDays(date, -14)).lt("day", date),
-    supabase.from("ai_messages").select("role, content").order("id", { ascending: false }).limit(12),
-    supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", new Date(Date.now() - 86_400_000).toISOString()),
+    supabase.from("ai_messages").select("role, content").lt("id", mine.id).order("id", { ascending: false }).limit(12),
+    supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", dayAgo()),
+    supabase.from("weight_logs").select("day, weight_kg").order("day", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  if (track.error || history.error || sent.error) return { error: "Couldn't reach Ascend AI. Try again." };
-  if ((sent.count ?? 0) >= DAILY_LIMIT) return { error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` };
+  if (track.error || history.error || sent.error) return mine.drop({ error: "Couldn't reach Ascend AI. Try again." });
+  if ((sent.count ?? 0) > DAILY_LIMIT) return mine.drop({ error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` });
 
   const past = history.data.reverse() as ChatMessage[];
   // anon: the same chat without their name in the context, for AI services that may train on what they're sent.
@@ -37,6 +42,7 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
       role: "system",
       content: `${SYSTEM}\n\n${memberContext({
         profile: { ...profile, name }, plan, today, eaten: eaten[today] ?? [], track: track.data as TrackDay[], access,
+        weighIn: weighIn.data ? { day: weighIn.data.day, kg: Number(weighIn.data.weight_kg) } : null,
         workout: weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)[weekday(date)],
       })}`,
     },
@@ -63,15 +69,23 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
     }
   } catch (e) {
     console.error("Ascend AI didn't answer", e);
-    return { error: "Ascend AI couldn't answer just now. Try again." };
+    return mine.drop({ error: "Ascend AI couldn't answer just now. Try again." });
   }
-  // Saved only with its answer, so a failed try leaves nothing half-done.
-  const { error } = await supabase.from("ai_messages").insert([
-    { user_id: user.id, role: "user", content: text.data },
-    { user_id: user.id, role: "assistant", content: reply },
-  ]);
-  if (error) return { error: "Couldn't save that. Try again." };
+  const { error } = await supabase.from("ai_messages").insert({ user_id: user.id, role: "assistant", content: reply });
+  if (error) return mine.drop({ error: "Couldn't save that. Try again." });
   refresh(); // reruns this page only; revalidatePath would also drop every prefetched tab
+}
+
+const dayAgo = () => new Date(Date.now() - 86_400_000).toISOString();
+
+/** Their question is saved first and the day's questions counted after, so taps sent at once can't all slip under the
+ * limit. drop() takes it back when there's no answer, so a failed try leaves nothing half-done and costs nothing.
+ * Members can't delete messages (the limit counts them), so drop() uses the server's key. */
+async function claim(supabase: SupabaseClient, userId: string, content: string) {
+  const { data, error } = await supabase.from("ai_messages").insert({ user_id: userId, role: "user", content }).select("id").single();
+  if (error) return null;
+  const drop = async <T,>(out: T) => (await admin().from("ai_messages").delete().eq("id", data.id), out);
+  return { id: data.id as number, drop };
 }
 
 /** Menu scan: Ascend AI reads a photo of a menu and picks what to order. It shows in the chat like a question and its
@@ -81,14 +95,16 @@ export async function scanMenu(raw: string): Promise<{ error: string } | undefin
   if (!photo.success) return { error: "That photo didn't come through. Try another one." };
   const { supabase, user, profile, plan, eaten, today, access } = await appData();
   if (access.locked) return { error: "Your free days are up. Ascend AI comes with Pro and Coach." };
-  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const mine = await claim(supabase, user.id, MENU_NOTE);
+  if (!mine) return { error: "Couldn't reach Ascend AI. Try again." };
+  const since = dayAgo();
   const [sent, scans] = await Promise.all([
     supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").gte("created_at", since),
     supabase.from("ai_messages").select("id", { count: "exact", head: true }).eq("role", "user").eq("content", MENU_NOTE).gte("created_at", since),
   ]);
-  if (sent.error || scans.error) return { error: "Couldn't reach Ascend AI. Try again." };
-  if ((sent.count ?? 0) >= DAILY_LIMIT) return { error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` };
-  if ((scans.count ?? 0) >= MENU_LIMIT) return { error: `That's ${MENU_LIMIT} menu scans today. You can still ask about a dish by name.` };
+  if (sent.error || scans.error) return mine.drop({ error: "Couldn't reach Ascend AI. Try again." });
+  if ((sent.count ?? 0) > DAILY_LIMIT) return mine.drop({ error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` });
+  if ((scans.count ?? 0) > MENU_LIMIT) return mine.drop({ error: `That's ${MENU_LIMIT} menu scans today. You can still ask about a dish by name.` });
 
   const { prompt, aim } = menuPrompt({ profile, plan, today, eaten: eaten[today] ?? [], minutes: localMinutes(profile.timezone) });
   let reply: string;
@@ -97,12 +113,9 @@ export async function scanMenu(raw: string): Promise<{ error: string } | undefin
     reply = menuReply(await askJson(prompt, MenuScan, "menu_scan", { images: [photo.data], temperature: 0.3, maxTokens: 1000 }), profile, aim);
   } catch (e) {
     console.error("Ascend AI couldn't read the menu", e);
-    return { error: "Ascend AI couldn't read that just now. Try again." };
+    return mine.drop({ error: "Ascend AI couldn't read that just now. Try again." });
   }
-  const { error } = await supabase.from("ai_messages").insert([
-    { user_id: user.id, role: "user", content: MENU_NOTE },
-    { user_id: user.id, role: "assistant", content: reply },
-  ]);
-  if (error) return { error: "Couldn't save that. Try again." };
+  const { error } = await supabase.from("ai_messages").insert({ user_id: user.id, role: "assistant", content: reply });
+  if (error) return mine.drop({ error: "Couldn't save that. Try again." });
   refresh();
 }

@@ -10,10 +10,9 @@ import { Reminders } from "@/components/reminders";
 import { Tabs } from "@/components/tabs";
 import { btn, ButtonLink } from "@/components/ui";
 import { appData } from "@/lib/app-data";
-import { targets } from "@/lib/numbers";
 import { isSalesEmail, PLANS } from "@/lib/plans";
 import { progress } from "@/lib/progress";
-import { bodyOf, DIET_LABEL, GOAL_LABEL, googleEmail } from "@/lib/profile";
+import { DIET_LABEL, GOAL_LABEL, googleEmail } from "@/lib/profile";
 import { isInAppBrowser } from "@/lib/site";
 import { addDays, localDate, localMinutes } from "@/lib/time";
 import { weekPlan } from "@/lib/workouts";
@@ -26,7 +25,7 @@ import { DeleteButton } from "@/components/delete-button";
 export const metadata: Metadata = { title: "Me" };
 
 export default async function MePage({ searchParams }: PageProps<"/app/me">) {
-  const { supabase, user, profile, access, sub, mealsByDate, date, isExpert } = await appData();
+  const { supabase, user, profile, plan, access, sub, mealsByDate, date, isExpert } = await appData();
   const [params, workouts, weights, checks] = await Promise.all([
     searchParams,
     supabase.from("workout_logs").select("day").gte("day", addDays(date, -34)),
@@ -52,7 +51,7 @@ export default async function MePage({ searchParams }: PageProps<"/app/me">) {
   const authError = params.auth_error;
   const meta = user.user_metadata ?? {};
   const guest = user.is_anonymous;
-  const t = targets(bodyOf(profile), profile.goal);
+  const t = plan.targets; // the plan's own, as Today shows them; they change when the plan is rebuilt
   const google = (fresh: boolean) => continueWithGoogle.bind(null, "/app/me", fresh);
   const inApp = guest && isInAppBrowser((await headers()).get("user-agent"));
 

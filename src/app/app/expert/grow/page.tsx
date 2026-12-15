@@ -72,13 +72,14 @@ export default async function GrowPage() {
         {next ? (
           <>
             <p className="mt-1 text-sm text-ink-2">
-              {PAYOUT[next.tier].label} pays ${PAYOUT[next.tier].usd} / ₹{PAYOUT[next.tier].inr}: {next.calls} calls and a {next.rating}+ rating.
+              {PAYOUT[next.tier].label} pays ${PAYOUT[next.tier].usd} / ₹{PAYOUT[next.tier].inr}: {next.calls} calls and a {next.rating}+ tier rating.
             </p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-mist" role="progressbar" aria-label={`Calls toward ${PAYOUT[next.tier].label}`}
               aria-valuemin={0} aria-valuemax={next.calls} aria-valuenow={Math.min(expert.calls_done, next.calls)}>
               <div className="h-full animate-fill rounded-full bg-volt" style={{ width: `${Math.min(100, (expert.calls_done / next.calls) * 100)}%` }} />
             </div>
-            <p className="mt-2 text-sm tnum">{expert.calls_done} of {next.calls} calls · rating {rating(expert).toFixed(1)}, needs {next.rating}</p>
+            <p className="mt-2 text-sm tnum">{expert.calls_done} of {next.calls} calls · tier rating {rating(expert).toFixed(1)}, needs {next.rating}</p>
+            <p className="mt-1 text-xs text-ink-3">The tier rating starts at 4.0 and moves to your own average as reviews come in, so a few can&apos;t swing it.</p>
           </>
         ) : (
           <p className="mt-1 text-sm text-ink-2">{t === "doctor" ? "Doctors earn the doctor rate from their first call." : "You're in the top tier. Keep your rating at 4.7 or above to stay here."}</p>

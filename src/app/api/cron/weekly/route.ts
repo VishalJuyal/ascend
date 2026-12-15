@@ -2,7 +2,7 @@ import { emailOn } from "@/lib/email";
 import { access, type Sub } from "@/lib/plans";
 import type { Profile } from "@/lib/profile";
 import { admin } from "@/lib/supabase/server";
-import { localDate } from "@/lib/time";
+import { localDate, validTimezone } from "@/lib/time";
 import { reportDue, sendWeekly } from "@/lib/weekly";
 
 export const maxDuration = 60;
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const now = new Date();
   const { data: profiles, error } = await db.from("profiles").select("*").eq("weekly_email", true);
   if (error) return Response.json({ error: error.message }, { status: 500 });
-  const due = (profiles as Profile[]).filter((p) => reportDue(p.timezone, now));
+  const due = (profiles as Profile[]).filter((p) => validTimezone(p.timezone) && reportDue(p.timezone, now));
   if (!due.length) return Response.json({ sent: 0 });
   const ids = due.map((p) => p.id);
   // shortcut: the first 1,000 accounts; page through listUsers once there are more.

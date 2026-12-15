@@ -9,10 +9,11 @@ export async function site() {
   return `${h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https")}://${host}`;
 }
 
-// Where to land after sign-in: only a path on this site. The URL parser also reads "/\x.com" or "/<tab>/x.com" as another host.
+// Where to land after sign-in: only a path on this site. The URL parser also reads "/\x.com" or "/<tab>/x.com" as another host,
+// and "/.//x.com" is a path here that becomes "//x.com", another host, when the redirect reads it again.
 export function safeNext(next: string | null | undefined, origin: string) {
   const u = next && URL.canParse(next, origin) ? new URL(next, origin) : null;
-  return u?.origin === new URL(origin).origin ? u.pathname + u.search : "/app/today";
+  return u?.origin === new URL(origin).origin && !u.pathname.startsWith("//") ? u.pathname + u.search : "/app/today";
 }
 
 // Instagram, Facebook, TikTok and the like open links in their own browser, where Google won't let anyone sign in

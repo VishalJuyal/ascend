@@ -20,7 +20,7 @@ export function BookSlots({ expertId, slots, timezone, canBook }: { expertId: st
       <section className="animate-rise rounded-3xl bg-volt/15 p-5 text-center" role="status">
         <DoneMark size={52} className="mx-auto" />
         <h2 className="mt-3 text-xl">Booked for {day(pick)}, {time(pick)}</h2>
-        <p className="mt-1 text-sm text-ink-2">The video link is on the Experts tab. Bring one question you most want answered.</p>
+        <p className="mt-1 text-sm text-ink-2">{timezone.replaceAll("_", " ")} time. The video link is on the Experts tab. Bring one question you most want answered.</p>
         <ButtonLink href="/app/experts" variant="ink" className="mt-4">Done</ButtonLink>
       </section>
     );
@@ -30,7 +30,7 @@ export function BookSlots({ expertId, slots, timezone, canBook }: { expertId: st
       <h2 className="text-lg">Book a 30-minute call</h2>
       {!slots.length && <p className="mt-2 text-sm text-ink-2">No open slots in the next 7 days. Check back soon.</p>}
       {slots.length > 0 && <p className="mt-1 text-sm text-ink-2">Times in your time zone, {timezone.replaceAll("_", " ")}.</p>}
-      <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="tablist" aria-label="Day">
+      <div className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] pointer-fine:pb-2 pointer-fine:[scrollbar-width:thin]" role="tablist" aria-label="Day">
         {byDay.map(([day, times], i) => (
           <button key={day} role="tab" aria-selected={day === d} onClick={() => setShown(i)}
             className={`shrink-0 rounded-2xl px-3.5 py-2 text-left text-sm transition active:scale-95 ${day === d ? "bg-ink text-paper" : "bg-mist hover:bg-line"}`}>

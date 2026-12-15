@@ -21,6 +21,9 @@ export async function GET(req: Request) {
       // Gifts go by the email Google vouches for, not user.email, so nobody can claim someone else's.
       if (isFreeEmail(googleEmail(data.user))) {
         await admin().from("subscriptions").upsert({ user_id: data.user.id, plan: "coach_monthly", status: "active", current_period_end: null, updated_at: new Date().toISOString() });
+      } else {
+        // Taken off the list: the gift goes (a paid subscription always has its Stripe customer).
+        await admin().from("subscriptions").delete().eq("user_id", data.user.id).is("stripe_customer_id", null);
       }
       return NextResponse.redirect(new URL(next, url.origin));
     }

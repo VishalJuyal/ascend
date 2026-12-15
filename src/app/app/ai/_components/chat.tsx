@@ -1,11 +1,16 @@
 "use client";
 
 import { ArrowUp, Camera } from "@phosphor-icons/react";
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Mark } from "@/components/ui";
 import { ask, scanMenu } from "../actions";
 
 export type Message = { id: number; role: "user" | "assistant"; content: string };
+
+// On a full page load the server's HTML shows before React wakes up, at the top of a long chat. This runs as soon as the
+// chat is on screen (it streams in hidden, then moves into place), before the browser paints it, so it opens at the newest.
+const TO_END = `(()=>{const s=document.currentScript,f=()=>s.isConnected&&(s.closest("[hidden]")?requestAnimationFrame(f):scrollTo(0,document.documentElement.scrollHeight));f()})()`;
+const never = () => () => {};
 
 const STARTERS = ["Hi", "How am I doing this week?", "What should I eat before the gym?", "A quick high-protein snack?"];
 const MAX_PHOTO = 700_000; // characters of the data URL; scanMenu takes up to 750 kB
@@ -38,6 +43,8 @@ export function Chat({ messages, name, left, limit, menuNote }: { messages: Mess
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const photo = useRef<HTMLInputElement>(null);
+  // true in the server's HTML and while React takes it over, never after: the script is only in a full page load.
+  const firstLoad = useSyncExternalStore(never, () => false, () => true);
 
   // Newest at the bottom, like any chat. A block body: Chrome's scrollTo now returns a promise, which React would call on cleanup.
   useEffect(() => {
@@ -153,6 +160,7 @@ export function Chat({ messages, name, left, limit, menuNote }: { messages: Mess
           {left ? `${left} of ${limit} messages left today` : `That's ${limit} messages today. Ascend AI is back tomorrow.`}
         </p>
       </div>
+      {firstLoad && shown.length > 0 && <script dangerouslySetInnerHTML={{ __html: TO_END }} />}
     </div>
   );
 }

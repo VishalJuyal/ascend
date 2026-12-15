@@ -75,7 +75,7 @@ export function FormResult({ result: r, onAgain, when }: { result: FormDone; onA
           </div>
         </div>
         <p className="mt-5 border-t border-paper/10 pt-4 text-sm text-paper/70 tnum">
-          {r.seconds} seconds · every frame measured{r.shots.length ? ` · ${r.shots.length} still frames checked by AI` : ""}
+          {r.seconds} {r.seconds === 1 ? "second" : "seconds"} · every frame measured{r.shots.length ? ` · ${r.shots.length} still frames checked by AI` : ""}
         </p>
       </section>
 

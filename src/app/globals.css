@@ -11,12 +11,32 @@
   --color-volt: #c6f432;
   --color-volt-deep: #a8d61a;
   --color-alert: #c2410c;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), "Archivo Fallback", ui-sans-serif, system-ui, sans-serif;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   /* Loading animations, slower than Tailwind's (a 1s spin and 2s pulse felt rushed; a 2s spin still did). */
   --animate-spin: spin 3s linear infinite;
   --animate-pulse: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Arial shaped like Archivo until it arrives, so text doesn't move then: body text at Archivo's normal width (next/font's
+   own numbers), headings at their 800 weight and 112.5% width, 28% wider (with the body one, the hero headline wrapped
+   onto a line fewer and jumped down when the font came: CLS 0.12). The ascent and descent keep the body one's. */
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial");
+  ascent-override: 88.96%;
+  descent-override: 21.28%;
+  line-gap-override: 0%;
+  size-adjust: 98.7%;
+}
+@font-face {
+  font-family: "Archivo Heading Fallback";
+  src: local("Arial");
+  ascent-override: 70.36%;
+  descent-override: 16.83%;
+  line-gap-override: 0%;
+  size-adjust: 124.8%;
 }
 
 @layer base {
@@ -28,6 +48,7 @@
   h1,
   h2,
   h3 {
+    font-family: var(--font-archivo), "Archivo Heading Fallback", ui-sans-serif, system-ui, sans-serif;
     font-weight: 800;
     font-stretch: 112.5%;
     letter-spacing: -0.025em;

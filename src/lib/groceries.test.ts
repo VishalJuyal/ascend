@@ -70,6 +70,29 @@ describe("groceries", () => {
     ]);
   });
 
+  it("merges the same thing named two ways, buys rice and noodles dry, and leaves out ice", () => {
+    const p = {
+      library: {
+        breakfast: [meal("A", [["ground turkey", "180 g"], ["whey protein powder", "30 g"], ["salt and pepper", "to taste"], ["oregano", "1 tsp"]])],
+        lunch: [meal("B", [["lean ground turkey", "170 g"], ["whey or casein protein powder", "30 g"], ["salt and black pepper", "to taste"], ["dried oregano", "1 tsp"]])],
+        snack: [meal("C", [["cooked rice", "150 g"], ["ice cubes", "4 pieces"], ["water", "200 ml"]])],
+        dinner: [meal("D", [["cooked noodles", "150 g"], ["rice", "50 g"], ["black beans", "100 g"], ["beans", "50 g"], ["soy milk unsweetened", "200 ml"], ["soy milk", "100 ml"], ["garlic powder", "1 tsp"]])],
+      },
+      schedule: [{ breakfast: 0, lunch: 0, snack: 0, dinner: 0 }],
+    };
+    const { buy, check } = groceries(p, 0, 1);
+    expect(buy.map((l) => [l.item, l.amount])).toEqual([
+      ["Beans", "50 g"],
+      ["Black beans", "100 g"],
+      ["Ground turkey", "350 g"],
+      ["Soy milk", "300 ml"],
+      ["Noodles", "60 g"],
+      ["Rice", "100 g"],
+      ["Whey protein powder", "60 g"],
+    ]);
+    expect(check.map((l) => [l.item, l.amount])).toEqual([["Garlic powder", "1 tsp"], ["Oregano", "2 tsp"], ["Salt and pepper", ""]]);
+  });
+
   it("stops at the end of the plan", () => {
     expect(groceries(plan, 2, 7).buy.find((l) => l.item === "Chicken breast")?.amount).toBe("450 g");
   });

@@ -78,13 +78,14 @@ type Member = {
   track: TrackDay[];
   workout: Workout | null; // today's; null on a rest day
   access: ReturnType<typeof access>;
+  weighIn?: { day: string; kg: number } | null; // their latest, logged on Me; the profile keeps the weight the plan was made for
   now?: Date;
 };
 
 export const DAILY_LIMIT = 30; // messages in 24 hours, so one person can't run up the AI bill
 
 /** Who Ascend AI is talking to, in a few hundred tokens: body, food rules, today and tomorrow, and the track record. */
-export function memberContext({ profile: p, plan, today, eaten, track, workout, access: a, now = new Date() }: Member) {
+export function memberContext({ profile: p, plan, today, eaten, track, workout, access: a, weighIn, now = new Date() }: Member) {
   const date = localDate(p.timezone, now);
   const since = localDate(p.timezone, new Date(p.trial_started_at));
   const t = plan.targets;
@@ -102,6 +103,8 @@ export function memberContext({ profile: p, plan, today, eaten, track, workout, 
   return [
     "<member>",
     `Name: ${p.name ?? "not given"}. ${p.sex}, ${p.age}, ${p.height_cm} cm, ${p.weight_kg} kg, BMI ${bmi(p.height_cm, p.weight_kg)}. Activity: ${p.activity}.`,
+    weighIn && weighIn.kg !== Number(p.weight_kg)
+      ? `Weighs ${weighIn.kg} kg now (logged ${weighIn.day}); the ${p.weight_kg} kg above is what their plan was made for.` : "",
     `Goal: ${GOAL_LABEL[p.goal]}. Diet: ${DIET_TEXT[p.diet]}. Allergies: ${p.allergies.map((x) => ALLERGY_TEXT[x]).join("; ") || "none"}.`,
     `Daily targets: ${t.kcal} kcal, ${t.protein} g protein, ${t.carbs} g carbs, ${t.fat} g fat. Works out ${p.workout_days} days a week ${p.workout_place === "home" ? "at home, with no equipment" : "at the gym"}, at ${p.workout_time}.`,
     `Now: ${clock} (${p.timezone}). Day ${daysBetween(since, date) + 1} with Ascend; ${membership}.`,

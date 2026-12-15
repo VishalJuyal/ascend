@@ -60,13 +60,19 @@ export async function checkForm(raw: z.input<typeof Input>): Promise<(FormVerdic
   if (!input.success) return { error: "failed" };
   const { supabase, user, access } = await appData();
   if (access.locked) return { error: "locked" };
-  const done = await supabase.from("form_checks").select("id", { count: "exact", head: true }).eq("ai", true).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
-  if (done.error) return { error: "failed" };
-  if ((done.count ?? 0) >= DAILY_LIMIT) return { error: "limit" };
-
   const { set, frames, findings } = input.data;
   const { reps, seconds } = set;
   const exercise = set.exercise.key;
+  // The check is saved first and the day's checks counted after, so checks sent at once can't all slip under the limit.
+  // Members can't edit or delete checks (the limit counts them), so the server's key fills in or takes back this one.
+  const claimed = await supabase.from("form_checks").insert({ user_id: user.id, exercise, score: null }).select("id").single();
+  if (claimed.error) return { error: "failed" };
+  const id: number = claimed.data.id;
+  const drop = async <T,>(out: T) => (await admin().from("form_checks").delete().eq("id", id), out);
+  const done = await supabase.from("form_checks").select("id", { count: "exact", head: true }).eq("ai", true).gte("created_at", new Date(Date.now() - 86_400_000).toISOString());
+  if (done.error) return drop({ error: "failed" as const });
+  if ((done.count ?? 0) > DAILY_LIMIT) return drop({ error: "limit" as const });
+
   const e = EXERCISES[exercise as keyof typeof EXERCISES];
   const prompt = `You are an experienced strength coach. A member filmed one set of ${e.name} (it works the ${e.muscles.join(", ").toLowerCase()}) and wants to know exactly what to fix.
 Their phone tracked their body in every frame of the video${reps != null ? ` and counted ${reps} reps` : ""} in about ${Math.round(seconds)} seconds. What it measured:
@@ -88,7 +94,7 @@ If it's not visible, the headline says what went wrong (like "Can't see your leg
     v = await askJson(prompt, Verdict, "form_check", { images: frames.map((f) => f.url), temperature: 0.3, maxTokens: 1500 });
   } catch (err) {
     console.error("Form check didn't answer", err);
-    return { error: "failed" };
+    return drop({ error: "failed" as const }); // a failed try doesn't use up a check
   }
   const extra = v.visible ? v.extra.filter((x) => x.frame >= 1 && x.frame <= frames.length).slice(0, 2).map((x) => ({ ...x, text: x.text.slice(0, 200) })) : [];
   // The measured score, less 5 points for each fault only the coach saw; the coach's own when nothing was measured.
@@ -108,17 +114,12 @@ If it's not visible, the headline says what went wrong (like "Can't see your leg
     verdict.headline = reps == null ? "Held right the whole time" : "Every rep measured right";
     verdict.fixes = [];
   }
-  // Counted once it has an answer, so a failed try doesn't use up a check. Without its result if that won't save, so
-  // it's still counted.
-  const row = { user_id: user.id, exercise, score: verdict.visible ? verdict.score : null };
-  let saved = await supabase.from("form_checks").insert({ ...row, result: { ...set, ...verdict } }).select("id").single();
-  if (saved.error) saved = await supabase.from("form_checks").insert(row).select("id").single();
-  if (saved.error) console.error("Form check not counted", saved.error);
-  else {
-    revalidatePath("/app/train"); // the history of checks
-    revalidatePath("/app/me"); // the form score on Progress
-  }
-  return { ...verdict, id: saved.data?.id ?? null };
+  // Its result, for Train's history. If that won't save, the check still counts (the row is there), without a result.
+  const saved = await admin().from("form_checks").update({ score: verdict.visible ? verdict.score : null, result: { ...set, ...verdict } }).eq("id", id);
+  if (saved.error) console.error("Form check result not saved", saved.error);
+  revalidatePath("/app/train"); // the history of checks
+  revalidatePath("/app/me"); // the form score on Progress
+  return { ...verdict, id: saved.error ? null : id };
 }
 
 /** A result from the phone alone (the coach didn't answer, or it's a different exercise), kept for Train's history. It

@@ -21,23 +21,21 @@ export async function startPlan(raw: unknown, ref?: string): Promise<{ error: st
     user = data.user;
   }
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .upsert({
-      id: user.id, name: p.name, sex: p.sex, age: p.age, height_cm: p.heightCm, weight_kg: p.weightKg, activity: p.activity,
-      goal: p.goal, diet: p.diet, allergies: p.allergies, workout_days: p.workoutDays, workout_place: p.workoutPlace, timezone: p.timezone,
-    })
-    .select()
-    .single();
-  if (error) return { error: "We couldn't save your details. Please try again." };
-  await creditExpert(user.id, ref);
-
+  const row = {
+    id: user.id, name: p.name, sex: p.sex, age: p.age, height_cm: p.heightCm, weight_kg: p.weightKg, activity: p.activity,
+    goal: p.goal, diet: p.diet, allergies: p.allergies, workout_days: p.workoutDays, workout_place: p.workoutPlace, timezone: p.timezone,
+  };
+  // The plan first, then the details: if the planner is busy, a changed diet or allergy isn't saved over a plan that
+  // still has the old food in it.
   try {
-    await createMonthPlan(supabase, profile as Profile, localDate(p.timezone));
+    await createMonthPlan(supabase, row as Profile, localDate(p.timezone));
   } catch (e) {
     console.error("plan generation failed", e);
     return { error: "Our meal planner is busy right now. Please try again in a moment." };
   }
+  const { error } = await supabase.from("profiles").upsert(row);
+  if (error) return { error: "We couldn't save your details. Please try again." };
+  await creditExpert(user.id, ref);
   redirect("/app/today");
 }
 
