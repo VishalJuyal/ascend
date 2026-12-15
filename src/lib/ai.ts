@@ -88,8 +88,9 @@ async function ask<T>({ name, messages, anon = messages, images, body, timeoutMs
 
 // One structured-JSON call. The schema is both the response format and the validator. images: data URLs the model
 // looks at with the prompt; only models that read images are asked. maxTokens: free plans count it against their
-// tokens-a-minute limit up front, so short answers ask for less.
-export async function askJson<T>(prompt: string, schema: z.ZodType<T>, name: string, { images = [] as string[], temperature = 0.8, maxTokens = 6000 } = {}): Promise<T> {
+// tokens-a-minute limit up front, so short answers ask for less. timeoutMs: per model; someone waiting on a short answer
+// gets less, so a model that hangs passes to the next sooner.
+export async function askJson<T>(prompt: string, schema: z.ZodType<T>, name: string, { images = [] as string[], temperature = 0.8, maxTokens = 6000, timeoutMs = 40_000 } = {}): Promise<T> {
   const jsonSchema = z.toJSONSchema(schema) as Record<string, unknown>;
   delete jsonSchema.$schema; // some providers reject the meta key
   const content = images.length ? [{ type: "text", text: prompt }, ...images.map((url) => ({ type: "image_url", image_url: { url } }))] : prompt;
@@ -98,7 +99,7 @@ export async function askJson<T>(prompt: string, schema: z.ZodType<T>, name: str
     messages: [{ role: "user", content }],
     images: images.length,
     body: { response_format: { type: "json_schema", json_schema: { name, strict: true, schema: jsonSchema } }, max_tokens: maxTokens, temperature },
-    timeoutMs: 40_000,
+    timeoutMs,
     read: (s) => schema.parse(JSON.parse(s)),
   });
 }

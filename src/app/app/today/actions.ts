@@ -82,8 +82,9 @@ export async function scanMeal(rawPhoto: string, rawHint?: string): Promise<Meal
 
   let scan: Omit<MealResult, "id">;
   try {
-    // maxTokens: Groq's free Qwen allows 1,000 output tokens a minute
-    scan = cleanScan(await askJson(mealPrompt(profile.diet, hint.data), MealScan, "meal_scan", { images: [photo.data], temperature: 0, maxTokens: 900 }));
+    // maxTokens: Groq's free Qwen allows 1,000 output tokens a minute. An answer takes 4 to 10 s; a model that's still
+    // thinking at 20 s (Gemini 3.6 Flash hung for 40 s, Dec 2026) passes to the next while they wait.
+    scan = cleanScan(await askJson(mealPrompt(profile.diet, hint.data), MealScan, "meal_scan", { images: [photo.data], temperature: 0, maxTokens: 900, timeoutMs: 20_000 }));
   } catch (e) {
     console.error("Ascend AI couldn't read the meal", e);
     return drop({ error: "Ascend AI couldn't read that just now. Try again." });
