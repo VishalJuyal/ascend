@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowsClockwise, Barbell, CaretDown, CaretRight, Check, Clock, IdentificationCard } from "@phosphor-icons/react";
+import { ArrowsClockwise, Barbell, CameraPlus, CaretDown, CaretRight, Check, Clock, ForkKnife, IdentificationCard, X } from "@phosphor-icons/react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CountUp } from "@/components/count-up";
+import { dayTotals, type Food } from "@/lib/food";
 import type { MonthPlan } from "@/lib/month";
 import { SLOTS, type Slot } from "@/lib/numbers";
 import { addDays, toMinutes, type MealTimes } from "@/lib/time";
@@ -14,6 +16,7 @@ const SLOT_LABEL: Record<Slot, string> = { breakfast: "Breakfast", lunch: "Lunch
 export type TodayActions = {
   toggleMeal: (planId: string, day: number, slot: Slot, eaten: boolean) => Promise<void>;
   swapMeal: (planId: string, day: number, slot: Slot, to: number) => Promise<void>;
+  removeFood: (id: number) => Promise<void>;
 };
 
 type Props = {
@@ -21,6 +24,8 @@ type Props = {
   today: number; // index of today in the plan
   mealTimes: MealTimes;
   eaten: Record<number, Slot[]>;
+  foods?: Food[]; // photo meals counted this month; missing on the sample page
+  photos?: Record<number, string>; // food id → a short-lived link to its small photo
   trialLeft?: number | null; // days of free trial left; null when paid
   actions?: TodayActions; // missing on the sample page: everything stays local
   workouts?: (Workout | null)[]; // the week, Monday first; missing on the sample page
@@ -38,10 +43,11 @@ const time12 = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
-export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, actions, workouts, workoutTime, name, now, expertApp }: Props) {
+export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: initialFoods = [], photos = {}, trialLeft, actions, workouts, workoutTime, name, now, expertApp }: Props) {
   const [day, setDay] = useState(Math.min(today, 29));
   const [schedule, setSchedule] = useState(plan.schedule);
   const [eaten, setEaten] = useState(initialEaten);
+  const [foods, setFoods] = useState(initialFoods);
   const [swapping, setSwapping] = useState<Slot | null>(null);
   const [picking, setPicking] = useState<Slot | null>(null);
   const [undo, setUndo] = useState<{ day: number; slot: Slot; prev: number; ate: boolean } | null>(null);
@@ -56,8 +62,9 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
   const date = addDays(plan.starts_on, day);
   const done = eaten[day] ?? [];
   const meals = SLOTS.map((slot) => ({ slot, meal: plan.library[slot][schedule[day][slot]] }));
-  const kcal = meals.filter((m) => done.includes(m.slot)).reduce((a, m) => a + m.meal.kcal, 0);
-  const protein = meals.filter((m) => done.includes(m.slot)).reduce((a, m) => a + m.meal.protein_g, 0);
+  const dayFoods = foods.filter((f) => f.day === date);
+  const extras = dayFoods.filter((f) => !f.slot);
+  const { kcal, protein } = dayTotals({ library: plan.library, schedule }, day, done, dayFoods);
   // The line under the greeting: a welcome on day 1, a cheer on a perfect day, otherwise the next meal.
   const next = meals.find((m) => !done.includes(m.slot) && toMinutes(mealTimes[m.slot]) >= (now ?? 0) - 90);
   const lead = done.length === 4 ? "Perfect day: every meal ticked. That's how it's done."
@@ -65,10 +72,14 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
     : next ? `Next up: ${SLOT_LABEL[next.slot].toLowerCase()} at ${time12(mealTimes[next.slot])}, ${next.meal.name.toLowerCase()}.`
     : "Tick the meals you ate today, so your numbers stay right.";
 
+  // A photo meal eaten in a slot's place goes when that meal is unticked or swapped (the server does the same).
+  const withoutPhoto = (slot: Slot) => foods.filter((f) => !(f.day === date && f.slot === slot));
+
   async function toggle(slot: Slot) {
     const on = !done.includes(slot);
-    const before = eaten;
+    const before = { eaten, foods };
     setEaten({ ...eaten, [day]: on ? [...done, slot] : done.filter((s) => s !== slot) });
+    if (!on) setFoods(withoutPhoto(slot));
     if (on && done.length === 3) {
       setBurst((b) => b + 1);
       navigator.vibrate?.([12, 60, 24]);
@@ -76,8 +87,23 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
     try {
       await actions?.toggleMeal(plan.id, day, slot, on);
     } catch {
-      setEaten(before);
+      setEaten(before.eaten);
+      setFoods(before.foods);
       setError("Couldn't save that. Check your connection and try again.");
+    }
+  }
+
+  async function remove(food: Food) {
+    const before = { eaten, foods };
+    setFoods(foods.filter((f) => f.id !== food.id));
+    if (food.slot) setEaten({ ...eaten, [day]: done.filter((s) => s !== food.slot) });
+    setError("");
+    try {
+      await actions?.removeFood(food.id);
+    } catch {
+      setEaten(before.eaten);
+      setFoods(before.foods);
+      setError("Couldn't remove that. Check your connection and try again.");
     }
   }
 
@@ -93,6 +119,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
       if (back?.ate) await actions?.toggleMeal(plan.id, day, slot, true);
       setSchedule(schedule.map((d, i) => (i === day ? { ...d, [slot]: to } : d)));
       setEaten({ ...eaten, [day]: back?.ate ? [...done, slot] : done.filter((s) => s !== slot) });
+      setFoods(withoutPhoto(slot));
       setUndo(back ? null : { day, slot, prev, ate });
     } catch {
       setError("Couldn't swap that dish. Try again.");
@@ -159,6 +186,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
       <ol className="mt-5 space-y-3">
         {meals.map(({ slot, meal }, n) => {
           const ate = done.includes(slot);
+          const instead = ate ? dayFoods.find((f) => f.slot === slot) : undefined;
           return (
             // Keyed by day too, so picking another day deals its meals in fresh.
             <li key={`${day}-${slot}`} style={{ animationDelay: `${n * 60}ms` }}
@@ -181,6 +209,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
                   <Check size={20} weight="bold" className={ate ? "animate-pop" : "text-ink-3"} />
                 </button>
               </div>
+              {instead && <FoodRow food={instead} photo={photos[instead.id]} label="You ate" onRemove={actions && (() => remove(instead))} className="mt-3 bg-paper" />}
 
               <details className="group mt-3">
                 <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
@@ -241,6 +270,50 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, trialLeft, 
           );
         })}
       </ol>
+
+      {extras.length > 0 && (
+        <section aria-label="Extras" className="mt-5">
+          <h2 className="text-sm font-semibold text-ink-3">Extras</h2>
+          <ul className="mt-2 space-y-2">
+            {extras.map((f) => (
+              <li key={f.id}><FoodRow food={f} photo={photos[f.id]} onRemove={actions && (() => remove(f))} className="border border-line" /></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {actions && day === today && (
+        <Link href="/app/today/meal-scan" className="mt-3 flex items-center gap-3 rounded-3xl border border-line px-4 py-3.5 transition active:bg-mist">
+          <CameraPlus size={24} aria-hidden="true" className="shrink-0" />
+          <span className="flex-1">
+            <span className="block font-semibold">Ate something else?</span>
+            <span className="block text-sm text-ink-2">Snap it and Ascend AI counts the calories</span>
+          </span>
+          <CaretRight aria-hidden="true" weight="bold" className="size-4 shrink-0 text-ink-3" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+// A photo meal: in a planned meal's place ("You ate") or an extra.
+function FoodRow({ food, photo, label, onRemove, className = "" }: { food: Food; photo?: string; label?: string; onRemove?: () => void; className?: string }) {
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl p-2 ${className}`}>
+      {photo ? (
+        <Image src={photo} alt="" width={44} height={44} unoptimized className="size-11 shrink-0 rounded-xl bg-mist object-cover" />
+      ) : (
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-mist text-ink-2"><ForkKnife size={20} aria-hidden="true" /></span>
+      )}
+      <p className="min-w-0 flex-1 text-sm leading-snug">
+        {label && <span className="font-semibold">{label}: </span>}{food.name}
+        <span className="block text-ink-2 tnum">{food.kcal.toLocaleString("en-US")} kcal · {food.protein_g} g protein · from a photo</span>
+      </p>
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={`Remove ${food.name}`}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-ink-3 transition hover:bg-mist hover:text-ink">
+          <X size={18} aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

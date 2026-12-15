@@ -54,11 +54,14 @@ export async function deleteAccount() {
     revalidatePath(`/experts/${expert.id}`);
     if (expert.handle) revalidatePath(`/c/${expert.handle}`);
   }
-  // Documents from an expert application, and form check replays.
-  // shortcut: up to 1,000 files each (500 checks), page through them once anyone nears that.
-  for (const bucket of ["expert-docs", "form-checks"]) {
-    const { data: files } = await db.storage.from(bucket).list(user.id, { limit: 1000 });
-    if (files?.length) await db.storage.from(bucket).remove(files.map((f) => `${user.id}/${f.name}`));
+  // Documents from an expert application, form check replays and meal photos, 1,000 at a time.
+  for (const bucket of ["expert-docs", "form-checks", "meal-photos"]) {
+    for (;;) {
+      const { data: files } = await db.storage.from(bucket).list(user.id, { limit: 1000 });
+      if (!files?.length) break;
+      const { error: removing } = await db.storage.from(bucket).remove(files.map((f) => `${user.id}/${f.name}`));
+      if (removing || files.length < 1000) break;
+    }
   }
   after(() => Promise.all(tell.map(([id, msg]) => notifyUser(id, msg))));
 

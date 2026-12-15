@@ -37,6 +37,11 @@ a normal supermarket.
    days of meals added up, by aisle, to tick off in the shop or share), turn on reminders (1 hour before each meal and 30 minutes
    before each workout, in your time zone). They're browser notifications; Safari on iPhone only allows those for
    Home Screen apps, so there the card explains Add to Home Screen.
+   Ate something else? **Snap it** (`/app/today/meal-scan`, also from Ascend AI's camera button): Ascend AI lists what's
+   on the plate with portions, calories, protein, carbs and fat. Take out what it got wrong, say how much you ate (half to
+   double), or tell it what the meal is and check again. Then "Did you eat this?": yes counts it on Today in place of a
+   planned meal (which gets ticked) or as an extra, with a small photo. The meters, Ascend AI and the end-of-trial screen
+   all add it up the same way (`dayTotals` in `src/lib/food.ts`). 8 scans a day; the photo for the AI is never kept.
 4. **Train** has the week's plan (3 to 7 days, sets and reps by goal) with a technique video for every exercise, at
    the gym or at home with no equipment (a switch at the top). Women get their own weeks, with more glute and leg
    work, and every video in them shows a woman. Under the day's
@@ -118,8 +123,8 @@ domain; set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and turn on cookieless tracking 
   phone can't lose what they paid for.
 
 **Ascend AI** gets a short picture of the member with every message, a few hundred tokens: body, targets, food rules,
-today's meals and workout, and the last 14 days of their track record. `track_records` is a view over ticked meals (one
-row a day: which meals, protein, calories), so it can't drift from what they ticked. The prompt and the context are in
+today's meals and workout, and the last 14 days of their track record. `track_records` is a view over ticked meals and
+photo meals (one row a day: which meals, protein, calories), so it can't drift from what they logged. The prompt and the context are in
 `src/lib/chat.ts`; 30 messages a day per person keeps the AI bill small.
 
 The home page's Progress example runs a made-up member through that same code, and its calculator uses

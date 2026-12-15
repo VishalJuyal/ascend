@@ -5,6 +5,7 @@ import { addDays } from "./time";
 
 const meal = (p: number) => ({ name: "x", kcal: 500, protein_g: p, carbs_g: 0, fat_g: 0, prep_min: 1, ingredients: [], steps: [] });
 const plan = {
+  starts_on: "2026-12-01",
   library: { breakfast: [meal(40)], lunch: [meal(50)], snack: [meal(15)], dinner: [meal(45)] },
   schedule: Array.from({ length: 30 }, () => ({ breakfast: 0, lunch: 0, snack: 0, dinner: 0 })),
   targets: { kcal: 2000, protein: 150, carbs: 0, fat: 0, maintain: 0, floored: false },
@@ -15,6 +16,16 @@ describe("trialStats", () => {
     const s = trialStats(plan, { 0: ["breakfast", "lunch", "snack", "dinner"], 1: ["breakfast", "lunch", "dinner"], 2: ["snack"] });
     // day 0: 150 g (full, protein hit), day 1: 135 g = 90% (protein hit), day 2: 15 g
     expect(s).toEqual({ ticked: 8, total: 12, fullDays: 1, proteinDays: 2 });
+  });
+
+  it("counts photo meals: one eaten in a meal's place, and extras", () => {
+    const foods = [
+      { id: 1, day: "2026-12-02", slot: "lunch" as const, name: "Pizza", kcal: 900, protein_g: 20 },
+      { id: 2, day: "2026-12-03", slot: null, name: "Whey shake", kcal: 120, protein_g: 25 },
+    ];
+    // day 1: 40 + 20 (pizza for lunch) + 15 + 45 = 120 g, short of 135; day 2: 40 + 50 + 15 + 45 + 25 = 175 g
+    const s = trialStats(plan, { 1: ["breakfast", "lunch", "snack", "dinner"], 2: ["breakfast", "lunch", "snack", "dinner"] }, foods);
+    expect(s.proteinDays).toBe(1);
   });
 });
 

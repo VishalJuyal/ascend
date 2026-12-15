@@ -6,15 +6,16 @@ import { Today } from "@/components/today";
 import { appData } from "@/lib/app-data";
 import { SLOTS } from "@/lib/numbers";
 import { trialStats } from "@/lib/progress";
+import { admin } from "@/lib/supabase/server";
 import { localMinutes } from "@/lib/time";
 import { weekPlan } from "@/lib/workouts";
 import { paywallProps } from "../upgrade/paywall-props";
 import { NewMonth } from "./_components/new-month";
 import { Confirming } from "./_components/confirming";
-import { swapMeal, toggleMeal } from "./actions";
+import { removeFood, swapMeal, toggleMeal } from "./actions";
 
 export default async function TodayPage({ searchParams }: PageProps<"/app/today">) {
-  const { user, profile, plan, eaten, today, access, isExpert } = await appData();
+  const { user, profile, plan, eaten, foods, today, access, isExpert } = await appData();
   const upgraded = (await searchParams).upgraded === "1";
 
   const waiting = upgraded && !access.paid && <Confirming />;
@@ -22,11 +23,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
     return (
       <>
         {waiting}
-        <Paywall {...await paywallProps(user)} trialOver stats={trialStats(plan, eaten)} />
+        <Paywall {...await paywallProps(user)} trialOver stats={trialStats(plan, eaten, foods)} />
       </>
     );
   }
   if (today >= 30) return <NewMonth dishes={SLOTS.flatMap((s) => plan.library[s].map((m) => m.name))} />;
+  // Small photos of this month's photo meals, from private storage; a meal whose photo didn't upload shows an icon.
+  const paths = foods.map((f) => `${user.id}/${f.id}.jpg`);
+  const { data: signed } = paths.length ? await admin().storage.from("meal-photos").createSignedUrls(paths, 3600) : { data: [] };
+  const photos = Object.fromEntries((signed ?? []).flatMap((s) => (s.path && s.signedUrl ? [[Number(s.path.split("/")[1].slice(0, -4)), s.signedUrl]] : [])));
   return (
     <>
       {waiting}
@@ -42,9 +47,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/app/today"
           <span className="mt-3 inline-flex rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">Keep my plan</span>
         </Link>
       )}
-      <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten} name={profile.name ?? undefined} now={localMinutes(profile.timezone)}
+      <Today plan={plan} today={today} mealTimes={profile.meal_times} eaten={eaten} foods={foods} photos={photos} name={profile.name ?? undefined} now={localMinutes(profile.timezone)}
         workouts={weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)} workoutTime={profile.workout_time}
-        trialLeft={access.paid ? null : access.trialDaysLeft} expertApp={isExpert} actions={{ toggleMeal, swapMeal }} />
+        trialLeft={access.paid ? null : access.trialDaysLeft} expertApp={isExpert} actions={{ toggleMeal, swapMeal, removeFood }} />
       <div className="mt-5"><Reminders /></div>
       <Link href="/app/today/groceries" className="mt-5 flex items-center gap-3 rounded-3xl border border-line px-4 py-3.5 transition active:bg-mist">
         <ShoppingCart size={24} aria-hidden="true" className="shrink-0" />

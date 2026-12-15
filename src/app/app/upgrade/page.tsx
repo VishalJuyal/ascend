@@ -10,7 +10,7 @@ import { paywallProps } from "./paywall-props";
 export const metadata: Metadata = { title: "Plans" };
 
 export default async function UpgradePage({ searchParams }: PageProps<"/app/upgrade">) {
-  const [{ user, access, plan, eaten, sub }, { auth_error }] = await Promise.all([appData(), searchParams]);
+  const [{ user, access, plan, eaten, foods, sub }, { auth_error }] = await Promise.all([appData(), searchParams]);
   if (access.paid) {
     return (
       <div className="stagger">
@@ -35,5 +35,5 @@ export default async function UpgradePage({ searchParams }: PageProps<"/app/upgr
       </div>
     );
   }
-  return <Paywall {...await paywallProps(user, auth_error)} trialOver={access.locked} stats={access.locked ? trialStats(plan, eaten) : undefined} />;
+  return <Paywall {...await paywallProps(user, auth_error)} trialOver={access.locked} stats={access.locked ? trialStats(plan, eaten, foods) : undefined} />;
 }

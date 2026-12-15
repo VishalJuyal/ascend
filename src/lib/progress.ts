@@ -1,16 +1,18 @@
+import { dayTotals, type Food } from "./food";
 import type { MonthPlan } from "./month";
 import { type Goal, SLOTS, type Slot } from "./numbers";
 import { addDays, daysBetween, type MealTimes, toMinutes } from "./time";
 import { EXERCISES, weekday } from "./workouts";
 
 // Real numbers for the end-of-trial screen. Never a promise, only what the person actually did.
-export function trialStats(plan: Pick<MonthPlan, "library" | "schedule" | "targets">, eaten: Record<number, Slot[]>, days = 3) {
+export function trialStats(plan: Pick<MonthPlan, "starts_on" | "library" | "schedule" | "targets">, eaten: Record<number, Slot[]>, foods: Food[] = [], days = 3) {
   let ticked = 0, fullDays = 0, proteinDays = 0;
   for (let d = 0; d < days; d++) {
     const done = eaten[d] ?? [];
     ticked += done.length;
     if (SLOTS.every((s) => done.includes(s))) fullDays++;
-    const protein = done.reduce((a, s) => a + plan.library[s][plan.schedule[d][s]].protein_g, 0);
+    const date = addDays(plan.starts_on, d);
+    const { protein } = dayTotals(plan, d, done, foods.filter((f) => f.day === date));
     if (protein >= 0.9 * plan.targets.protein) proteinDays++;
   }
   return { ticked, total: days * SLOTS.length, fullDays, proteinDays };

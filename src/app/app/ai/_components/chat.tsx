@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowUp, Camera } from "@phosphor-icons/react";
+import { ArrowUp, Camera, CameraPlus } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useEffect, useOptimistic, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { Mark } from "@/components/ui";
+import { shrink } from "@/lib/photo";
 import { ask, scanMenu } from "../actions";
 
 export type Message = { id: number; role: "user" | "assistant"; content: string };
@@ -13,27 +15,6 @@ const TO_END = `(()=>{const s=document.currentScript,f=()=>s.isConnected&&(s.clo
 const never = () => () => {};
 
 const STARTERS = ["Hi", "How am I doing this week?", "What should I eat before the gym?", "A quick high-protein snack?"];
-const MAX_PHOTO = 700_000; // characters of the data URL; scanMenu takes up to 750 kB
-
-// A menu photo, small enough for a Server Action but sharp enough to read: vision models look at about 1,600 px anyway.
-async function shrink(file: File) {
-  const img = await createImageBitmap(file);
-  try {
-    for (const [side, quality] of [[1600, 0.7], [1200, 0.6], [900, 0.5]] as const) {
-      const k = Math.min(1, side / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL("image/jpeg", quality);
-      if (url.length <= MAX_PHOTO) return url;
-    }
-    return null;
-  } finally {
-    img.close();
-  }
-}
-
 // left / limit: messages in the last 24 hours; menuNote: how a menu scan shows on their side (lib/chat imports server
 // code, so the page passes these).
 export function Chat({ messages, name, left, limit, menuNote }: { messages: Message[]; name: string | null; left: number; limit: number; menuNote: string }) {
@@ -43,6 +24,7 @@ export function Chat({ messages, name, left, limit, menuNote }: { messages: Mess
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const photo = useRef<HTMLInputElement>(null);
+  const [photoMenu, setPhotoMenu] = useState(false);
   // true in the server's HTML and while React takes it over, never after: the script is only in a full page load.
   const firstLoad = useSyncExternalStore(never, () => false, () => true);
 
@@ -93,12 +75,16 @@ export function Chat({ messages, name, left, limit, menuNote }: { messages: Mess
         <div className="my-auto animate-rise py-6 text-center">
           <div className="flex justify-center"><Mark size={56} /></div>
           <h1 className="mt-5 text-[28px] leading-tight">{name ? `Hi ${name}, I'm Ascend AI` : "Hi, I'm Ascend AI"}</h1>
-          <p className="mx-auto mt-2 max-w-xs text-ink-2">Your fitness and diet consultant. I know your plan and what you&apos;ve eaten, so ask me anything. Eating out? Snap the menu and I&apos;ll pick what to order.</p>
+          <p className="mx-auto mt-2 max-w-xs text-ink-2">Your fitness and diet consultant. I know your plan and what you&apos;ve eaten, so ask me anything. Snap a menu and I&apos;ll pick what to order, or snap your plate and I&apos;ll count it.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <button type="button" onClick={() => photo.current?.click()} disabled={pending}
               className="inline-flex items-center gap-1.5 rounded-full bg-volt px-4 py-2 text-sm font-medium transition hover:bg-volt-deep active:scale-95 disabled:opacity-50">
               <Camera size={16} weight="bold" aria-hidden="true" /> Scan a menu
             </button>
+            <Link href="/app/today/meal-scan" prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-full bg-volt px-4 py-2 text-sm font-medium transition hover:bg-volt-deep active:scale-95">
+              <CameraPlus size={16} weight="bold" aria-hidden="true" /> Snap my meal
+            </Link>
             {STARTERS.map((s) => (
               <button key={s} type="button" onClick={() => send(s)} disabled={pending}
                 className="rounded-full border border-line px-4 py-2 text-sm font-medium transition hover:border-ink active:scale-95 disabled:opacity-50">
@@ -133,14 +119,32 @@ export function Chat({ messages, name, left, limit, menuNote }: { messages: Mess
       {/* Sticks above the tab bar while the chat scrolls under it. */}
       <div className="sticky bottom-[calc(4rem_+_env(safe-area-inset-bottom))] -mx-5 mt-auto bg-paper px-5 pb-3 pt-4">
         {error && <p role="alert" className="mb-2 text-sm text-alert">{error}</p>}
-        <form onSubmit={(e) => { e.preventDefault(); send(text); }}
-          className="flex items-end gap-1 rounded-[28px] border border-line bg-paper p-1.5 transition focus-within:border-ink">
+        <form onSubmit={(e) => { e.preventDefault(); send(text); }} onKeyDown={(e) => e.key === "Escape" && setPhotoMenu(false)}
+          className="relative flex items-end gap-1 rounded-[28px] border border-line bg-paper p-1.5 transition focus-within:border-ink">
           <input ref={photo} type="file" accept="image/*" hidden
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) scan(f); }} />
-          <button type="button" onClick={() => photo.current?.click()} disabled={pending} aria-label="Scan a menu" title="Scan a menu"
+          <button type="button" onClick={() => setPhotoMenu(!photoMenu)} disabled={pending} aria-expanded={photoMenu} aria-controls="photo-menu"
+            aria-label="Snap a photo" title="Snap a photo"
             className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 transition hover:bg-mist active:scale-95 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             <Camera size={22} aria-hidden="true" />
           </button>
+          {/* A menu photo stays in the chat; a meal photo opens the scan that counts it on Today. */}
+          {photoMenu && (
+            <>
+              <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setPhotoMenu(false)} className="fixed inset-0 z-10 cursor-default" />
+              <div id="photo-menu" className="absolute bottom-full left-0 z-20 mb-2 w-64 animate-rise rounded-3xl border border-line bg-paper p-1.5 shadow-lg">
+                <button type="button" onClick={() => { setPhotoMenu(false); photo.current?.click(); }}
+                  className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition hover:bg-mist">
+                  <Camera size={22} aria-hidden="true" className="shrink-0" />
+                  <span><span className="block font-medium">Scan a menu</span><span className="block text-sm text-ink-2">I&apos;ll pick what to order</span></span>
+                </button>
+                <Link href="/app/today/meal-scan" prefetch={false} className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-mist">
+                  <CameraPlus size={22} aria-hidden="true" className="shrink-0" />
+                  <span><span className="block font-medium">Scan my meal</span><span className="block text-sm text-ink-2">Count its calories on Today</span></span>
+                </Link>
+              </div>
+            </>
+          )}
           <textarea aria-label="Message Ascend AI" rows={1} value={text} maxLength={1000} enterKeyHint="send"
             placeholder="Ask about food, training or progress"
             onChange={(e) => setText(e.target.value)}

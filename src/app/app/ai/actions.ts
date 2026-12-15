@@ -5,24 +5,21 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { askChat, askJson, type ChatMessage } from "@/lib/ai";
 import { appData } from "@/lib/app-data";
-import { DAILY_LIMIT, memberContext, MENU_NOTE, MenuScan, menuPrompt, menuReply, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
+import { DAILY_LIMIT, memberContext, MENU_NOTE, MenuScan, menuPrompt, menuReply, Photo, plainText, SYSTEM, type TrackDay } from "@/lib/chat";
 import { problems } from "@/lib/food-rules";
 import { admin } from "@/lib/supabase/server";
-import { addDays, localDate, localMinutes } from "@/lib/time";
+import { addDays, localMinutes } from "@/lib/time";
 import { weekday, weekPlan } from "@/lib/workouts";
 
 const Text = z.string().trim().min(1).max(1000);
-// One JPEG the phone shrank (chat.tsx keeps it under 700 kB), well inside the 1 MB Server Action limit. Never stored.
-const Photo = z.string().max(750_000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/);
 const MENU_LIMIT = 5; // menu scans in 24 hours: each sends a photo to the AI
 
 export async function ask(raw: string): Promise<{ error: string } | undefined> {
   const text = Text.safeParse(raw);
   if (!text.success) return { error: "Write a message of up to 1,000 characters." };
   // appData() checks the session (and sends people without one to sign-up) and loads the profile, plan and access.
-  const { supabase, user, profile, plan, eaten, today, access } = await appData();
+  const { supabase, user, profile, plan, eaten, foods, today, date, access } = await appData();
   if (access.locked) return { error: "Your free days are up. Ascend AI comes with Pro and Coach." };
-  const date = localDate(profile.timezone);
   const mine = await claim(supabase, user.id, text.data);
   if (!mine) return { error: "Couldn't reach Ascend AI. Try again." };
   const [track, history, sent, weighIn] = await Promise.all([
@@ -41,7 +38,7 @@ export async function ask(raw: string): Promise<{ error: string } | undefined> {
     {
       role: "system",
       content: `${SYSTEM}\n\n${memberContext({
-        profile: { ...profile, name }, plan, today, eaten: eaten[today] ?? [], track: track.data as TrackDay[], access,
+        profile: { ...profile, name }, plan, today, eaten: eaten[today] ?? [], foods: foods.filter((f) => f.day === date), track: track.data as TrackDay[], access,
         weighIn: weighIn.data ? { day: weighIn.data.day, kg: Number(weighIn.data.weight_kg) } : null,
         workout: weekPlan(profile.workout_days, profile.goal, profile.sex, profile.workout_place)[weekday(date)],
       })}`,
@@ -93,7 +90,7 @@ async function claim(supabase: SupabaseClient, userId: string, content: string) 
 export async function scanMenu(raw: string): Promise<{ error: string } | undefined> {
   const photo = Photo.safeParse(raw);
   if (!photo.success) return { error: "That photo didn't come through. Try another one." };
-  const { supabase, user, profile, plan, eaten, today, access } = await appData();
+  const { supabase, user, profile, plan, eaten, foods, today, date, access } = await appData();
   if (access.locked) return { error: "Your free days are up. Ascend AI comes with Pro and Coach." };
   const mine = await claim(supabase, user.id, MENU_NOTE);
   if (!mine) return { error: "Couldn't reach Ascend AI. Try again." };
@@ -106,7 +103,7 @@ export async function scanMenu(raw: string): Promise<{ error: string } | undefin
   if ((sent.count ?? 0) > DAILY_LIMIT) return mine.drop({ error: `That's ${DAILY_LIMIT} messages today. Ascend AI is back tomorrow.` });
   if ((scans.count ?? 0) > MENU_LIMIT) return mine.drop({ error: `That's ${MENU_LIMIT} menu scans today. You can still ask about a dish by name.` });
 
-  const { prompt, aim } = menuPrompt({ profile, plan, today, eaten: eaten[today] ?? [], minutes: localMinutes(profile.timezone) });
+  const { prompt, aim } = menuPrompt({ profile, plan, today, eaten: eaten[today] ?? [], foods: foods.filter((f) => f.day === date), minutes: localMinutes(profile.timezone) });
   let reply: string;
   try {
     // maxTokens: Groq's free Qwen allows 1,000 output tokens a minute

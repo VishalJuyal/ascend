@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { Expert } from "./experts";
+import type { Food } from "./food";
 import type { MonthPlan } from "./month";
 import type { Slot } from "./numbers";
 import { access, isFreeEmail, isSalesEmail, type Sub } from "./plans";
@@ -35,12 +36,12 @@ export const appData = cache(async () => {
   const date = localDate(profile.timezone);
   // The plan's month, plus the 5 weeks before today for Progress (a new month starts a new plan).
   const from = [plan.starts_on, addDays(date, -34)].sort()[0];
-  const { data: logs, error } = await supabase
-    .from("meal_logs")
-    .select("day, slot")
-    .gte("day", from)
-    .lte("day", addDays(plan.starts_on, 29));
-  failed(error);
+  const [{ data: logs, error }, { data: foods, error: foodsError }] = await Promise.all([
+    supabase.from("meal_logs").select("day, slot").gte("day", from).lte("day", addDays(plan.starts_on, 29)),
+    // photo meals counted as eaten this month (rows without a day are scans they didn't count)
+    supabase.from("food_logs").select("id, day, slot, name, kcal, protein_g").gte("day", plan.starts_on).lte("day", addDays(plan.starts_on, 29)).order("id"),
+  ]);
+  failed(error ?? foodsError);
   const eaten: Record<number, Slot[]> = {}; // by plan day
   const mealsByDate: Record<string, Slot[]> = {};
   for (const l of logs ?? []) {
@@ -49,7 +50,7 @@ export const appData = cache(async () => {
   }
 
   return {
-    supabase, user, profile, plan, sub, eaten, mealsByDate, date, isExpert: !!expert,
+    supabase, user, profile, plan, sub, eaten, mealsByDate, date, isExpert: !!expert, foods: (foods ?? []) as Food[],
     today: daysBetween(plan.starts_on, date),
     access: access(profile, sub as Sub),
   };
