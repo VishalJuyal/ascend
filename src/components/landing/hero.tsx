@@ -2,10 +2,11 @@ import {
   ArrowRightIcon,
   BarbellIcon,
   BatteryFullIcon,
+  CameraPlusIcon,
+  CaretLeftIcon,
   CaretRightIcon,
   CellSignalFullIcon,
   ChatsCircleIcon,
-  ClockIcon,
   ForkKnifeIcon,
   SparkleIcon,
   TargetIcon,
@@ -25,15 +26,15 @@ const ROLL = [
   ["fix", "Form check", TargetIcon],
 ] as const;
 
-type Meal = { time: string; slot: string; dish: string; kcal: number; protein: number; min: number; done?: boolean; next?: boolean };
+type Meal = { time: string; slot: string; dish: string; kcal: number; protein: number; done?: boolean; next?: boolean };
 
 // One realistic day for a 36-year-old woman, 165 cm, 65 kg, losing fat: 1,850 kcal and 130 g protein.
 const TARGET = { kcal: 1850, protein: 130 };
 const MEALS: Meal[] = [
-  { time: "8:00 am", slot: "Breakfast", dish: "Veggie omelette + toast", kcal: 450, protein: 31, min: 15, done: true },
-  { time: "1:00 pm", slot: "Lunch", dish: "Grilled chicken salad", kcal: 610, protein: 46, min: 20, next: true },
-  { time: "4:30 pm", slot: "Snack", dish: "Greek yogurt + berries", kcal: 200, protein: 18, min: 5 },
-  { time: "8:00 pm", slot: "Dinner", dish: "Salmon, rice + greens", kcal: 590, protein: 35, min: 25 },
+  { time: "8:00 am", slot: "Breakfast", dish: "Veggie omelette + toast", kcal: 450, protein: 31, done: true },
+  { time: "1:00 pm", slot: "Lunch", dish: "Grilled chicken salad", kcal: 610, protein: 46, next: true },
+  { time: "4:30 pm", slot: "Snack", dish: "Greek yogurt + berries", kcal: 200, protein: 18 },
+  { time: "8:00 pm", slot: "Dinner", dish: "Salmon, rice + greens", kcal: 590, protein: 35 },
 ];
 const WORKOUT = { time: "6:00 pm", title: "Push: chest, shoulders and triceps", exercises: 6, minutes: 55 };
 const DAYS: [string, number][] = [["Su", 7], ["Mo", 8], ["Tu", 9], ["We", 10], ["Th", 11], ["Fr", 12], ["Sa", 13]];
@@ -146,28 +147,39 @@ function HeroVisual() {
                 <CaretRightIcon weight="bold" className="size-3.5 shrink-0 text-paper/60" />
               </div>
 
-              <ol className="mt-2 space-y-1.5">
-                {MEALS.map((m) => (
-                  <li
-                    key={m.slot}
-                    className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${m.next ? "ring-[1.5px] ring-ink" : "ring-1 ring-line"}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[10.5px] font-medium text-ink-2 tnum">
-                        {m.time} · {m.slot}
-                        {m.next && <span className="rounded-full bg-volt px-1.5 text-[9.5px] leading-4 font-semibold text-ink">Next</span>}
-                      </div>
-                      <div className={`mt-0.5 text-[13.5px] leading-tight ${display}`}>{m.dish}</div>
-                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-2 tnum">
-                        {m.kcal} kcal · {m.protein} g protein ·
-                        <ClockIcon className="size-3" />
-                        {m.min} min
-                      </div>
+              {/* Today's meal slider: two meals in view, arrows for the others. */}
+              <div className="mt-2.5 flex items-center justify-between px-0.5">
+                <span className={`text-[14px] leading-tight ${display}`}>Meals</span>
+                <span className="flex gap-1.5">
+                  <span className="grid size-6 place-items-center rounded-full ring-1 ring-line opacity-40"><CaretLeftIcon weight="bold" className="size-3" /></span>
+                  <span className="grid size-6 place-items-center rounded-full ring-1 ring-line"><CaretRightIcon weight="bold" className="size-3" /></span>
+                </span>
+              </div>
+              <ol className="mt-1.5 grid grid-cols-2 gap-1.5">
+                {MEALS.slice(0, 2).map((m) => (
+                  <li key={m.slot}
+                    className={`flex flex-col rounded-2xl p-2.5 ${m.done ? "bg-volt/10 ring-1 ring-volt" : m.next ? "ring-[1.5px] ring-ink" : "ring-1 ring-line"}`}>
+                    <div className="flex items-center gap-1 text-[9.5px] font-medium text-ink-2 tnum">
+                      {m.time} · {m.slot}
+                      {m.next && <span className="rounded-full bg-volt px-1 text-[8.5px] leading-[14px] font-semibold text-ink">Next</span>}
                     </div>
-                    <Tick done={!!m.done} animate />
+                    <div className={`mt-0.5 text-[13px] leading-tight ${display}`}>{m.dish}</div>
+                    <div className="mt-0.5 text-[10px] text-ink-2 tnum">{m.kcal} kcal · {m.protein} g protein</div>
+                    <div className="mt-auto flex items-center justify-between pt-1.5">
+                      <span className="text-[10.5px] font-semibold">Recipe</span>
+                      <Tick done={!!m.done} animate className="size-6" />
+                    </div>
                   </li>
                 ))}
               </ol>
+              <div className="mt-2 flex items-center gap-2.5 rounded-[18px] px-3 py-2 ring-1 ring-line">
+                <CameraPlusIcon className="size-4 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[12px] leading-tight font-semibold">Ate something else?</div>
+                  <div className="truncate text-[10px] text-ink-2">Snap it and Ascend AI counts it</div>
+                </div>
+                <CaretRightIcon weight="bold" className="size-3 shrink-0 text-ink-3" />
+              </div>
             </div>
 
             <TabBar />

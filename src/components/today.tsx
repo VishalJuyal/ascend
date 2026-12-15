@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsClockwise, Barbell, CameraPlus, CaretDown, CaretRight, Check, Clock, ForkKnife, IdentificationCard, X } from "@phosphor-icons/react";
+import { ArrowsClockwise, Barbell, CameraPlus, CaretDown, CaretLeft, CaretRight, Check, Clock, ForkKnife, IdentificationCard, X } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -43,6 +43,18 @@ const time12 = (hhmm: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 };
 
+// The meal slider shows two meals at a time: meal i first in view (never past the last two), and which meal is first now.
+function slide(rail: HTMLElement, i: number, smooth: boolean) {
+  const cards = rail.children as HTMLCollectionOf<HTMLElement>;
+  const to = cards[Math.max(0, Math.min(i, cards.length - 2))];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (to) rail.scrollTo({ left: to.offsetLeft - cards[0].offsetLeft, behavior: smooth && !calm ? "smooth" : "instant" });
+}
+function firstInView(rail: HTMLElement) {
+  const cards = rail.children as HTMLCollectionOf<HTMLElement>;
+  return cards.length > 1 ? Math.round(rail.scrollLeft / (cards[1].offsetLeft - cards[0].offsetLeft)) : 0;
+}
+
 export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: initialFoods = [], photos = {}, trialLeft, actions, workouts, workoutTime, name, now, expertApp }: Props) {
   const [day, setDay] = useState(Math.min(today, 29));
   const [schedule, setSchedule] = useState(plan.schedule);
@@ -53,11 +65,31 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
   const [undo, setUndo] = useState<{ day: number; slot: Slot; prev: number; ate: boolean } | null>(null);
   const [error, setError] = useState("");
   const [burst, setBurst] = useState(0); // bumps when a day's last meal is ticked
+  const [open, setOpen] = useState<Slot | null>(null); // the meal whose recipe shows under the slider
+  const [edges, setEdges] = useState({ start: true, end: false }); // which ends of the slider are in view, for its arrows
+  // The slider opens on the next meal not ticked yet, the one the line under the greeting names.
+  const [startAt] = useState(() =>
+    now === undefined ? 0 : Math.max(0, SLOTS.findIndex((s) => !(initialEaten[today] ?? []).includes(s) && toMinutes(mealTimes[s]) >= now - 90)));
   const strip = useRef<HTMLDivElement>(null);
+  const rail = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     strip.current?.querySelector("[data-today]")?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, []);
+    if (rail.current) slide(rail.current, startAt, false);
+  }, [startAt]);
+
+  function pickDay(i: number) {
+    setDay(i);
+    setOpen(null);
+    setPicking(null);
+    if (rail.current) slide(rail.current, i === today ? startAt : 0, false);
+  }
+  function measure() {
+    const r = rail.current;
+    if (!r) return;
+    const start = r.scrollLeft < 8, end = r.scrollLeft + r.clientWidth > r.scrollWidth - 8;
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }
 
   const date = addDays(plan.starts_on, day);
   const done = eaten[day] ?? [];
@@ -71,6 +103,9 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
     : today === 0 && done.length === 0 ? "Welcome to Ascend! Here's day 1 of your plan. Tick each meal as you eat it, and tap Recipe to cook it."
     : next ? `Next up: ${SLOT_LABEL[next.slot].toLowerCase()} at ${time12(mealTimes[next.slot])}, ${next.meal.name.toLowerCase()}.`
     : "Tick the meals you ate today, so your numbers stay right.";
+
+  const shown = open ? meals.find((m) => m.slot === open) : undefined;
+  const shownInstead = shown && done.includes(shown.slot) ? dayFoods.find((f) => f.slot === shown.slot) : undefined;
 
   // A photo meal eaten in a slot's place goes when that meal is unticked or swapped (the server does the same).
   const withoutPhoto = (slot: Slot) => foods.filter((f) => !(f.day === date && f.slot === slot));
@@ -160,7 +195,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
           const d = addDays(plan.starts_on, i);
           const all = (eaten[i]?.length ?? 0) === 4;
           return (
-            <button key={i} role="tab" aria-selected={i === day} data-today={i === today || undefined} onClick={() => setDay(i)}
+            <button key={i} role="tab" aria-selected={i === day} data-today={i === today || undefined} onClick={() => pickDay(i)}
               className={`flex w-12 shrink-0 snap-center flex-col items-center rounded-2xl py-2 transition active:scale-95 ${
                 i === day ? "bg-ink text-paper" : "bg-mist text-ink-2 hover:bg-line"
               }`}>
@@ -183,24 +218,44 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
 
       {error && <p role="alert" className="mt-4 text-sm text-alert">{error}</p>}
 
-      <ol className="mt-5 space-y-3">
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <h2 className="text-lg leading-tight">Meals</h2>
+        <div className="flex gap-2">
+          {([[-1, "Earlier meals", CaretLeft, edges.start], [1, "Later meals", CaretRight, edges.end]] as const).map(([dir, label, Icon, off]) => (
+            <button key={dir} type="button" onClick={() => rail.current && slide(rail.current, firstInView(rail.current) + 2 * dir, true)} disabled={off} aria-label={label}
+              className="grid size-11 place-items-center rounded-full border border-line transition hover:border-ink active:scale-95 disabled:pointer-events-none disabled:opacity-30">
+              <Icon size={18} weight="bold" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </div>
+      {/* Two meals in view; swipe or use the arrows for the others. Recipe opens the full meal under the slider. */}
+      <ol ref={rail} onScroll={measure} aria-label="Meals"
+        className="-mx-1 mt-2 flex snap-x snap-mandatory scroll-px-1 gap-3 overflow-x-auto p-1 [scrollbar-width:none]">
         {meals.map(({ slot, meal }, n) => {
           const ate = done.includes(slot);
           const instead = ate ? dayFoods.find((f) => f.slot === slot) : undefined;
           return (
             // Keyed by day too, so picking another day deals its meals in fresh.
             <li key={`${day}-${slot}`} style={{ animationDelay: `${n * 60}ms` }}
-              className={`animate-rise rounded-3xl border p-4 transition ${ate ? "border-volt bg-volt/10" : "border-line"}`}>
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm text-ink-3 tnum">{time12(mealTimes[slot])} · {SLOT_LABEL[slot]}</p>
-                  <h2 className="mt-1 text-[19px] leading-snug [font-stretch:100%] tracking-tight">{meal.name}</h2>
-                  <p className="mt-1.5 flex flex-wrap gap-x-3 text-sm text-ink-2 tnum">
-                    <span>{meal.kcal.toLocaleString("en-US")} kcal</span>
-                    <span>{meal.protein_g} g protein</span>
-                    <span className="inline-flex items-center gap-1"><Clock size={14} />{meal.prep_min} min</span>
-                  </p>
-                </div>
+              className={`flex w-[calc(50%-0.375rem)] shrink-0 snap-start animate-rise flex-col rounded-3xl border p-3.5 transition ${
+                ate ? "border-volt bg-volt/10" : "border-line"} ${open === slot ? "outline-2 outline-ink" : ""}`}>
+              <p className="text-xs text-ink-3 tnum">{time12(mealTimes[slot])} · {SLOT_LABEL[slot]}</p>
+              <h3 className="mt-1 line-clamp-3 text-base leading-snug [font-stretch:100%] tracking-tight">{meal.name}</h3>
+              <p className="mt-1 text-[13px] text-ink-2 tnum">{meal.kcal.toLocaleString("en-US")} kcal · {meal.protein_g} g protein</p>
+              {instead && (
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium leading-tight">
+                  {photos[instead.id]
+                    ? <Image src={photos[instead.id]} alt="" width={24} height={24} unoptimized className="size-6 shrink-0 rounded-md bg-mist object-cover" />
+                    : <ForkKnife size={14} aria-hidden="true" className="shrink-0" />}
+                  <span className="line-clamp-2">You ate {instead.name}, {instead.kcal.toLocaleString("en-US")} kcal</span>
+                </p>
+              )}
+              <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                <button type="button" onClick={() => { setOpen(open === slot ? null : slot); setPicking(null); }} aria-expanded={open === slot} aria-controls="meal-details"
+                  className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold">
+                  Recipe <CaretDown size={14} aria-hidden="true" className={`transition ${open === slot ? "rotate-180" : ""}`} />
+                </button>
                 <button onClick={() => toggle(slot)} disabled={day > today} aria-pressed={ate}
                   aria-label={ate ? `Ate ${SLOT_LABEL[slot].toLowerCase()}, tap to undo` : `Mark ${SLOT_LABEL[slot].toLowerCase()} as eaten`}
                   className={`grid size-11 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 disabled:opacity-30 ${
@@ -209,67 +264,81 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
                   <Check size={20} weight="bold" className={ate ? "animate-pop" : "text-ink-3"} />
                 </button>
               </div>
-              {instead && <FoodRow food={instead} photo={photos[instead.id]} label="You ate" onRemove={actions && (() => remove(instead))} className="mt-3 bg-paper" />}
-
-              <details className="group mt-3">
-                <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                  Recipe <CaretDown size={14} className="transition group-open:rotate-180" />
-                </summary>
-                <div className="mt-3 grid gap-4 text-[15px]">
-                  <ul className="grid gap-1.5">
-                    {meal.ingredients.map((x, k) => (
-                      <li key={k} className="flex gap-3">
-                        <span className="w-20 shrink-0 text-ink-3 tnum">{x.qty}</span>
-                        <span>{x.item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <ol className="grid gap-2">
-                    {meal.steps.map((s, k) => (
-                      <li key={k} className="flex gap-3">
-                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-mist text-xs font-semibold tnum">{k + 1}</span>
-                        <span className="pt-0.5 leading-snug">{s}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <p className="text-xs text-ink-3">
-                    {meal.carbs_g} g carbs · {meal.fat_g} g fat · estimates for the amounts above
-                  </p>
-                </div>
-              </details>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <button onClick={() => setPicking(picking === slot ? null : slot)} disabled={swapping !== null} aria-expanded={picking === slot}
-                  className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink disabled:opacity-50">
-                  <ArrowsClockwise size={14} className={swapping === slot ? "animate-spin" : ""} />
-                  {swapping === slot ? "Swapping…" : "Swap this dish"}
-                </button>
-                {undo?.day === day && undo.slot === slot && swapping === null && (
-                  <button onClick={() => swap(slot, undo.prev, { ate: undo.ate })} className="text-sm font-semibold underline underline-offset-2">
-                    Undo swap
-                  </button>
-                )}
-              </div>
-              {picking === slot && (
-                <div className="mt-3 animate-rise rounded-2xl bg-mist p-2">
-                  <p className="px-2 pt-1 pb-2 text-sm text-ink-2">
-                    Pick another {SLOT_LABEL[slot].toLowerCase()}. {ate ? "This one is ticked, so the new dish starts unticked." : "Same targets, different dish."}
-                  </p>
-                  <ul>
-                    {plan.library[slot].map((m, k) => k !== schedule[day][slot] && (
-                      <li key={k}>
-                        <button onClick={() => swap(slot, k)} className="flex w-full items-baseline justify-between gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-paper">
-                          <span className="font-medium">{m.name}</span>
-                          <span className="shrink-0 text-sm text-ink-2 tnum">{m.kcal} kcal · {m.protein_g} g</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </li>
           );
         })}
       </ol>
+
+      {shown && (
+        <section id="meal-details" key={`${day}-${shown.slot}`} aria-label={`${SLOT_LABEL[shown.slot]} recipe`} className="mt-3 animate-rise rounded-3xl border border-line p-4">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-ink-3 tnum">{time12(mealTimes[shown.slot])} · {SLOT_LABEL[shown.slot]}</p>
+              <h3 className="mt-1 text-[19px] leading-snug [font-stretch:100%] tracking-tight">{shown.meal.name}</h3>
+              <p className="mt-1.5 flex flex-wrap gap-x-3 text-sm text-ink-2 tnum">
+                <span>{shown.meal.kcal.toLocaleString("en-US")} kcal</span>
+                <span>{shown.meal.protein_g} g protein</span>
+                <span className="inline-flex items-center gap-1"><Clock size={14} />{shown.meal.prep_min} min</span>
+              </p>
+            </div>
+            <button type="button" onClick={() => setOpen(null)} aria-label="Close the recipe"
+              className="grid size-11 shrink-0 place-items-center rounded-full text-ink-3 transition hover:bg-mist hover:text-ink">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          {shownInstead && <FoodRow food={shownInstead} photo={photos[shownInstead.id]} label="You ate" onRemove={actions && (() => remove(shownInstead))} className="mt-3 bg-mist" />}
+          <div className="mt-4 grid gap-4 text-[15px]">
+            <ul className="grid gap-1.5">
+              {shown.meal.ingredients.map((x, k) => (
+                <li key={k} className="flex gap-3">
+                  <span className="w-20 shrink-0 text-ink-3 tnum">{x.qty}</span>
+                  <span>{x.item}</span>
+                </li>
+              ))}
+            </ul>
+            <ol className="grid gap-2">
+              {shown.meal.steps.map((step, k) => (
+                <li key={k} className="flex gap-3">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-mist text-xs font-semibold tnum">{k + 1}</span>
+                  <span className="pt-0.5 leading-snug">{step}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-ink-3">
+              {shown.meal.carbs_g} g carbs · {shown.meal.fat_g} g fat · estimates for the amounts above
+            </p>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button onClick={() => setPicking(picking === shown.slot ? null : shown.slot)} disabled={swapping !== null} aria-expanded={picking === shown.slot}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink-2 hover:text-ink disabled:opacity-50">
+              <ArrowsClockwise size={14} className={swapping === shown.slot ? "animate-spin" : ""} />
+              {swapping === shown.slot ? "Swapping…" : "Swap this dish"}
+            </button>
+            {undo?.day === day && undo.slot === shown.slot && swapping === null && (
+              <button onClick={() => swap(shown.slot, undo.prev, { ate: undo.ate })} className="text-sm font-semibold underline underline-offset-2">
+                Undo swap
+              </button>
+            )}
+          </div>
+          {picking === shown.slot && (
+            <div className="mt-2 animate-rise rounded-2xl bg-mist p-2">
+              <p className="px-2 pt-1 pb-2 text-sm text-ink-2">
+                Pick another {SLOT_LABEL[shown.slot].toLowerCase()}. {done.includes(shown.slot) ? "This one is ticked, so the new dish starts unticked." : "Same targets, different dish."}
+              </p>
+              <ul>
+                {plan.library[shown.slot].map((m, k) => k !== schedule[day][shown.slot] && (
+                  <li key={k}>
+                    <button onClick={() => swap(shown.slot, k)} className="flex w-full items-baseline justify-between gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-paper">
+                      <span className="font-medium">{m.name}</span>
+                      <span className="shrink-0 text-sm text-ink-2 tnum">{m.kcal} kcal · {m.protein_g} g</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
 
       {extras.length > 0 && (
         <section aria-label="Extras" className="mt-5">
