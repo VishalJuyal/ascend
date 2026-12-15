@@ -78,11 +78,22 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
     if (rail.current) slide(rail.current, startAt, false);
   }, [startAt]);
 
+  // An opened recipe below the fold scrolls up into view, with the cards still showing above it.
+  useEffect(() => {
+    const top = open ? document.getElementById("meal-details")?.getBoundingClientRect().top : undefined;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (top !== undefined && top > innerHeight * 0.7) scrollBy({ top: top - innerHeight * 0.4, behavior: calm ? "instant" : "smooth" });
+  }, [open]);
+
   function pickDay(i: number) {
     setDay(i);
     setOpen(null);
     setPicking(null);
     if (rail.current) slide(rail.current, i === today ? startAt : 0, false);
+  }
+  function openMeal(slot: Slot) {
+    setOpen(open === slot ? null : slot);
+    setPicking(null);
   }
   function measure() {
     const r = rail.current;
@@ -237,8 +248,9 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
           const instead = ate ? dayFoods.find((f) => f.slot === slot) : undefined;
           return (
             // Keyed by day too, so picking another day deals its meals in fresh.
-            <li key={`${day}-${slot}`} style={{ animationDelay: `${n * 60}ms` }}
-              className={`flex w-[calc(50%-0.375rem)] shrink-0 snap-start animate-rise flex-col rounded-3xl border p-3.5 transition ${
+            // A tap anywhere on the card opens its recipe, as Recipe does (the tick keeps its own job); keyboards use Recipe.
+            <li key={`${day}-${slot}`} style={{ animationDelay: `${n * 60}ms` }} onClick={(e) => !(e.target as HTMLElement).closest("button") && openMeal(slot)}
+              className={`flex w-[calc(50%-0.375rem)] shrink-0 cursor-pointer snap-start animate-rise flex-col rounded-3xl border p-3.5 transition ${
                 ate ? "border-volt bg-volt/10" : "border-line"} ${open === slot ? "outline-2 outline-ink" : ""}`}>
               <p className="text-xs text-ink-3 tnum">{time12(mealTimes[slot])} · {SLOT_LABEL[slot]}</p>
               <h3 className="mt-1 line-clamp-3 text-base leading-snug [font-stretch:100%] tracking-tight">{meal.name}</h3>
@@ -252,7 +264,7 @@ export function Today({ plan, today, mealTimes, eaten: initialEaten, foods: init
                 </p>
               )}
               <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                <button type="button" onClick={() => { setOpen(open === slot ? null : slot); setPicking(null); }} aria-expanded={open === slot} aria-controls="meal-details"
+                <button type="button" onClick={() => openMeal(slot)} aria-expanded={open === slot} aria-controls="meal-details"
                   className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold">
                   Recipe <CaretDown size={14} aria-hidden="true" className={`transition ${open === slot ? "rotate-180" : ""}`} />
                 </button>
